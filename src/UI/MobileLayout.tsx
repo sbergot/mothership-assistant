@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChatIcon, EyeIcon, EyeSlashIcon, XIcon } from "./Icons";
+import { EyeIcon, EyeSlashIcon } from "./Icons";
 import { RoundButton } from "./Atoms";
 
 interface Props {
@@ -7,23 +7,36 @@ interface Props {
   rightPart: React.ReactNode;
 }
 
+/**
+ * Session layout shared by players and Wardens.
+ *
+ * On wide screens the character/Warden workspace and message log occupy
+ * independent grid columns. On smaller screens the log is placed after the
+ * main workspace and can be shown/hidden with the floating toggle.
+ */
 export function MobileLayout({ leftPart, rightPart }: Props) {
   const [isMessagePanelVisible, setIsMessagePanelVisible] = useState(false);
-  const visibilityClasses = isMessagePanelVisible
-    ? "opacity-100 visible"
-    : "opacity-0 invisible lg:opacity-100 lg:visible";
+
   return (
     <>
-      <div className="flex flex-col lg:flex-row gap-3">
-        <div className="w-full lg:max-w-[48rem] lg:flex-1 min-w-0">{leftPart}</div>
-        <div
-          className={`transition-all session-right-part ${visibilityClasses}`}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)]">
+        <section className="min-w-0 w-full">{leftPart}</section>
+
+        <aside
+          className={`min-w-0 w-full ${
+            isMessagePanelVisible ? "block" : "hidden xl:block"
+          }`}
+          aria-label="Session messages and revealed information"
         >
-          {rightPart}
-        </div>
+          <div className="session-right-part min-w-0 w-full">{rightPart}</div>
+        </aside>
       </div>
-      <div className="fixed bottom-5 right-5 z-30 print:invisible visible lg:invisible">
-        <RoundButton onClick={() => setIsMessagePanelVisible((v) => !v)}>
+
+      <div className="fixed bottom-5 right-5 z-30 visible print:invisible xl:hidden">
+        <RoundButton
+          onClick={() => setIsMessagePanelVisible((visible) => !visible)}
+          ariaLabel={isMessagePanelVisible ? "Hide messages" : "Show messages"}
+        >
           {isMessagePanelVisible ? <EyeSlashIcon /> : <EyeIcon />}
         </RoundButton>
       </div>

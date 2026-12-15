@@ -103,30 +103,22 @@ table td { font-size: 13px; }
   .circle-small { width: 1.1rem; height: 1.1rem; border-radius: 50%; }
 }
 
+/* The session message log is a normal grid item, never a viewport overlay. */
 .session-right-part {
-  position: fixed;
-  left: 1rem;
-  bottom: 4.25rem;
-  width: calc(100vw - 2rem);
-  max-width: calc(100vw - 2rem);
-  height: calc(100dvh - 5.25rem);
-  overflow: auto;
-  z-index: 20;
-  background: #ffffff;
-  border: 1px solid #dfe2e6;
-  border-radius: 1.25rem;
-  padding: 0.75rem;
-  box-shadow: 0 12px 36px rgba(24, 28, 33, 0.16);
-}
-
-@media (min-width: 1024px) {
-  .session-right-part {
-    left: min(48rem, 55vw);
-    bottom: 1rem;
-    width: min(42vw, 42rem);
-    max-width: min(42vw, 42rem);
-    height: calc(100dvh - 2rem);
-  }
+  position: static;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  z-index: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 @media (max-width: 640px) {

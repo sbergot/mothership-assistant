@@ -303,17 +303,20 @@ export function FileImport({ onLoad, label, ...buttonStyle }: FileImportProps) {
 
 interface RoundButtonProps extends Children, ButtonStyle {
   onClick(): void;
+  ariaLabel?: string;
 }
 
 export function RoundButton({
   onClick,
   children,
+  ariaLabel,
   ...buttonStyle
 }: RoundButtonProps) {
   const colors = getButtonColorClasses(buttonStyle);
   return (
     <button
       type="button"
+      aria-label={ariaLabel}
       className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors active:scale-[0.97] ${colors}`}
       onClick={onClick}
     >
