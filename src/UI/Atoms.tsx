@@ -14,11 +14,12 @@ const variantColors: Record<ColorVariant, string> = {
 interface Props extends Children {
   variant: ColorVariant;
   small?: boolean;
+  className?: string;
 }
 
-export function Block({ children, variant, small }: Props) {
+export function Block({ children, variant, small, className }: Props) {
   const size = small ? "p-3" : "p-4";
-  return <div className={`${size} ${variantColors[variant]}`}>{children}</div>;
+  return <div className={`${size} ${variantColors[variant]} ${className ?? ""}`}>{children}</div>;
 }
 
 export function Tag({ children, variant }: Props) {
@@ -64,10 +65,11 @@ interface ButtonStyle {
 interface ButtonProps extends Children, ButtonStyle {
   onClick(): void;
   submit?: boolean;
+  className?: string;
 }
 
-export function Button({ children, onClick, submit = false, ...buttonStyle }: ButtonProps) {
-  const classes = getButtonClasses(buttonStyle);
+export function Button({ children, onClick, submit = false, className, ...buttonStyle }: ButtonProps) {
+  const classes = `${getButtonClasses(buttonStyle)} ${className ?? ""}`;
   return (
     <button
       type={submit ? "submit" : "button"}

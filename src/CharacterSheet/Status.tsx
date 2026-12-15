@@ -12,7 +12,7 @@ export function Status({
   log
 }: ReadWriteCharacter & SetMode & Log) {
   return (
-    <Block variant="light" small>
+    <Block variant="light" small className="sheet-panel sheet-status-panel">
       <Title>Status report</Title>
       <div className="sheet-status-gauges">
         <Gauge
@@ -37,35 +37,31 @@ export function Status({
           limit={character.minStress}
         />
       </div>
-      <div className="sheet-trauma-response">
-        <span className="font-bold">Trauma response</span>
+      <details className="sheet-trauma-response">
+        <summary>Trauma response</summary>
         <span>{classDefinitionsDict[character.characterClass].traumaResponse}</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      </details>
+      <div className="sheet-status-actions flex flex-wrap items-center gap-1.5">
         {character.conditions.map((c) => (
           <Button
             key={c.conditionType}
             dark
+            className="sheet-dark-button"
             onClick={() => setMode({ mode: "ViewCondition", condition: c.conditionType })}
           >
             {allConditionDefinitionsDict[c.conditionType].name}
           </Button>
         ))}
         {character.bleeding > 0 && (
-          <Button dark onClick={() => setMode({ mode: "ViewBleeding" })}>
+          <Button dark className="sheet-dark-button" onClick={() => setMode({ mode: "ViewBleeding" })}>
             Bleeding ({character.bleeding})
           </Button>
         )}
-        <Button onClick={() => setMode({ mode: "AddCondition" })}>Add condition</Button>
-        <details className="sheet-more-actions">
-          <summary>More actions</summary>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Button onClick={() => setMode({ mode: "PanicCheck" })}>Panic check</Button>
-            <Button onClick={() => setMode({ mode: "TakeDamage" })}>Take damage</Button>
-            <Button onClick={() => setMode({ mode: "RollWound" })}>Roll wound</Button>
-            <Button onClick={() => deathCheck(log)}>Death check</Button>
-          </div>
-        </details>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "AddCondition" })}>Add condition</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "PanicCheck" })}>Panic check</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "TakeDamage" })}>Take damage</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "RollWound" })}>Roll wound</Button>
+        <Button className="sheet-outline-button" onClick={() => deathCheck(log)}>Death check</Button>
       </div>
     </Block>
   );

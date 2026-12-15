@@ -1,7 +1,6 @@
-import { Block, Button, Divider, Progress, Title } from "UI/Atoms";
+import { Block, Button, Title } from "UI/Atoms";
 import { Weapon as WeaponType } from "Rules/types";
 import { ReadWriteBaseChar, SetMode, WriteBaseChar } from "./types";
-import { FireIcon } from "UI/Icons";
 import { spendAmmoForWeapon } from "Services/characterServices";
 import { Log } from "Messages/types";
 import { rollDamages } from "Services/damageServices";
@@ -13,28 +12,26 @@ export function Weapons({
   log,
   strength,
 }: ReadWriteBaseChar & SetMode & Log & { strength?: number }) {
+  const weapons = character.weapons.filter((weapon) => weapon.baseType !== "unarmed" || strength !== undefined);
+
   return (
-    <Block variant="light">
+    <Block variant="light" small className="sheet-panel sheet-weapons-panel">
       <Title>Weapons</Title>
-      <Divider />
       <div className="sheet-item-grid">
-        {character.weapons.filter((w) => w.baseType !== "unarmed" || strength !== undefined).map((w) => (
+        {weapons.map((weapon) => (
           <Weapon
-            key={w.id}
-            weapon={w}
+            key={weapon.id}
+            weapon={weapon}
             setMode={setMode}
             setCharacter={setCharacter}
             log={log}
             strength={strength}
           />
         ))}
+        {weapons.length === 0 && <p className="sheet-empty-state">No weapons equipped.</p>}
       </div>
-      <div className="flex justify-center items-center gap-8 mt-4">
-        <Button
-          onClick={() => {
-            setMode({ mode: "AddWeapon" });
-          }}
-        >
+      <div className="sheet-panel-actions">
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "AddWeapon" })}>
           Add weapon
         </Button>
       </div>
@@ -49,54 +46,60 @@ interface WeaponProps extends SetMode, WriteBaseChar, Log {
 
 function Weapon({ weapon, setCharacter, setMode, log, strength = 0 }: WeaponProps) {
   const hasAmmo = weapon.magazineSize !== null;
-  const justify = hasAmmo ? "justify-between" : "justify-center";
+  const currentShots = weapon.shots ?? 0;
+  const magazineSize = weapon.magazineSize ?? 0;
+  const reloads = weapon.magazines ?? 0;
+
+  function dealDamage() {
+    if (hasAmmo && currentShots <= 0) return;
+    if (hasAmmo) setCharacter((character) => spendAmmoForWeapon(character, weapon.id));
+    log({
+      type: "DamageMessage",
+      props: { ...rollDamages(weapon.damage[0], weapon.critical, false, "", strength) },
+    });
+  }
+
   return (
-    <div className="sheet-weapon-card rounded-lg bg-mother-2 flex min-w-0 flex-col gap-1 p-2">
-      <div
-        className="rounded-3xl bg-mother-6 text-mother-1 text-center cursor-pointer hover:bg-mother-5"
+    <article className="sheet-weapon-card">
+      <button
+        type="button"
+        className="sheet-weapon-title"
         onClick={() => setMode({ mode: "ViewWeapon", weaponId: weapon.id })}
+        title="Customize weapon"
       >
-        {weapon.weaponType}
+        {weapon.name || weapon.weaponType}
+      </button>
+      <div className="sheet-weapon-summary">
+        <strong>{weapon.damageString}</strong>
+        <span>{weapon.weaponRange} range</span>
       </div>
-      <div className="">
-        <span className="inline-block w-16">Damage</span>
-        <span>{weapon.damageString}</span>
-      </div>
-      <div className="">
-        <span className="inline-block w-16">Range</span>
-        <span>{weapon.weaponRange}</span>
-      </div>
-      <div className={`flex ${justify} gap-2`}>
-        {hasAmmo && (
-          <Progress
-            current={weapon.shots || 0}
-            max={weapon.magazineSize || 1}
-          />
-        )}
+      {hasAmmo && (
+        <div className="sheet-ammo-row">
+          <div className="sheet-ammo-block">
+            <span className="sheet-ammo-heading">Shots</span>
+            <div className="sheet-ammo-count">
+              <strong>{currentShots}</strong><i>/</i><strong>{magazineSize}</strong>
+              <small><span>Remaining</span><span>Maximum</span></small>
+            </div>
+          </div>
+          <div className="sheet-reloads-count">
+            <strong>{reloads}</strong>
+            <small>Reloads</small>
+          </div>
+        </div>
+      )}
+      <div className="sheet-weapon-actions">
         <Button
+          className="sheet-dark-button"
           onClick={() => setMode({ mode: "RollAttack", weaponId: weapon.id })}
-          disabled={hasAmmo && weapon.shots === 0}
-          dark
-          rounded
-          noBorder
+          disabled={hasAmmo && currentShots === 0}
         >
           Attack
         </Button>
-        <Button
-          dark
-          rounded
-          noBorder
-          onClick={() => {
-            setCharacter((c) => spendAmmoForWeapon(c, weapon.id));
-            log({
-              type: "DamageMessage",
-              props: { ...rollDamages(weapon.damage[0], weapon.critical, false, "", strength) },
-            });
-          }}
-        >
-          <FireIcon />
+        <Button className="sheet-dark-button" onClick={dealDamage} disabled={hasAmmo && currentShots === 0}>
+          Damage
         </Button>
       </div>
-    </div>
+    </article>
   );
 }

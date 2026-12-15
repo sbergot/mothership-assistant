@@ -198,16 +198,15 @@ export function PlayerSession({ character, setCharacter, sessionCode }: Props) {
   const commonContext: Log & RevealedElements = { log, revealedElements };
 
   const leftPart = (
-    <>
-      {connectionStatus}
-      <CharacterSheet
-        character={character}
-        setCharacter={wrappedSetCharacter}
-        log={log}
-        mode={mode}
-        setMode={setMode}
-      />
-    </>
+    <CharacterSheet
+      character={character}
+      setCharacter={wrappedSetCharacter}
+      log={log}
+      mode={mode}
+      setMode={setMode}
+      connectionStatus={connectionStatus}
+      sessionCode={sessionCode}
+    />
   );
 
   const rightPart = (

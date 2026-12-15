@@ -37,6 +37,7 @@ import { AddCredits } from "./AddCredits";
 import { ViewTrinket } from "./ViewTrinket";
 import { ViewPatch } from "./ViewPatch";
 import { Notes } from "./Notes";
+import { CompanionSidebar } from "UI/CompanionSidebar";
 
 export function CharacterSheet({
   character,
@@ -44,8 +45,26 @@ export function CharacterSheet({
   log,
   mode,
   setMode,
-}: ReadWriteCharacter & Log & SetMode & { mode: Modes }) {
+  connectionStatus,
+  sessionCode,
+}: ReadWriteCharacter & Log & SetMode & {
+  mode: Modes;
+  connectionStatus?: "connecting" | "connected" | "error" | "disconnected" | "offline";
+  sessionCode?: string;
+}) {
   const [sheetTab, setSheetTab] = useState<"character" | "gear" | "crew">("character");
+  const [onlinePanelOpen, setOnlinePanelOpen] = useState(false);
+  const [rollPanelOpen, setRollPanelOpen] = useState(false);
+  const statusLabel = connectionStatus === "connected" ? "Connected" : connectionStatus === "connecting" ? "Connecting" : connectionStatus === "error" ? "Connection error" : connectionStatus === "disconnected" ? "Disconnected" : "Offline";
+
+  function selectSheetTab(tab: "character" | "gear" | "crew") {
+    setSheetTab(tab);
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 761px)").matches) {
+      window.requestAnimationFrame(() => {
+        document.getElementById(`character-sheet-${tab}-panel`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+  }
 
   function back() {
     setMode({ mode: "CharacterSheet" });
@@ -314,65 +333,92 @@ export function CharacterSheet({
   }
 
   return (
-    <div className="character-sheet-container" data-sheet-tab={sheetTab}>
-      <nav className="character-sheet-mobile-tabs" role="tablist" aria-label="Character sheet sections">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sheetTab === "character"}
-          aria-controls="character-sheet-character-panel"
-          className={sheetTab === "character" ? "sheet-tab sheet-tab-active" : "sheet-tab"}
-          onClick={() => setSheetTab("character")}
-        >
-          Character
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sheetTab === "gear"}
-          aria-controls="character-sheet-gear-panel"
-          className={sheetTab === "gear" ? "sheet-tab sheet-tab-active" : "sheet-tab"}
-          onClick={() => setSheetTab("gear")}
-        >
-          Gear
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sheetTab === "crew"}
-          aria-controls="character-sheet-crew-panel"
-          className={sheetTab === "crew" ? "sheet-tab sheet-tab-active" : "sheet-tab"}
-          onClick={() => setSheetTab("crew")}
-        >
-          Crew
-          {character.contractors.length > 0 && <span className="sheet-tab-count">{character.contractors.length}</span>}
-        </button>
-      </nav>
+    <div className="companion-app-shell player-app-shell">
+      <CompanionSidebar
+        brandLabel="COMPANION"
+        items={[
+          { id: "character", label: "Character", icon: "character", active: sheetTab === "character", onClick: () => selectSheetTab("character") },
+          { id: "roll", label: "Roll", icon: "roll", active: rollPanelOpen, onClick: () => setRollPanelOpen(true) },
+          { id: "online", label: "Online", icon: "online", badge: connectionStatus === "connected" ? "ON" : "OFF", active: onlinePanelOpen, onClick: () => setOnlinePanelOpen(true) },
+          { id: "gear", label: "Gear", icon: "gear", active: sheetTab === "gear", onClick: () => selectSheetTab("gear") },
+          { id: "crew", label: "Crew", icon: "crew", badge: character.contractors.length, active: sheetTab === "crew", onClick: () => selectSheetTab("crew") },
+        ]}
+        footer={(
+          <div className="companion-sidebar-session">
+            <span className={`companion-status-dot ${connectionStatus === "connected" ? "is-online" : ""}`} />
+            <span>{statusLabel}</span>
+          </div>
+        )}
+      />
 
-      <div className="character-sheet-grid">
-        <section id="character-sheet-character-panel" className="sheet-section sheet-character" role="tabpanel" aria-label="Character overview">
-          <Identity character={character} setCharacter={setCharacter} />
-          <Status
-            character={character}
-            setCharacter={setCharacter}
-            setMode={setMode}
-            log={log}
-          />
-          <Stats character={character} setMode={setMode} />
-          <Skills character={character} setMode={setMode} />
-        </section>
+      <main className="companion-app-workspace">
+        <div className="character-sheet-container" data-sheet-tab={sheetTab}>
+          <div className="character-sheet-grid">
+            <section id="character-sheet-character-panel" className="sheet-section sheet-character" aria-label="Character overview">
+              <Identity character={character} setCharacter={setCharacter} />
+              <Status
+                character={character}
+                setCharacter={setCharacter}
+                setMode={setMode}
+                log={log}
+              />
+              <Stats character={character} setMode={setMode} />
+              <Skills character={character} setMode={setMode} />
+            </section>
 
-        <section id="character-sheet-gear-panel" className="sheet-section sheet-gear" role="tabpanel" aria-label="Weapons and equipment">
-          <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} strength={character.strength} />
-          <Armor character={character} setMode={setMode} />
-          <Equipment character={character} setMode={setMode} />
-          <Notes character={character} setCharacter={setCharacter} />
-        </section>
+            <section id="character-sheet-gear-panel" className="sheet-section sheet-gear" aria-label="Weapons and equipment">
+              <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} strength={character.strength} />
+              <Armor character={character} setMode={setMode} />
+              <Equipment character={character} setMode={setMode} />
+              <Notes character={character} setCharacter={setCharacter} />
+            </section>
 
-        <section id="character-sheet-crew-panel" className="sheet-section sheet-crew" role="tabpanel" aria-label="Contractors">
-          <Contractors character={character} setMode={setMode} />
-        </section>
-      </div>
+            <section id="character-sheet-crew-panel" className="sheet-section sheet-crew" aria-label="Contractors">
+              <Contractors character={character} setMode={setMode} />
+            </section>
+          </div>
+        </div>
+      </main>
+
+      {rollPanelOpen && (
+        <div className="companion-dialog-backdrop" role="presentation" onClick={() => setRollPanelOpen(false)}>
+          <section className="companion-dialog" role="dialog" aria-modal="true" aria-labelledby="roll-dialog-title" onClick={(event) => event.stopPropagation()}>
+            <header>
+              <h2 id="roll-dialog-title">Roll</h2>
+              <button type="button" aria-label="Close" onClick={() => setRollPanelOpen(false)}>×</button>
+            </header>
+            <p>Choose the roll you want to make.</p>
+            <div className="companion-dialog-actions">
+              <button type="button" className="sheet-dark-button" onClick={() => { setRollPanelOpen(false); setMode({ mode: "RollStat" }); }}>Stat check</button>
+              <button type="button" className="sheet-dark-button" onClick={() => { setRollPanelOpen(false); setMode({ mode: "RollSave" }); }}>Save check</button>
+              <button type="button" className="sheet-dark-button" onClick={() => { setRollPanelOpen(false); setMode({ mode: "RollRest" }); }}>Rest check</button>
+              <button type="button" className="sheet-dark-button" onClick={() => { setRollPanelOpen(false); setMode({ mode: "PanicCheck" }); }}>Panic check</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {onlinePanelOpen && (
+        <div className="companion-dialog-backdrop" role="presentation" onClick={() => setOnlinePanelOpen(false)}>
+          <section className="companion-dialog" role="dialog" aria-modal="true" aria-labelledby="online-dialog-title" onClick={(event) => event.stopPropagation()}>
+            <header>
+              <h2 id="online-dialog-title">Online session</h2>
+              <button type="button" aria-label="Close" onClick={() => setOnlinePanelOpen(false)}>×</button>
+            </header>
+            <div className="companion-dialog-status">
+              <span className={`companion-status-dot ${connectionStatus === "connected" ? "is-online" : ""}`} />
+              <strong>{statusLabel}</strong>
+            </div>
+            {sessionCode ? (
+              <p>Your character sheet is configured to connect to the Warden session. The connection status updates as the peer connection changes.</p>
+            ) : (
+              <p>This is a solo session. Join a Warden session from the main menu to sync your character with the crew.</p>
+            )}
+            {sessionCode && <div className="companion-session-code"><small>SESSION CODE</small><strong>{sessionCode}</strong></div>}
+            <button type="button" className="sheet-dark-button" onClick={() => setOnlinePanelOpen(false)}>Close</button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

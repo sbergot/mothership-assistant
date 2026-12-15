@@ -3,7 +3,7 @@ import { ReadWriteCharacter } from "./types";
 
 export function Notes({ character, setCharacter }: ReadWriteCharacter) {
   return (
-    <Block variant="light" small>
+    <Block variant="light" small className="sheet-panel sheet-notes-panel">
       <Title>Notes</Title>
       <textarea
         aria-label="Character notes"

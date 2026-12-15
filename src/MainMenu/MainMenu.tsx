@@ -73,7 +73,17 @@ export function MainMenu({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+    <div className="main-menu-shell">
+      <header className="main-menu-brand">
+        <span className="companion-sidebar-mark" aria-hidden="true">M</span>
+        <span><strong>MOTHERSHIP</strong><small>ASSISTANT</small></span>
+        <nav className="main-menu-links" aria-label="Project links">
+          <a href="https://www.tuesdayknightgames.com" target="_blank" rel="noreferrer">Tuesday Knight Games</a>
+          <a href="https://github.com/sbergot/mothership-assistant/issues" target="_blank" rel="noreferrer">Report a bug</a>
+          <a href="https://discordapp.com/channels/461670627468771329/1097053365004939314" target="_blank" rel="noreferrer">Discord</a>
+        </nav>
+      </header>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
       <section className="flex min-w-0 flex-col gap-2">
         <Title>Characters</Title>
         <Block variant="light">
@@ -199,6 +209,7 @@ export function MainMenu({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

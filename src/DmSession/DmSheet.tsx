@@ -62,7 +62,7 @@ export function DmSheet({
   return (
     <div className="min-w-0 space-y-3">
       <nav
-        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-mother-3 bg-white p-1.5 shadow-sm"
+        className="warden-subnav flex flex-wrap items-center gap-1.5 rounded-xl border border-mother-3 bg-white p-1.5 shadow-sm"
         aria-label="Crew workspace sections"
       >
         {views.map((view) => {

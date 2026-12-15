@@ -4,10 +4,9 @@ import { ContractorShort } from "UI/Organisms/ContractorShort";
 
 export function Contractors({ character, setMode }: ReadCharacter & SetMode) {
   return (
-    <Block variant="light">
+    <Block variant="light" small className="sheet-panel sheet-contractors-panel">
       <Title>Contractors</Title>
-      <Divider />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="sheet-chip-list flex flex-wrap items-center gap-2">
         {character.contractors.map((c) => (
           <ContractorShort
             key={c.id}
@@ -19,7 +18,7 @@ export function Contractors({ character, setMode }: ReadCharacter & SetMode) {
         ))}
       </div>
       <div className="flex justify-center items-center mt-2">
-        <Button
+        <Button className="sheet-outline-button"
           onClick={() => {
             setMode({ mode: "AddContractor" });
           }}

@@ -20,14 +20,13 @@ function Field({
 
 export function Identity({ character, setCharacter }: ReadWriteCharacter) {
   return (
-    <Block variant="light" small>
+    <Block variant="dark" small className="sheet-identity-panel">
       <div className="sheet-identity-layout">
         <div className="sheet-portrait-column">
-          <label>Portrait</label>
           <PortraitPicker compact value={character.thumbnailPath} onChange={(thumbnailPath) => setCharacter((current) => ({ ...current, thumbnailPath }))} />
         </div>
         <div className="sheet-identity-fields">
-          <div className="col-span-2">
+          <div>
             <label>Character name</label>
             <Field character={character} setCharacter={setCharacter} field="name" />
           </div>
@@ -37,7 +36,7 @@ export function Identity({ character, setCharacter }: ReadWriteCharacter) {
           </div>
           <div>
             <label>Class</label>
-            <div className="flex min-h-8 items-center rounded-lg border border-mother-3 bg-mother-2 px-3 py-2 text-sm font-semibold capitalize">
+            <div className="sheet-class-value flex min-h-8 items-center rounded-lg border border-mother-3 bg-mother-2 px-3 py-2 text-sm font-semibold capitalize">
               {character.characterClass}
             </div>
           </div>

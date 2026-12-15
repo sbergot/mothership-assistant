@@ -1,0 +1,85 @@
+import { ReactNode } from "react";
+
+export type CompanionIconName =
+  | "character"
+  | "roll"
+  | "online"
+  | "gear"
+  | "crew"
+  | "tables"
+  | "timers"
+  | "connections"
+  | "library"
+  | "ships";
+
+export interface CompanionNavItem {
+  id: string;
+  label: string;
+  icon: CompanionIconName;
+  onClick(): void;
+  active?: boolean;
+  badge?: string | number;
+  disabled?: boolean;
+  title?: string;
+}
+
+interface Props {
+  items: CompanionNavItem[];
+  footer?: ReactNode;
+  brandLabel?: string;
+}
+
+function Glyph({ name }: { name: CompanionIconName }) {
+  const common = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.7,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+  const paths: Record<CompanionIconName, ReactNode> = {
+    character: <><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19c.7-3.1 3-4.8 6.5-4.8s5.8 1.7 6.5 4.8" /><rect x="3.5" y="2.5" width="17" height="19" rx="2.5" /></>,
+    roll: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><circle cx="8" cy="8" r=".8" fill="currentColor" /><circle cx="16" cy="8" r=".8" fill="currentColor" /><circle cx="12" cy="12" r=".8" fill="currentColor" /><circle cx="8" cy="16" r=".8" fill="currentColor" /><circle cx="16" cy="16" r=".8" fill="currentColor" /></>,
+    online: <><path d="M4 9a12 12 0 0 1 16 0" /><path d="M7 12a7.5 7.5 0 0 1 10 0" /><path d="M10 15a3 3 0 0 1 4 0" /><circle cx="12" cy="18.5" r=".8" fill="currentColor" /></>,
+    gear: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.6v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1A1.7 1.7 0 0 0 8 15a1.7 1.7 0 0 0-1.5-1H6.3v-2.6h.2A1.7 1.7 0 0 0 8 10a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2H15v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2v2.6h-.2a1.7 1.7 0 0 0-1.5 1z" /></>,
+    crew: <><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.5-2.8 2.4-4.3 5.5-4.3s5 1.5 5.5 4.3" /><path d="M16 5.5a3 3 0 0 1 0 5.8M17 14.8c2 .5 3.2 1.9 3.5 4.2" /></>,
+    tables: <><rect x="3" y="4" width="18" height="16" rx="1.5" /><path d="M3 9h18M9 4v16M15 4v16" /></>,
+    timers: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.8 1.7M9 2h6M12 2v3" /></>,
+    connections: <><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="m8.2 10.8 7.5-3.6M8.2 13.2l7.5 3.6" /></>,
+    library: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z" /><path d="M4 5.5v12M8 7h8M8 11h8M8 15h5" /></>,
+    ships: <><path d="M12 3 4 8l2 9h12l2-9z" /><path d="M4 8h16M8 17l-2 3M16 17l2 3M12 8v9" /></>,
+  };
+  return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>{paths[name]}</svg>;
+}
+
+export function CompanionSidebar({ items, footer, brandLabel = "COMPANION" }: Props) {
+  return (
+    <aside className="companion-sidebar" aria-label="Application navigation">
+      <div className="companion-sidebar-brand">
+        <span className="companion-sidebar-mark" aria-hidden="true">M</span>
+        <span className="companion-sidebar-brand-copy">
+          <strong>MOTHERSHIP</strong>
+          <small>{brandLabel}</small>
+        </span>
+      </div>
+      <nav className="companion-sidebar-nav">
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`companion-sidebar-item${item.active ? " is-active" : ""}`}
+            onClick={item.onClick}
+            disabled={item.disabled}
+            title={item.title ?? item.label}
+            aria-current={item.active ? "page" : undefined}
+          >
+            <span className="companion-sidebar-icon"><Glyph name={item.icon} /></span>
+            <span className="companion-sidebar-label">{item.label}</span>
+            {item.badge !== undefined && <span className="companion-sidebar-badge">{item.badge}</span>}
+          </button>
+        ))}
+      </nav>
+      {footer && <div className="companion-sidebar-footer">{footer}</div>}
+    </aside>
+  );
+}

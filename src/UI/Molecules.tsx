@@ -25,8 +25,8 @@ interface RatingProps {
 
 export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
   return (
-    <div className="flex flex-col items-center">
-      <div className="bg-white circle flex items-center justify-center rounded-full border-2 border-mother-3 text-2xl font-bold shadow-sm">
+    <div className="sheet-rating flex flex-col items-center">
+      <div className="sheet-rating-value bg-white circle flex items-center justify-center rounded-full border-2 border-mother-3 text-2xl font-bold shadow-sm">
         <input
           type="number"
           className="w-10 bg-transparent text-center text-xl font-bold outline-none"
@@ -37,7 +37,7 @@ export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
           }
         />
       </div>
-      <div className="mt-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">
+      <div className="sheet-rating-label mt-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">
         {title}
         {onRoll && (
           <ButtonIcon onClick={onRoll}>
@@ -125,9 +125,9 @@ export function GaugeBase({
   onChangeRight,
 }: GaugeBaseProps) {
   return (
-    <div className="flex flex-col items-center">
-      <div className="mb-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">{title}</div>
-      <div className="flex items-center rounded-full border border-mother-3 bg-white text-xl font-bold shadow-sm">
+    <div className="sheet-gauge flex flex-col items-center">
+      <div className="sheet-gauge-title mb-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">{title}</div>
+      <div className="sheet-gauge-values flex items-center rounded-full border border-mother-3 bg-white text-xl font-bold shadow-sm">
         <input
           type="number"
           disabled={onChangeLeft === undefined}
@@ -144,7 +144,7 @@ export function GaugeBase({
           onChange={(e) => onChangeRight?.(parseInt(e.target.value))}
         />
       </div>
-      <div className="flex gap-4 text-[10px] font-medium normal-case tracking-normal text-mother-4">
+      <div className="sheet-gauge-captions flex gap-4 text-[10px] font-medium normal-case tracking-normal text-mother-4">
         <div>{titleLeft}</div>
         <div>{titleRight}</div>
       </div>
@@ -165,7 +165,7 @@ export function Skill({ skill, selected, onClick }: SkillProps) {
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
+      className={`sheet-skill-chip inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
     >
       <span className="inline-flex min-w-10 items-center justify-center rounded-full bg-mother-5 px-2 py-1 text-white text-[11px]">
         {leftPart}
@@ -184,7 +184,7 @@ export function SkillInTraining({
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
+      className={`sheet-skill-chip inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
     >
       <span className="inline-flex items-center rounded-full bg-mother-5 px-2 py-1 text-white text-[11px]">
         {character.skillTrainingYearsRemaining}Y:
