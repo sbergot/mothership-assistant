@@ -11,12 +11,14 @@ import { Log } from "Messages/types";
 
 interface Props extends ReadWriteGame, SetDmMode, Log {
   characters: Character[];
+  setCharacter(id: string, setter: (character: Character) => Character): boolean;
 }
 
 export function DmSheet({
   game,
   setGame,
   characters,
+  setCharacter,
   setMode,
   log
 }: Props) {
@@ -45,7 +47,7 @@ export function DmSheet({
         <Monsters game={game} setGame={setGame} setMode={setMode} log={log}/>
       </FoldableSection>
       <FoldableSection title="NPCs">
-        <NPCs game={game} setGame={setGame} />
+        <NPCs game={game} setGame={setGame} characters={characters} setCharacter={setCharacter} />
       </FoldableSection>
       <FoldableSection title="Custom Entries">
         <CustomEntries game={game} setGame={setGame} />

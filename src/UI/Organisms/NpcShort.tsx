@@ -1,13 +1,16 @@
 import { Npc } from "Rules/types";
 import { Rating, Gauge, BlockWithTitle, EntryHeader } from "UI/Molecules";
+import { PortraitPicker } from "UI/Organisms/PortraitPicker";
+import { Button } from "UI/Atoms";
 
 interface Props {
   npc: Npc;
   setNpc(setter: (m: Npc) => Npc): void;
   deleteNpc(): void;
+  onTransfer?(): void;
 }
 
-export function NpcShort({ npc, setNpc, deleteNpc }: Props) {
+export function NpcShort({ npc, setNpc, deleteNpc, onTransfer }: Props) {
   const header = (
     <EntryHeader
       title={npc.name}
@@ -22,6 +25,7 @@ export function NpcShort({ npc, setNpc, deleteNpc }: Props) {
   return (
     <BlockWithTitle light title={header} className="w-64">
       <div className="flex flex-col gap-2">
+        <PortraitPicker compact value={npc.thumbnailPath} onChange={(thumbnailPath) => setNpc((m) => ({ ...m, thumbnailPath }))} />
         <div className="flex justify-center gap-4">
           <Rating
             title="Combat"
@@ -54,6 +58,7 @@ export function NpcShort({ npc, setNpc, deleteNpc }: Props) {
             }
           />
         </div>
+        {onTransfer && <Button dark onClick={onTransfer}>Transfer to contractor</Button>}
       </div>
     </BlockWithTitle>
   );

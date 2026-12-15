@@ -2,6 +2,7 @@ import { Block } from "UI/Atoms";
 import { Character } from "Rules/types";
 import { ReadWriteCharacter } from "./types";
 import { StringProperties } from "BaseTypes";
+import { PortraitPicker } from "UI/Organisms/PortraitPicker";
 
 function Field({
   character,
@@ -33,6 +34,10 @@ export function Identity({ character, setCharacter }: ReadWriteCharacter) {
           setCharacter={setCharacter}
           field="pronouns"
         />
+      </div>
+      <div>
+        <label>Portrait</label>
+        <PortraitPicker compact value={character.thumbnailPath} onChange={(thumbnailPath) => setCharacter((current) => ({ ...current, thumbnailPath }))} />
       </div>
       <div>
         <label>Class</label>

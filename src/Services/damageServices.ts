@@ -217,12 +217,50 @@ export function applyHealthDamage<T extends WithWound & WithHealth>(
   return { newChar, woundsNbr };
 }
 
+export function applyArmorToDamage(
+  character: Character,
+  damage: InflictedDamage,
+  log: (m: GameMessage) => void
+): { character: Character; damage: InflictedDamage } {
+  if (damage.inflicted !== "health") return { character, damage };
+  const armor = character.armor.find((item) => item.equipped && !item.destroyed);
+  if (!armor) return { character, damage };
+
+  const reduction = Math.max(0, armor.damageReduction ?? 0);
+  const afterReduction = Math.max(0, damage.amount.result - reduction);
+  let remainingDamage = afterReduction;
+  let armorMessage = "";
+  let updatedArmor = armor;
+
+  if (damage.antiArmor) {
+    updatedArmor = { ...armor, equipped: false, destroyed: true };
+    armorMessage = `Anti-Armor (AA) destroys ${armor.name}. Damage Reduction ${reduction} applies first; ${remainingDamage} damage penetrates.`;
+  } else if (armor.armorPoints > 0 && afterReduction >= armor.armorPoints) {
+    updatedArmor = { ...armor, equipped: false, destroyed: true };
+    remainingDamage = Math.max(0, afterReduction - armor.armorPoints);
+    armorMessage = `${armor.name} is destroyed. Damage Reduction ${reduction} applies first; AP ${armor.armorPoints} absorbs the threshold; ${remainingDamage} damage penetrates.`;
+  } else {
+    remainingDamage = 0;
+    armorMessage = `${armor.name} holds. Damage Reduction ${reduction} applies first; AP ${armor.armorPoints} blocks the hit.`;
+  }
+
+  log({ type: "SimpleMessage", props: { content: armorMessage } });
+  return {
+    character: {
+      ...character,
+      armor: character.armor.map((item) => item.id === armor.id ? updatedArmor : item),
+    },
+    damage: { ...damage, amount: { ...damage.amount, result: remainingDamage } },
+  };
+}
+
 export function applyDamage(
   character: Character,
   log: (m: GameMessage) => void,
   damage: InflictedDamage
 ): Character {
-  let { newChar, woundsNbr } = applyHealthDamage(character, damage);
+  const armorResolution = applyArmorToDamage(character, damage, log);
+  let { newChar, woundsNbr } = applyHealthDamage(armorResolution.character, armorResolution.damage);
 
   for (let i = 0; i < woundsNbr; i++) {
     const woundRolls = normalizeCriticalType(damage.criticalType);
@@ -255,14 +293,17 @@ export function getDamageDescription(damages: Damage): string {
   if (damages.damageType === "fixedWounds") {
     return `${damages.amount} Wounds`;
   }
+  if (damages.damageType === "strengthDiv10") {
+    return "STR/10 DMG";
+  }
   if (damages.damageType === "xd10") {
-    return `${damages.amount}d10 DMG`;
+    return `${damages.amount}d10${damages.modifier ? `${damages.modifier > 0 ? "+" : ""}${damages.modifier}` : ""} DMG`;
   }
   if (damages.damageType === "xd20") {
-    return `${damages.amount}d20 DMG`;
+    return `${damages.amount}d20${damages.modifier ? `${damages.modifier > 0 ? "+" : ""}${damages.modifier}` : ""} DMG`;
   }
   if (damages.damageType === "xd5") {
-    return `${damages.amount}d5 DMG`;
+    return `${damages.amount}d5${damages.modifier ? `${damages.modifier > 0 ? "+" : ""}${damages.modifier}` : ""} DMG`;
   }
 
   throw new Error("unknown damage type");
@@ -270,13 +311,15 @@ export function getDamageDescription(damages: Damage): string {
 
 export function innerRollDamages(
   damages: Damage,
-  criticalType: CriticalType
+  criticalType: CriticalType,
+  strength = 0
 ): InflictedDamage {
   if (damages.damageType === "d100") {
     return {
       amount: applyRollMode(damages.rollMode, () => roll(1, 100)),
       inflicted: "health",
       criticalType,
+      antiArmor: damages.antiArmor ?? false,
     };
   }
   if (damages.damageType === "d10x10") {
@@ -284,6 +327,7 @@ export function innerRollDamages(
       amount: applyRollMode(damages.rollMode, () => roll(1, 10) * 10),
       inflicted: "health",
       criticalType,
+      antiArmor: damages.antiArmor ?? false,
     };
   }
   if (damages.damageType === "d5MinusOneWounds") {
@@ -298,6 +342,7 @@ export function innerRollDamages(
       amount: { result: damages.amount, rolls: [damages.amount] },
       inflicted: "health",
       criticalType,
+      antiArmor: damages.antiArmor ?? false,
     };
   }
   if (damages.damageType === "fixedWounds") {
@@ -307,25 +352,24 @@ export function innerRollDamages(
       criticalType,
     };
   }
-  if (damages.damageType === "xd10") {
+  if (damages.damageType === "strengthDiv10") {
+    const amount = Math.floor(Math.max(0, strength) / 10);
     return {
-      amount: applyRollMode(damages.rollMode, () => roll(damages.amount, 10)),
+      amount: { result: amount, rolls: [amount] },
       inflicted: "health",
       criticalType,
+      antiArmor: damages.antiArmor ?? false,
     };
   }
-  if (damages.damageType === "xd20") {
+  if (damages.damageType === "xd10" || damages.damageType === "xd20" || damages.damageType === "xd5") {
+    const sides = damages.damageType === "xd10" ? 10 : damages.damageType === "xd20" ? 20 : 5;
+    const rolled = applyRollMode(damages.rollMode, () => roll(damages.amount, sides));
+    const modifier = damages.modifier ?? 0;
     return {
-      amount: applyRollMode(damages.rollMode, () => roll(damages.amount, 10)),
+      amount: { result: rolled.result + modifier, rolls: rolled.rolls.map((value) => value + modifier) },
       inflicted: "health",
       criticalType,
-    };
-  }
-  if (damages.damageType === "xd5") {
-    return {
-      amount: applyRollMode(damages.rollMode, () => roll(damages.amount, 5)),
-      inflicted: "health",
-      criticalType,
+      antiArmor: damages.antiArmor ?? false,
     };
   }
 
@@ -336,9 +380,10 @@ export function rollDamages(
   damages: Damage,
   criticalType: CriticalType,
   isCritical: boolean,
-  attackName: string = ""
+  attackName: string = "",
+  strength = 0
 ): InflictedDamage {
-  const damage = innerRollDamages(damages, criticalType);
+  const damage = innerRollDamages(damages, criticalType, strength);
   if (isCritical) {
     damage.amount.result *= 2;
     damage.amount.rolls = damage.amount.rolls.map((v) => v * 2);

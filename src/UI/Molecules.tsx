@@ -26,10 +26,10 @@ interface RatingProps {
 export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
   return (
     <div className="flex flex-col items-center">
-      <div className="bg-mother-1 circle text-3xl border-4 border-mother-6 flex items-center justify-center">
+      <div className="bg-mother-1 circle text-lg border-2 border-mother-6 flex items-center justify-center">
         <input
           type="number"
-          className="text-center outline-none w-9 bg-mother-1"
+          className="text-center outline-none w-9 bg-mother-1 text-base"
           value={value}
           disabled={!onUpdate}
           onChange={
@@ -66,7 +66,7 @@ export function SelectableRating({
   return (
     <div className="flex flex-col items-center" onClick={onClick}>
       <div
-        className={`${color} hover:bg-mother-3 circle text-3xl border-4 border-mother-6 flex items-center justify-center cursor-pointer`}
+        className={`${color} hover:bg-mother-3 circle text-lg border-2 border-mother-6 flex items-center justify-center cursor-pointer`}
       >
         {value}
       </div>
@@ -126,25 +126,25 @@ export function GaugeBase({
 }: GaugeBaseProps) {
   return (
     <div className="flex flex-col items-center">
-      <div className="text-center">{title}</div>
-      <div className="bg-mother-1 rounded-3xl text-3xl border-4 border-mother-6 flex items-center">
+      <div className="text-center text-[11px] font-semibold uppercase tracking-wide">{title}</div>
+      <div className="bg-mother-1 rounded-lg text-lg border-2 border-mother-6 flex items-center">
         <input
           type="number"
           disabled={onChangeLeft === undefined}
-          className="w-12 ml-5 mr-1 outline-none text-center bg-mother-1"
+          className="w-10 ml-3 mr-1 outline-none text-center bg-mother-1"
           value={valueLeft}
           onChange={(e) => onChangeLeft?.(parseInt(e.target.value))}
         />
-        <div className="h-10 w-1 bg-mother-6 mx-3 diagonalRising" />
+        <div className="h-8 w-1 bg-mother-6 mx-2 diagonalRising" />
         <input
           type="number"
           disabled={onChangeRight === undefined}
-          className="w-12 ml-2 mr-3 outline-none text-center bg-mother-1"
+          className="w-10 ml-2 mr-3 outline-none text-center bg-mother-1"
           value={valueRight}
           onChange={(e) => onChangeRight?.(parseInt(e.target.value))}
         />
       </div>
-      <div className="flex text-mother-4 gap-8">
+      <div className="flex text-mother-4 gap-4 text-[10px] uppercase tracking-wide">
         <div>{titleLeft}</div>
         <div>{titleRight}</div>
       </div>
@@ -165,7 +165,7 @@ export function Skill({ skill, selected, onClick }: SkillProps) {
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-lg ${cursor}`}
+      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-sm ${cursor}`}
     >
       <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5 w-10 text-center">
         {leftPart}
@@ -184,7 +184,7 @@ export function SkillInTraining({
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-lg ${cursor}`}
+      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-sm ${cursor}`}
     >
       <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5">
         {character.skillTrainingYearsRemaining}Y:
@@ -211,10 +211,10 @@ export function BlockWithTitle({
     : "bg-mother-4 text-mother-1";
   return (
     <div className={`rounded-xl ${colors} flex flex-col gap-2 pb-2 ${className}`}>
-      <div className="rounded-3xl bg-mother-6 text-mother-1 text-center relative px-2 pt-1">
+      <div className="rounded-lg bg-mother-6 text-mother-1 text-center relative px-2 py-1 text-xs font-semibold tracking-wide">
         {title}
       </div>
-      <div className="px-4 text-base">
+      <div className="px-3 text-sm">
         <div className="flex flex-col gap-1">{children}</div>
       </div>
     </div>
@@ -303,7 +303,7 @@ export function FoldableSection({ title, children }: FoldableSectionProps) {
         <Title>{title}</Title>
       </div>
       {opened && (
-        <div className="px-4 text-base">
+        <div className="px-3 text-sm">
           <div className="flex flex-col gap-1">{children}</div>
         </div>
       )}

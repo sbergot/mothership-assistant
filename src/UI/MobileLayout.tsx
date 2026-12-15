@@ -10,12 +10,12 @@ interface Props {
 export function MobileLayout({ leftPart, rightPart }: Props) {
   const [isMessagePanelVisible, setIsMessagePanelVisible] = useState(false);
   const visibilityClasses = isMessagePanelVisible
-    ? "opacity-100"
+    ? "opacity-100 visible"
     : "opacity-0 invisible lg:opacity-100 lg:visible";
   return (
     <>
-      <div className="flex gap-2">
-        <div className="max-w-2xl w-full">{leftPart}</div>
+      <div className="flex flex-col lg:flex-row gap-3">
+        <div className="w-full lg:max-w-[48rem] lg:flex-1 min-w-0">{leftPart}</div>
         <div
           className={`transition-all session-right-part ${visibilityClasses}`}
         >

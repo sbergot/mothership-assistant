@@ -1,5 +1,5 @@
+import { useMemo, useState } from "react";
 import { Entry } from "BaseTypes";
-import { useState } from "react";
 import { RootModes } from "Root/types";
 import { Character, Game } from "Rules/types";
 import {
@@ -8,35 +8,25 @@ import {
   ConfirmationButton,
   DividerOr,
   FileImport,
+  SelectField,
   Title,
 } from "UI/Atoms";
+import { downloadJson, parseLibraryImport, useLibrary } from "Services/libraryServices";
+import { parseCharacterImport, toCompanionAppExport } from "Services/characterImportExport";
 
-function download(filename: string, text: string) {
-  var element = document.createElement("a");
-  element.setAttribute(
-    "href",
-    "data:text/plain;charset=utf-8," + encodeURIComponent(text)
-  );
-  element.setAttribute("download", filename);
-
-  element.style.display = "none";
-  document.body.appendChild(element);
-
-  element.click();
-
-  document.body.removeChild(element);
-}
-
-function importData(key: string, body: string) {
-  const importedData = JSON.parse(body) as object;
-  const storedData = JSON.parse(localStorage[key]) as object;
-  const mergedData = { ...storedData, ...importedData };
-  localStorage[key] = JSON.stringify(mergedData);
+function importRepositoryData<T>(key: string, body: string): void {
+  const importedData = JSON.parse(body) as Record<string, unknown>;
+  if (!importedData || typeof importedData !== "object" || Array.isArray(importedData)) {
+    throw new Error("This file is not a valid Mothership Assistant backup.");
+  }
+  const storedData = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, unknown>;
+  localStorage.setItem(key, JSON.stringify({ ...storedData, ...importedData }));
 }
 
 interface Props {
   characterEntries: Entry<Character>[];
   deleteCharacterEntry(c: Entry<Character>): void;
+  saveNewCharacter(character: Character): string;
   gameEntries: Entry<Game>[];
   deleteGameEntry(c: Entry<Game>): void;
   saveNewGame(game: Game): string;
@@ -48,6 +38,7 @@ interface Props {
 export function MainMenu({
   characterEntries,
   deleteCharacterEntry,
+  saveNewCharacter,
   gameEntries,
   deleteGameEntry,
   saveNewGame,
@@ -55,203 +46,159 @@ export function MainMenu({
   reloadCharacters,
   reloadGames,
 }: Props) {
-  const [sessionCode, setSessionCode] = useState<string>("");
-  const [selectedCharId, setSelectedCharId] = useState<string | null>(null);
-  const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
+  const [sessionCode, setSessionCode] = useState("");
+  const [selectedCharId, setSelectedCharId] = useState("");
+  const [selectedGameId, setSelectedGameId] = useState("");
   const [newGameName, setNewGameName] = useState("");
+  const [notice, setNotice] = useState("");
+  const { library, setLibrary } = useLibrary();
+  const selectedCharacter = useMemo(
+    () => characterEntries.find((entry) => entry.id === selectedCharId),
+    [characterEntries, selectedCharId]
+  );
+  const selectedGame = useMemo(
+    () => gameEntries.find((entry) => entry.id === selectedGameId),
+    [gameEntries, selectedGameId]
+  );
+
+  function importAppCharacters(body: string) {
+    try {
+      const imported = parseCharacterImport(body);
+      imported.forEach(saveNewCharacter);
+      reloadCharacters();
+      setNotice(`Imported ${imported.length} character${imported.length === 1 ? "" : "s"}.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Character import failed.");
+    }
+  }
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <div className="flex flex-col gap-2 max-w-lg w-full">
+    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <section className="flex min-w-0 flex-col gap-2">
         <Title>Characters</Title>
-        {characterEntries.map((c) => (
-          <Button
-            key={c.id}
-            onClick={() => {
-              setSelectedCharId(c.id);
-            }}
-            light={selectedCharId !== c.id}
-          >
-            {c.value.name}
-          </Button>
-        ))}
         <Block variant="light">
-          <div className="flex flex-wrap gap-2">
-            <div className="shrink-0">
-              <Button onClick={() => setMode({ mode: "CreateCharacter" })}>
-                Create character
-              </Button>
-            </div>
-            <div className="shrink-0">
-              <Button
-                disabled={selectedCharId === null}
-                onClick={() =>
-                  setMode({
-                    mode: "PlayerSession",
-                    characterId: selectedCharId!,
-                    sessionCode: "",
-                  })
-                }
-              >
-                Solo session
-              </Button>
-            </div>
-            <div className="shrink-0">
-              <Button
-                onClick={() => {
-                  download(
-                    "mothership-assistant-characters.json",
-                    localStorage["characters"]
-                  );
-                }}
-              >
-                export characters
-              </Button>
-            </div>
-            <div className="shrink-0">
-              <FileImport
-                onLoad={(body) => {
-                  importData("characters", body);
-                  reloadCharacters();
-                }}
-                label="import characters"
-              />
-            </div>
-            <div className="shrink-0">
-              <ConfirmationButton
-                key={selectedCharId}
-                label="Remove character"
-                confirmLabel="Confirm deletion?"
-                disabled={selectedCharId === null}
-                onConfirm={() => {
-                  deleteCharacterEntry(
-                    characterEntries.find((c) => c.id === selectedCharId)!
-                  );
-                  setSelectedCharId(null);
-                }}
-              />
-            </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <SelectField
+              label="Select character"
+              value={selectedCharId}
+              onChange={setSelectedCharId}
+              placeholder="Choose a character"
+              options={characterEntries.map((entry) => ({ value: entry.id, label: entry.value.name || "Unnamed character" }))}
+            />
+            <Button dark disabled={!selectedCharacter} onClick={() => setMode({ mode: "PlayerSession", characterId: selectedCharId, sessionCode: "" })}>Solo session</Button>
           </div>
-        </Block>
-      </div>
-      <div className="flex flex-col gap-2 max-w-lg w-full">
-        <Title>Games</Title>
-        <div className="flex items-center gap-2">
-          <input
-            className="input border-2 border-mother-5"
-            placeholder="Session code"
-            value={sessionCode}
-            onChange={(e) => setSessionCode(e.target.value)}
-          />
-          <div className="shrink-0">
-            <Button
-              dark
-              onClick={() => {
-                setMode({
-                  mode: "PlayerSession",
-                  sessionCode,
-                  characterId: selectedCharId!,
-                });
+          {selectedCharacter && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-mother-4">
+              <span>{selectedCharacter.value.characterClass}</span>
+              <span>•</span>
+              <span>HP {selectedCharacter.value.health}/{selectedCharacter.value.maxHealth}</span>
+              <span>•</span>
+              <span>Wounds {selectedCharacter.value.wounds}/{selectedCharacter.value.maxWounds}</span>
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-mother-4 pt-3">
+            <Button onClick={() => setMode({ mode: "CreateCharacter" })}>Create character</Button>
+            <Button light disabled={!selectedCharacter} onClick={() => selectedCharacter && downloadJson(`${selectedCharacter.value.name || "character"}-companion.json`, toCompanionAppExport(selectedCharacter.value))}>Export Companion JSON</Button>
+            <Button light onClick={() => downloadJson("mothership-assistant-characters.json", JSON.parse(localStorage.getItem("characters") || "{}"))}>Export all (app backup)</Button>
+            <FileImport light label="Import app backup" onLoad={(body) => {
+              try { importRepositoryData("characters", body); reloadCharacters(); setNotice("Character backup imported."); }
+              catch (error) { setNotice(error instanceof Error ? error.message : "Import failed."); }
+            }} />
+            <FileImport light label="Import Companion JSON" onLoad={importAppCharacters} />
+            <ConfirmationButton
+              key={selectedCharId}
+              label="Delete character"
+              confirmLabel="Confirm deletion"
+              light
+              disabled={!selectedCharacter}
+              onConfirm={() => {
+                if (selectedCharacter) deleteCharacterEntry(selectedCharacter);
+                setSelectedCharId("");
               }}
-              disabled={
-                selectedCharId === null ||
-                !sessionCode ||
-                sessionCode.length === 0
-              }
-            >
-              Join session
-            </Button>
-          </div>
-        </div>
-        <DividerOr />
-        <Title>Start a session from a game</Title>
-        {gameEntries.map((c) => (
-          <Button
-            key={c.id}
-            onClick={() => {
-              setSelectedGameId(c.id);
-            }}
-            light={selectedGameId !== c.id}
-          >
-            {c.value.title}
-          </Button>
-        ))}
-        <Block variant="light">
-          <div className="flex items-center gap-2">
-            <div className="shrink-0">
-              <Button
-                disabled={!newGameName}
-                onClick={() => {
-                  const newId = saveNewGame({
-                    monsters: [],
-                    npcs: [],
-                    customEntries: [],
-                    messages: [],
-                    timers: [],
-                    title: newGameName,
-                  });
-                  setMode({ mode: "DmSession", gameId: newId });
-                }}
-              >
-                New game
-              </Button>
-            </div>
-            <input
-              className="input border-2 border-mother-5"
-              placeholder="name"
-              value={newGameName}
-              onChange={(e) => setNewGameName(e.target.value)}
             />
           </div>
-          <div className="flex flex-wrap gap-2 mt-2 w-96">
-            <div>
-              <Button
-                disabled={selectedGameId === null}
-                onClick={() =>
-                  setMode({ mode: "DmSession", gameId: selectedGameId! })
+        </Block>
+        <Block variant="light" small>
+          <Title>Library backup</Title>
+          <div className="flex flex-wrap gap-2">
+            <Button dark onClick={() => downloadJson("mothership-assistant-library.json", { app: "mothership-assistant", version: 1, library })}>Export library</Button>
+            <FileImport light label="Import library" onLoad={(body) => {
+              try {
+                const nextLibrary = parseLibraryImport(body);
+                if (window.confirm("Replace the current local library with the imported tables?")) {
+                  setLibrary(nextLibrary);
+                  setNotice("Library imported.");
                 }
-              >
-                Resume game
-              </Button>
+              } catch (error) {
+                setNotice(error instanceof Error ? error.message : "Library import failed.");
+              }
+            }} />
+          </div>
+          <p className="mt-2 text-[11px] text-mother-4">Library tables are stored in this browser’s local storage. Export a backup before clearing browser data or moving to another device.</p>
+        </Block>
+      </section>
+
+      <section className="flex min-w-0 flex-col gap-2">
+        <Title>Games & sessions</Title>
+        <Block variant="light">
+          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-semibold tracking-wide">Session code</span>
+                <input className="input" placeholder="Enter a Warden session code" value={sessionCode} onChange={(event) => setSessionCode(event.target.value.trim())} />
+              </label>
+              <Button dark disabled={!selectedCharacter || !sessionCode} onClick={() => setMode({ mode: "PlayerSession", sessionCode, characterId: selectedCharId })}>Join session</Button>
             </div>
-            <div>
+            <DividerOr />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <label className="flex flex-col gap-1">
+                <span className="text-[11px] font-semibold tracking-wide">Create a new game</span>
+                <input className="input" placeholder="Campaign / session name" value={newGameName} onChange={(event) => setNewGameName(event.target.value)} />
+              </label>
+              <Button dark disabled={!newGameName.trim()} onClick={() => {
+                const newId = saveNewGame({ title: newGameName.trim(), monsters: [], npcs: [], customEntries: [], messages: [], timers: [], ships: [] });
+                setMode({ mode: "DmSession", gameId: newId });
+              }}>New game</Button>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <SelectField
+                label="Saved games"
+                value={selectedGameId}
+                onChange={setSelectedGameId}
+                placeholder="Choose a saved game"
+                options={gameEntries.map((entry) => ({ value: entry.id, label: entry.value.title }))}
+              />
+              <Button dark disabled={!selectedGame} onClick={() => selectedGame && setMode({ mode: "DmSession", gameId: selectedGameId })}>Resume game</Button>
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-mother-4 pt-3">
+              <Button light onClick={() => downloadJson("mothership-assistant-games.json", JSON.parse(localStorage.getItem("games") || "{}"))}>Export games</Button>
+              <FileImport light label="Import games" onLoad={(body) => {
+                try { importRepositoryData("games", body); reloadGames(); setNotice("Game backup imported."); }
+                catch (error) { setNotice(error instanceof Error ? error.message : "Import failed."); }
+              }} />
               <ConfirmationButton
                 key={selectedGameId}
                 label="Delete game"
-                confirmLabel="Confirm deletion?"
-                disabled={selectedGameId === null}
+                confirmLabel="Confirm deletion"
+                light
+                disabled={!selectedGame}
                 onConfirm={() => {
-                  deleteGameEntry(
-                    gameEntries.find((g) => g.id === selectedGameId)!
-                  );
-                  setSelectedGameId(null);
+                  if (selectedGame) deleteGameEntry(selectedGame);
+                  setSelectedGameId("");
                 }}
-              />
-            </div>
-            <div>
-              <Button
-                onClick={() => {
-                  download(
-                    "mothership-assistant-games.json",
-                    localStorage["games"]
-                  );
-                }}
-              >
-                export games
-              </Button>
-            </div>
-            <div>
-              <FileImport
-                onLoad={(body) => {
-                  importData("games", body);
-                  reloadGames();
-                }}
-                label="import games"
               />
             </div>
           </div>
         </Block>
-      </div>
+      </section>
+      {notice && (
+        <div className="col-span-full rounded-md border border-mother-4 bg-mother-2 px-3 py-2 text-xs" role="status">
+          <div className="flex items-center justify-between gap-2">
+            <span>{notice}</span>
+            <button type="button" className="underline" onClick={() => setNotice("")}>Dismiss</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

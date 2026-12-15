@@ -134,13 +134,14 @@ export function CharacterSheet({
         setCharacter={setCharacter}
         setMode={setMode}
         wallet={wallet}
+        strength={character.strength}
       />
     );
   }
 
   if (mode.mode === "AddArmor") {
     return (
-      <AddArmor setCharacter={setCharacter} setMode={setMode} wallet={wallet} />
+      <AddArmor character={character} setCharacter={setCharacter} setMode={setMode} wallet={wallet} />
     );
   }
 
@@ -206,6 +207,7 @@ export function CharacterSheet({
   if (mode.mode === "ViewArmor") {
     return (
       <ViewArmor
+        character={character}
         setCharacter={setCharacter}
         setMode={setMode}
         armor={character.armor.find((c) => c.id === mode.armorId)!}
@@ -319,7 +321,7 @@ export function CharacterSheet({
       />
       <Stats character={character} setMode={setMode} />
       <Skills character={character} setMode={setMode} />
-      <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} />
+      <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} strength={character.strength} />
       <Armor character={character} setMode={setMode} />
       <Equipment character={character} setMode={setMode} />
       <Contractors character={character} setMode={setMode} />

@@ -10,20 +10,22 @@ export function Weapons({
   character,
   setCharacter,
   setMode,
-  log
-}: ReadWriteBaseChar & SetMode & Log) {
+  log,
+  strength,
+}: ReadWriteBaseChar & SetMode & Log & { strength?: number }) {
   return (
     <Block variant="light">
       <Title>Weapons</Title>
       <Divider />
       <div className="flex flex-wrap justify-center items-center gap-4">
-        {character.weapons.map((w) => (
+        {character.weapons.filter((w) => w.baseType !== "unarmed" || strength !== undefined).map((w) => (
           <Weapon
             key={w.id}
             weapon={w}
             setMode={setMode}
             setCharacter={setCharacter}
             log={log}
+            strength={strength}
           />
         ))}
       </div>
@@ -42,13 +44,14 @@ export function Weapons({
 
 interface WeaponProps extends SetMode, WriteBaseChar, Log {
   weapon: WeaponType;
+  strength?: number;
 }
 
-function Weapon({ weapon, setCharacter, setMode, log }: WeaponProps) {
+function Weapon({ weapon, setCharacter, setMode, log, strength = 0 }: WeaponProps) {
   const hasAmmo = weapon.magazineSize !== null;
   const justify = hasAmmo ? "justify-between" : "justify-center";
   return (
-    <div className="p-4 rounded-xl bg-mother-2 flex flex-col gap-1">
+    <div className="p-3 rounded-lg bg-mother-2 flex flex-col gap-1">
       <div
         className="rounded-3xl bg-mother-6 text-mother-1 text-center cursor-pointer hover:bg-mother-5"
         onClick={() => setMode({ mode: "ViewWeapon", weaponId: weapon.id })}
@@ -87,7 +90,7 @@ function Weapon({ weapon, setCharacter, setMode, log }: WeaponProps) {
             setCharacter((c) => spendAmmoForWeapon(c, weapon.id));
             log({
               type: "DamageMessage",
-              props: { ...rollDamages(weapon.damage[0], weapon.critical, false) },
+              props: { ...rollDamages(weapon.damage[0], weapon.critical, false, "", strength) },
             });
           }}
         >

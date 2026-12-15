@@ -23,6 +23,7 @@ export function Root() {
       <MainMenu
         characterEntries={entries}
         deleteCharacterEntry={characterRepo.deleteEntry}
+        saveNewCharacter={characterRepo.saveNew}
         gameEntries={gamesRepo.getEntries()}
         deleteGameEntry={gamesRepo.deleteEntry}
         saveNewGame={gamesRepo.saveNew}

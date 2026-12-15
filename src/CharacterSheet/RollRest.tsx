@@ -29,7 +29,7 @@ export function RollRest({ character, setCharacter, log, setMode }: Props) {
 
   return (
     <Block variant="light">
-      <div className="flex justify-center gap-8">
+      <div className="flex justify-center gap-4">
         {allSaves.map((s) => (
           <SelectableRating
             key={s}

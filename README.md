@@ -1,42 +1,55 @@
-# mothership-assistant
+# Mothership Assistant
 
-Mothership assistant is a micro vtt for the Mothership tabletop RPG game by Tuesday Knight Games - www.tuesdayknightgames.com
+A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
-Features included:
+## Implemented features
 
-- character creation
-- solo & multiplayer sessions
-- warden view
-- tracking of various elements: health, equipment, contractors, ammo
+- Character creation, solo play, PeerJS multiplayer sessions and Warden tools.
+- Warden **Connections** tab for the session code and live player connection state.
+- Warden **Library** tab for editing, adding, duplicating, deleting, importing and exporting weapon, armor, equipment and contractor tables.
+- Local library persistence through browser `localStorage` (`mothership-library`), plus full library backup/restore from the main menu.
+- Character-level customization of owned weapons, armor, equipment and contractors.
+- Warden NPC-to-contractor transfer. The Warden chooses the player character who receives the contractor; the app rolls the contractor's initial Loyalty Save (2d10+10), transfers the NPC's Combat, Instinct and Wounds, and removes the NPC from the NPC list. The updated character is synchronized to the connected player's browser.
+- Companion-style mobile character JSON import/export. The adapter is tested against the repository's bundled `src/Rules/exportedChar.ts` export sample and supports wrapped or unwrapped character records.
+- Portrait upload for player characters, contractors and NPCs. Images are resized/compressed in-browser and stored with the character/NPC record.
+- Warden ship management: vessel registry, campaign-defined hull/fuel tracks, systems, crew manifest, cargo, upkeep, debt and life-support oxygen tracking.
+- Denser typography, smaller controls, improved responsive layout and a reusable styled select component.
 
-Please note that all your data is stored locally on your device.
+## Mothership rules handling
 
-Mothership assistant is currently in beta and available at https://mothership-assistant-canary.wandering-mushroom.com/. It should be useable as is. The plan is to improve the UI and review the various data tables before publishing a stable branch to a new url. The canary url will remain available and will track a more up to date & unstable version of the code.
+The supplied Player's Survival Guide and Warden's Operations Manual are used as the rules reference:
 
-Feel free to submit any feedback here: https://github.com/sbergot/mothership-assistant/issues
+- Armor damage resolution follows the Player's Survival Guide, p. 28: Damage Reduction is applied first; AP blocks damage below its threshold and is destroyed when the threshold is met; Anti-Armor (AA) destroys and ignores armor.
+- Contractor stats, Loyalty, monthly salary and hazard pay follow the Player's Survival Guide, pp. 40–41.
+- Emergency oxygen tracking follows the Player's Survival Guide, p. 33: when Life Support is offline, roll 1d10 multiplied by maximum crew capacity; subtract breathing crewmembers every 24 hours and a further 2 per crewmember engaging in strenuous activity. Androids and crew in cryosleep do not consume oxygen. The low-oxygen Disadvantage and critical Body/Death Save thresholds are shown in the ship manager.
+- Ship encounter guidance follows the Warden's Operations Manual, p. 39. The manager is deliberately a Warden tracker: the supplied manuals do not define a universal ship stat block or fixed hull/fuel economy, so hull, fuel, capacity, upkeep and system tracks are campaign-defined fields rather than presented as official rules.
 
-# roadmap
+## Portrait packs
 
+The app does not bundle or hotlink third-party portrait assets. The portrait picker links to [Ashen-Victor's sci-fi character portrait pack](https://ashen-victor.itch.io/sci-fi-character-portraits-poject), which can be downloaded and uploaded locally. The free pack is marked **CC BY-NC 4.0**; provide attribution and use it only in accordance with the non-commercial license. No direct itch.io portrait API integration was found, so the supported workflow is manual download and upload.
 
-## in development
+## Development
 
-- allow warden to rename Monster/NPC/Custom
-- take armor into account
+```bash
+npm install
+npm run dev
+npm test -- --run
+npm run build
+```
 
-## being considered
+All application data is stored locally in the browser. Export character, game and library backups before clearing browser data or moving to another device. Multiplayer sessions use PeerJS.
 
-- allow warden to transfert an NPC into a contractor
-- put session code and player connections in separate warden tab
-- "library"
-  - stored in local storage
-  - warden tab to allow export/import tables from library
-  - can export/import library from main menu
-- armor/weapons/equipment/contractors customization
-- UI review:
-  - better font hierarchy
-  - reduce various font sizes
-  - make the UI denser
-  - design a better "select" component instead of using buttons
-- check for the possibility to integrate with portraits from ashen-victor.itch.io
-- import/export characters from the mobile app
-- ship management 
+## Project
+
+- Repository: https://github.com/sbergot/mothership-assistant
+- Issues: https://github.com/sbergot/mothership-assistant/issues
+- Tuesday Knight Games: https://www.tuesdayknightgames.com/
+
+## Quick acceptance checks
+
+1. Start a Warden session and open **Connections**. Confirm the session code is visible and a joining player appears with an `opened` status.
+2. Add an NPC, choose **Transfer to contractor**, assign a connected character, and confirm the contractor appears on that player's sheet while the NPC disappears from the Warden list.
+3. Open **Library**. Edit a weapon or contractor, export its table, import it again, then use the main-menu library backup to export/import all tables.
+4. Import the bundled Companion-style JSON sample or a mobile-app character export. Export the imported character again and confirm the JSON retains the Companion field layout.
+5. Open **Ships**, add crew, take Life Support offline, roll emergency oxygen, then advance 24 hours. Confirm Androids and cryosleep crew are excluded from oxygen consumption.
+6. Apply damage to a player wearing armor. Check that Damage Reduction is applied first, AP blocks sub-threshold damage, and an AA hit destroys armor and bypasses AP.

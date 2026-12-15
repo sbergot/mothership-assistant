@@ -1,64 +1,40 @@
-import { Armor, Equipment } from "Rules/types";
-import { Block, Button, Divider, Title } from "UI/Atoms";
-import { Rating } from "UI/Molecules";
-import { Field, ItemDetails, simpleField } from "UI/Organisms/ItemDetails";
-import { WriteCharacter, SetMode, WriteBaseChar } from "./types";
+import { Equipment } from "Rules/types";
+import { Block, Button, Title } from "UI/Atoms";
+import { WriteBaseChar, SetMode } from "./types";
+import { updateInList } from "helpers";
 
-interface Props extends WriteBaseChar, SetMode {
-  equipment: Equipment;
-}
+interface Props extends WriteBaseChar, SetMode { equipment: Equipment; }
 
 export function ViewEquipment({ setCharacter, setMode, equipment }: Props) {
-  function back() {
-    setMode({ mode: "CharacterSheet" });
+  function update(patch: Partial<Equipment>) {
+    setCharacter((character) => ({ ...character, equipment: updateInList(character.equipment, equipment.id, (current) => ({ ...current, ...patch })) }));
   }
-
+  function back() { setMode({ mode: "CharacterSheet" }); }
   return (
     <div className="flex flex-col gap-2">
       <Block variant="light">
-        <Title>{equipment.name}</Title>
-        {equipment.description && (
-          <>
-            <div>{equipment.description}</div>
-            <Divider />
-          </>
-        )}
-        <Rating
-          title="Quantity"
-          value={equipment.quantity}
-          onUpdate={(newVal) =>
-            setCharacter((char) => {
-              return {
-                ...char,
-                equipment: char.equipment.map((e) => {
-                  if (e.id !== equipment.id) {
-                    return e;
-                  }
-                  return { ...e, quantity: newVal };
-                }),
-              };
-            })
-          }
-        />
+        <Title>Customize equipment</Title>
+        <div className="flex flex-col gap-2">
+          <Field label="Name" value={equipment.name} onChange={(name) => update({ name })} />
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label="Quantity" value={equipment.quantity} onChange={(quantity) => update({ quantity })} />
+            <NumberField label="Cost (cr)" value={equipment.cost} onChange={(cost) => update({ cost })} />
+          </div>
+          <Field label="Description" value={equipment.description} multiline onChange={(description) => update({ description })} />
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={equipment.equipped} onChange={(event) => update({ equipped: event.target.checked })} /> Equipped</label>
+        </div>
       </Block>
-      <div className="flex justify-center gap-2">
-        <Button
-          rounded
-          dark
-          onClick={() => {
-            setCharacter((character) => ({
-              ...character,
-              equipment: character.equipment.filter(
-                (c) => c.id !== equipment.id
-              ),
-            }));
-            back();
-          }}
-        >
-          Remove equipment
-        </Button>
-        <Button onClick={back}>Back</Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button light onClick={() => { setCharacter((character) => ({ ...character, equipment: character.equipment.filter((item) => item.id !== equipment.id) })); back(); }}>Remove equipment</Button>
+        <Button dark onClick={back}>Back</Button>
       </div>
     </div>
   );
+}
+
+function Field({ label, value, onChange, multiline }: { label: string; value: string; onChange(value: string): void; multiline?: boolean }) {
+  return <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-wide text-mother-4">{label}</span>{multiline ? <textarea className="input min-h-16" value={value} onChange={(event) => onChange(event.target.value)} /> : <input className="input" value={value} onChange={(event) => onChange(event.target.value)} />}</label>;
+}
+function NumberField({ label, value, onChange }: { label: string; value: number; onChange(value: number): void }) {
+  return <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-wide text-mother-4">{label}</span><input className="input" type="number" value={value} onChange={(event) => onChange(Number(event.target.value) || 0)} /></label>;
 }

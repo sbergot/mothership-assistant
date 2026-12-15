@@ -1,135 +1,33 @@
 import { useState } from "react";
-import { allEquipment, allEquipmentDict } from "Rules/Data/equipment";
 import { Equipment } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
 import { clone, formatCredits } from "helpers";
 import { Column, Counter, Table } from "UI/Organisms/Table";
 import { SetMode, Wallet, WriteBaseChar } from "./types";
+import { useLibrary } from "Services/libraryServices";
 
-function getDefaultSelection(): Record<string, number> {
-  const res = {} as Record<string, number>;
-  allEquipment.forEach((a) => {
-    res[a.baseType] = 0;
-  });
-  return res;
-}
-
-export function AddEquipment({
-  setCharacter,
-  setMode,
-  wallet,
-}: WriteBaseChar & SetMode & { wallet: Wallet }) {
-  const [selected, setSelected] = useState<Record<string, number>>(
-    getDefaultSelection()
-  );
-
+export function AddEquipment({ setCharacter, setMode, wallet }: WriteBaseChar & SetMode & { wallet: Wallet }) {
+  const { library } = useLibrary();
+  const allEquipment = library.equipment;
+  const [selected, setSelected] = useState<Record<string, number>>(() => Object.fromEntries(allEquipment.map((item) => [item.id, 0])));
   const columns: Column<Equipment>[] = [
-    {
-      name: "Item",
-      cell({ elt }) {
-        return <div>{elt.name}</div>;
-      },
-    },
-    {
-      name: "Credits",
-      className: "w-24",
-      cell({ elt }) {
-        return <div className="text-center">{formatCredits(elt.cost)}</div>;
-      },
-    },
-    {
-      name: "Buy",
-      className: "w-24",
-      cell({ elt }) {
-        return (
-          <div className="mx-auto">
-            <Counter
-              amount={selected[elt.baseType]}
-              onDeselect={() =>
-                setSelected((s) => ({
-                  ...s,
-                  [elt.baseType]: s[elt.baseType] - 1,
-                }))
-              }
-              onSelect={() =>
-                setSelected((s) => ({
-                  ...s,
-                  [elt.baseType]: s[elt.baseType] + 1,
-                }))
-              }
-            />
-          </div>
-        );
-      },
-    },
+    { name: "Equipment", cell({ elt }) { return <div className="py-1"><div className="font-semibold">{elt.name}</div><div className="line-clamp-2 text-[11px] text-mother-4">{elt.description}</div></div>; } },
+    { name: "Credits", className: "w-20", cell({ elt }) { return <div className="text-center">{formatCredits(elt.cost)}</div>; } },
+    { name: "Add", className: "w-20", cell({ elt }) { return <Counter amount={selected[elt.id] ?? 0} onDeselect={() => setSelected((s) => ({ ...s, [elt.id]: Math.max(0, (s[elt.id] ?? 0) - 1) }))} onSelect={() => setSelected((s) => ({ ...s, [elt.id]: (s[elt.id] ?? 0) + 1 }))} />; } },
   ];
-
-  const totalCost = allEquipment
-    .map((w) => w.cost * selected[w.baseType])
-    .reduce((a, b) => a + b, 0);
-
-  function getNewEquipments() {
-    const res: Equipment[] = [];
-    Object.entries(selected).forEach(([key, value]) => {
-      for (let i = 0; i < value; i++) {
-        res.push(clone(allEquipmentDict[key]));
-      }
-    });
-    return res;
-  }
-
+  const totalCost = allEquipment.reduce((total, item) => total + item.cost * (selected[item.id] ?? 0), 0);
+  const newItems: Equipment[] = allEquipment.flatMap((item) => Array.from({ length: selected[item.id] ?? 0 }, () => clone(item)));
   return (
-    <div className="flex flex-col gap-2 items-center">
-      <Block variant="light">
-        <Title>Armor</Title>
-        <Table columns={columns} rows={allEquipment} />
-      </Block>
-      <div className="max-w-md">
-        <Block variant="dark">
-          <div className="flex flex-col items-center">
-            <div>{formatCredits(totalCost)}</div>
-            <div>Current credits: {formatCredits(wallet.credits)}</div>
-            <div className="flex gap-2">
-              <Button
-                light
-                rounded
-                onClick={() => {
-                  setCharacter((char) => ({
-                    ...char,
-                    equipment: [...char.equipment, ...getNewEquipments()],
-                  }));
-                  wallet.pay(totalCost);
-                  setMode({ mode: "CharacterSheet" });
-                }}
-              >
-                Purchase
-              </Button>
-              <Button
-                dark
-                rounded
-                onClick={() => {
-                  setCharacter((char) => ({
-                    ...char,
-                    equipment: [...char.equipment, ...getNewEquipments()],
-                  }));
-                  setMode({ mode: "CharacterSheet" });
-                }}
-              >
-                Acquire
-              </Button>
-            </div>
-          </div>
-        </Block>
-        <div className="flex justify-center pt-2">
-          <Button
-            onClick={() => {
-              setMode({ mode: "CharacterSheet" });
-            }}
-          >
-            Back
-          </Button>
+    <div className="flex flex-col items-center gap-2">
+      <Block variant="light"><Title>Equipment</Title><Table columns={columns} rows={allEquipment} /></Block>
+      <div className="w-full max-w-md"><Block variant="dark">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Selected: {newItems.length}</span><span>Total: {formatCredits(totalCost)}</span><span>Credits: {formatCredits(wallet.credits)}</span></div>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Button light disabled={!newItems.length || totalCost > wallet.credits} rounded onClick={() => { setCharacter((char) => ({ ...char, equipment: [...char.equipment, ...newItems] })); wallet.pay(totalCost); setMode({ mode: "CharacterSheet" }); }}>Purchase</Button>
+          <Button dark disabled={!newItems.length} rounded onClick={() => { setCharacter((char) => ({ ...char, equipment: [...char.equipment, ...newItems] })); setMode({ mode: "CharacterSheet" }); }}>Acquire</Button>
+          <Button light rounded onClick={() => setMode({ mode: "CharacterSheet" })}>Back</Button>
         </div>
-      </div>
+      </Block></div>
     </div>
   );
 }

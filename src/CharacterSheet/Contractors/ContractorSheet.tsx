@@ -71,6 +71,7 @@ export function ContractorSheet({
   if (mode.mode === "AddArmor") {
     return (
       <AddArmor
+        character={contractor}
         setCharacter={setContractor}
         setMode={setMode}
         wallet={wallet}
@@ -81,6 +82,7 @@ export function ContractorSheet({
   if (mode.mode === "ViewArmor") {
     return (
       <ViewArmor
+        character={contractor}
         setCharacter={setContractor}
         setMode={setMode}
         armor={contractor.armor.find((c) => c.id === mode.armorId)!}
@@ -133,7 +135,7 @@ export function ContractorSheet({
         setContractor={setContractor}
         setMode={setMode}
       />
-      <ContractorStats contractor={contractor} setMode={setMode} />
+      <ContractorStats contractor={contractor} setContractor={setContractor} setMode={setMode} log={log} />
       <Weapons character={contractor} setMode={setMode} setCharacter={setContractor} log={log} />
       <Armor character={contractor} setMode={setMode} />
       <Equipment character={contractor} setMode={setMode} />

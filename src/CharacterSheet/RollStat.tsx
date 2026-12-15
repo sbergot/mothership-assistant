@@ -27,7 +27,7 @@ export function RollStat({
 
   return (
     <Block variant="light">
-      <div className="flex flex-wrap justify-center gap-8">
+      <div className="flex flex-wrap justify-center gap-4">
         {allStats.map((s) => (
           <SelectableRating
             key={s}

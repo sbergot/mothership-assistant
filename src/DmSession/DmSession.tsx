@@ -2,7 +2,6 @@ import { MessagePanel } from "Messages/MessagePanel";
 import { Character, CustomEntry, Game, RevealedElement } from "Rules/types";
 import { DataConnection, Peer } from "peerjs";
 import { useEffect, useRef, useState } from "react";
-import { Title } from "UI/Atoms";
 import {
   AnyMessage,
   ConnectionMetadata,
@@ -12,7 +11,6 @@ import {
   StampedMessage,
   SyncMessage,
 } from "Messages/types";
-import { ButtonIcon, CopyIcon } from "UI/Icons";
 import { getDebouncer } from "helpers";
 import { Modes, ReadWriteGame } from "./types";
 import { DmSessionRouting } from "./DmSessionRouting";
@@ -63,11 +61,14 @@ function useDmConnection(
   const [connectionsState, setConnectionsState] = useState<
     Record<string, ConnectionInfo>
   >({});
+  const connectionsStateRef = useRef(connectionsState);
+  connectionsStateRef.current = connectionsState;
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
   const revealedElementsRef = useRef(revealedElements);
   revealedElementsRef.current = revealedElements;
   const debounceRef = useRef(false);
+  const peerRef = useRef<Peer | null>(null);
   const playerConnectionsRef = useRef<Record<string, DataConnection>>({});
   const [transientMessages, setTransientMessages] =
     useState<StampedMessage[]>(messages);
@@ -78,6 +79,7 @@ function useDmConnection(
     }
     debounceRef.current = true;
     const peer = new Peer();
+    peerRef.current = peer;
     playerConnectionsRef.current = {};
     setConnectionsState({});
 
@@ -200,6 +202,24 @@ function useDmConnection(
     sendAll(stamped);
   }
 
+  function updateConnectedCharacter(characterId: string, setter: (character: Character) => Character): boolean {
+    const match = Object.entries(connectionsStateRef.current).find(([, info]) => info.state === "opened" && info.character?.id === characterId);
+    if (!match) return false;
+    const [browserId, info] = match;
+    const connection = playerConnectionsRef.current[browserId];
+    if (!connection || !info.character) return false;
+    const nextCharacter = setter(info.character);
+    const update: SyncMessage = { type: "UpdateChar", props: { character: nextCharacter } };
+    try {
+      connection.send(update);
+      setConnectionsState((current) => ({ ...current, [browserId]: { ...current[browserId], character: nextCharacter } }));
+      return true;
+    } catch (error) {
+      console.error("Could not update connected character", error);
+      return false;
+    }
+  }
+
   function updateRevealedElements(c: Game) {
     const response: SyncMessage = {
       type: "RevealedElementsResponse",
@@ -214,6 +234,13 @@ function useDmConnection(
 
   useEffect(() => {
     initialize();
+    return () => {
+      Object.values(playerConnectionsRef.current).forEach((connection) => connection.close());
+      playerConnectionsRef.current = {};
+      debounceRef.current = false;
+      peerRef.current?.destroy();
+      peerRef.current = null;
+    };
   }, []);
 
   return {
@@ -221,13 +248,14 @@ function useDmConnection(
     connections: Object.values(connectionsState),
     log,
     updateRevealedElements,
+    updateConnectedCharacter,
     messages: transientMessages,
   };
 }
 
 export function DmSession({ game, setGame }: Props) {
   const revealedElements: RevealedElement[] = getAllRevealedElements(game);
-  const { sessionCode, connections, log, messages, updateRevealedElements } =
+  const { sessionCode, connections, log, messages, updateRevealedElements, updateConnectedCharacter } =
     useDmConnection(game.messages, revealedElements, (m) => {
       setGame((g) => ({
         ...g,
@@ -293,7 +321,7 @@ export function DmSession({ game, setGame }: Props) {
     let previousRunningTimerIds = timerRef.current
       .filter((t) => !t.isPaused)
       .map((t) => t.id);
-    setInterval(() => {
+    const intervalId = setInterval(() => {
       const nextRunningTimerIds = timerRef.current
         .filter((t) => !t.isPaused)
         .map((t) => t.id);
@@ -318,40 +346,28 @@ export function DmSession({ game, setGame }: Props) {
         };
       });
     }, 1000);
+    return () => clearInterval(intervalId);
   }, []);
 
   const characters: Character[] = connections
-    .map((c) => c.character)
-    .filter((x): x is Character => x !== null);
+    .filter((connection) => connection.state === "opened")
+    .map((connection) => connection.character)
+    .filter((character): character is Character => character !== null);
 
   const commonContext: Log & RevealedElements = { log, revealedElements };
 
   const leftPart = (
-    <>
-      <Title>
-        <span className="normal-case">Session code: {sessionCode}</span>
-        <ButtonIcon
-          onClick={() => {
-            navigator.clipboard.writeText(sessionCode);
-          }}
-        >
-          <CopyIcon />
-        </ButtonIcon>
-      </Title>
-      {connections.map(({ id, character, state }) => (
-        <div key={id}>
-          {id} - {character?.name ?? "???"} - {state}
-        </div>
-      ))}
-      <DmSessionRouting
-        game={game}
-        setGame={setGameAndUpdate}
-        characters={characters}
-        mode={mode}
-        setMode={setMode}
-        log={log}
-      />
-    </>
+    <DmSessionRouting
+      game={game}
+      setGame={setGameAndUpdate}
+      characters={characters}
+      setCharacter={updateConnectedCharacter}
+      sessionCode={sessionCode}
+      connections={connections}
+      mode={mode}
+      setMode={setMode}
+      log={log}
+    />
   );
 
   const rightPart = (

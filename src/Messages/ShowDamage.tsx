@@ -8,7 +8,8 @@ export function ShowDamage({
   criticalType,
   inflicted,
   context,
-  name
+  name,
+  antiArmor: damageAntiArmor,
 }: InflictedDamage & { context: MessageContext }) {
   const { result, rolls } = amount;
   return (
@@ -20,7 +21,7 @@ export function ShowDamage({
         </span>
       ))}
       <span>
-        - {criticalType} - {inflicted}
+        - {criticalType} - {inflicted}{damageAntiArmor ? " · Anti-Armor (AA)" : ""}
       </span>
       <div>
         <Button
@@ -31,6 +32,7 @@ export function ShowDamage({
               amount,
               criticalType,
               inflicted,
+              antiArmor: damageAntiArmor,
             };
             if (context.type === "player") {
               // not using setter function because it is run twice and we are emitting messages

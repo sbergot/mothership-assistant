@@ -23,7 +23,7 @@ type ConnectionStatus =
   | "disconnected"
   | "offline";
 
-function usePlayerConnection(sessionCode: string, character: Character) {
+function usePlayerConnection(sessionCode: string, character: Character, onCharacterUpdate: (character: Character) => void) {
   const browserId = useBrowserId();
   const [messages, setMessages] = useState<StampedMessage[]>([]);
   const [revealedElements, setRevealedElements] = useState<RevealedElement[]>([]);
@@ -102,6 +102,7 @@ function usePlayerConnection(sessionCode: string, character: Character) {
       console.debug("data received", data);
       const typeData = data as AnyMessage;
       if (typeData.type === "UpdateChar") {
+        onCharacterUpdate(typeData.props.character);
         return;
       }
       if (typeData.type === "MessageHistoryRequest") {
@@ -172,7 +173,8 @@ interface Props extends ReadWriteCharacter {
 export function PlayerSession({ character, setCharacter, sessionCode }: Props) {
   const { log, messages, connectionStatus, revealedElements } = usePlayerConnection(
     sessionCode,
-    character
+    character,
+    (updatedCharacter) => setCharacter(() => updatedCharacter)
   );
 
   function wrappedSetCharacter(setter: (c: Character) => Character): void {

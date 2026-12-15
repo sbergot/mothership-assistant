@@ -17,7 +17,7 @@ interface Props extends Children {
 }
 
 export function Block({ children, variant, small }: Props) {
-  const size = small ? "p-1 rounded-lg" : "p-4 rounded-3xl";
+  const size = small ? "p-2 rounded-lg" : "p-3 rounded-xl";
   return (
     <div className={`${size} border-2 w-full ${variantColors[variant]}`}>
       {children}
@@ -40,7 +40,7 @@ interface TitleProps extends Children {
 export function Title({ children, variant }: TitleProps) {
   const color =
     (variant ?? "dark") === "dark" ? "text-mother-5" : "text-mother-1";
-  return <div className={`text-center text-xl mb-2 ${color}`}>{children}</div>;
+  return <div className={`text-center text-sm font-bold tracking-wider uppercase mb-2 ${color}`}>{children}</div>;
 }
 
 export function Divider() {
@@ -72,12 +72,56 @@ interface ButtonProps extends Children, ButtonStyle {
 export function Button({ children, onClick, ...buttonStyle }: ButtonProps) {
   const classes = getButtonClasses(buttonStyle);
   return (
-    <span
-      onClick={buttonStyle.disabled ? undefined : onClick}
+    <button
+      type="button"
+      disabled={buttonStyle.disabled}
+      onClick={onClick}
       className={classes}
     >
       {children}
-    </span>
+    </button>
+  );
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface SelectFieldProps {
+  value: string;
+  onChange(value: string): void;
+  options: SelectOption[];
+  placeholder?: string;
+  disabled?: boolean;
+  label?: string;
+  className?: string;
+}
+
+export function SelectField({
+  value,
+  onChange,
+  options,
+  placeholder,
+  disabled,
+  label,
+  className,
+}: SelectFieldProps) {
+  return (
+    <label className={`flex flex-col gap-1 min-w-0 ${className ?? ""}`}>
+      {label && <span className="text-[11px] font-semibold tracking-wide text-mother-5">{label}</span>}
+      <select
+        className="select-field"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {placeholder && <option value="">{placeholder}</option>}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -112,7 +156,7 @@ function getButtonColorClasses({
 function getButtonClasses(buttonStyle: ButtonStyle) {
   const corners = buttonStyle.rounded ? "px-4 rounded-3xl" : "px-2 rounded-lg";
 
-  return `py-1 text-center transition-all ${getButtonColorClasses(buttonStyle)} ${corners}`;
+  return `inline-flex items-center justify-center gap-1 min-h-8 py-1 text-xs font-semibold tracking-wide transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-mother-4 ${getButtonColorClasses(buttonStyle)} ${corners}`;
 }
 
 export function Progress({ current, max }: ProgressProps) {
@@ -237,18 +281,23 @@ export function FileImport({ onLoad, label, ...buttonStyle }: FileImportProps) {
       </label>
       <input
         type="file"
+        accept=".json,application/json"
         className="opacity-0 absolute -z-10"
         id={fileInputKey}
         key={fileInputKey}
         onChange={(event) => {
-          var file = event.target.files![0];
-          var reader = new FileReader();
+          const file = event.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
           reader.onload = function (readerevent) {
-            const fileContent: string = readerevent.target!.result as string;
-            onLoad(fileContent);
+            const fileContent = readerevent.target?.result;
+            if (typeof fileContent === "string") onLoad(fileContent);
             setFileInputKey(uuidv4());
           };
-
+          reader.onerror = function () {
+            window.alert("Could not read the selected file.");
+            setFileInputKey(uuidv4());
+          };
           reader.readAsText(file);
         }}
       />
@@ -267,13 +316,12 @@ export function RoundButton({
 }: RoundButtonProps) {
   const colors = getButtonColorClasses(buttonStyle);
   return (
-    <div
-      className={`flex w-12 h-12 rounded-full transition-all active:scale-90 ${colors}`}
+    <button
+      type="button"
+      className={`flex w-9 h-9 rounded-full transition-all active:scale-95 ${colors}`}
       onClick={onClick}
     >
-      <div className="inline-block w-6 h-6 mt-[6px] mx-auto scale-125">
-        {children}
-      </div>
-    </div>
+      <span className="inline-block w-5 h-5 my-auto mx-auto">{children}</span>
+    </button>
   );
 }

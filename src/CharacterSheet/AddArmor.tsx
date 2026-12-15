@@ -1,135 +1,33 @@
 import { useState } from "react";
-import { allArmors, allArmorDict } from "Rules/data";
-import { Armor, ArmorType } from "Rules/types";
+import { Armor } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
 import { clone, formatCredits } from "helpers";
 import { Column, Counter, Table } from "UI/Organisms/Table";
-import { SetMode, Wallet, WriteBaseChar } from "./types";
+import { SetMode, Wallet, ReadWriteBaseChar } from "./types";
+import { useLibrary } from "Services/libraryServices";
 
-function getDefaultSelection(): Record<ArmorType, number> {
-  const res = {} as Record<ArmorType, number>;
-  allArmors.forEach((a) => {
-    res[a.armorType] = 0;
-  });
-  return res;
-}
-
-export function AddArmor({
-  setCharacter,
-  setMode,
-  wallet
-}: WriteBaseChar & SetMode & { wallet: Wallet }) {
-  const [selected, setSelected] = useState<Record<ArmorType, number>>(
-    getDefaultSelection()
-  );
-
+export function AddArmor({ character, setCharacter, setMode, wallet }: ReadWriteBaseChar & SetMode & { wallet: Wallet }) {
+  const { library } = useLibrary();
+  const allArmors = library.armors;
+  const [selected, setSelected] = useState<Record<string, number>>(() => Object.fromEntries(allArmors.map((armor) => [armor.id, 0])));
   const columns: Column<Armor>[] = [
-    {
-      name: "Item",
-      cell({ elt }) {
-        return <div>{elt.name}</div>;
-      },
-    },
-    {
-      name: "Credits",
-      className: "w-24",
-      cell({ elt }) {
-        return <div className="text-center">{formatCredits(elt.cost)}</div>;
-      },
-    },
-    {
-      name: "Buy",
-      className: "w-24",
-      cell({ elt }) {
-        return (
-          <div className="mx-auto">
-            <Counter
-              amount={selected[elt.armorType]}
-              onDeselect={() =>
-                setSelected((s) => ({
-                  ...s,
-                  [elt.armorType]: s[elt.armorType] - 1,
-                }))
-              }
-              onSelect={() =>
-                setSelected((s) => ({
-                  ...s,
-                  [elt.armorType]: s[elt.armorType] + 1,
-                }))
-              }
-            />
-          </div>
-        );
-      },
-    },
+    { name: "Armor", cell({ elt }) { return <div className="py-1"><div className="font-semibold">{elt.name}</div><div className="text-[11px] text-mother-4">AP {elt.armorPoints} · DR {elt.damageReduction} · {elt.armorSpeed}</div></div>; } },
+    { name: "Credits", className: "w-20", cell({ elt }) { return <div className="text-center">{formatCredits(elt.cost)}</div>; } },
+    { name: "Add", className: "w-20", cell({ elt }) { return <Counter amount={selected[elt.id] ?? 0} onDeselect={() => setSelected((s) => ({ ...s, [elt.id]: Math.max(0, (s[elt.id] ?? 0) - 1) }))} onSelect={() => setSelected((s) => ({ ...s, [elt.id]: (s[elt.id] ?? 0) + 1 }))} />; } },
   ];
-
-  const totalCost = allArmors
-    .map((w) => w.cost * selected[w.armorType])
-    .reduce((a, b) => a + b, 0);
-
-  function getNewArmors() {
-    const res: Armor[] = [];
-    Object.entries(selected).forEach(([key, value]) => {
-      for (let i = 0; i < value; i++) {
-        res.push(clone(allArmorDict[key as ArmorType]));
-      }
-    });
-    return res;
-  }
-
+  const totalCost = allArmors.reduce((total, armor) => total + armor.cost * (selected[armor.id] ?? 0), 0);
+  const newArmors: Armor[] = allArmors.flatMap((armor) => Array.from({ length: selected[armor.id] ?? 0 }, () => clone(armor)));
   return (
-    <div className="flex flex-col gap-2 items-center">
-      <Block variant="light">
-        <Title>Armor</Title>
-        <Table columns={columns} rows={allArmors} />
-      </Block>
-      <div className="max-w-md">
-        <Block variant="dark">
-          <div className="flex flex-col items-center">
-            <div>{formatCredits(totalCost)}</div>
-            <div>Current credits: {formatCredits(wallet.credits)}</div>
-            <div className="flex gap-2">
-              <Button
-                light
-                rounded
-                onClick={() => {
-                  setCharacter((char) => ({
-                    ...char,
-                    armor: [...char.armor, ...getNewArmors()],
-                  }));
-                  wallet.pay(totalCost);
-                  setMode({ mode: "CharacterSheet" });
-                }}
-              >
-                Purchase
-              </Button>
-              <Button
-                dark
-                rounded
-                onClick={() => {
-                  setCharacter((char) => ({
-                    ...char,
-                    armor: [...char.armor, ...getNewArmors()],
-                  }));
-                  setMode({ mode: "CharacterSheet" });
-                }}
-              >
-                Acquire
-              </Button>
-            </div>
-          </div>
-        </Block>
-        <div className="flex justify-center pt-2">
-          <Button
-            onClick={() => {
-              setMode({ mode: "CharacterSheet" });
-            }}
-          >
-            Back
-          </Button>
+    <div className="flex flex-col items-center gap-2">
+      <Block variant="light"><Title>Armor</Title><Table columns={columns} rows={allArmors} /></Block>
+      <div className="w-full max-w-md"><Block variant="dark">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Selected: {newArmors.length}</span><span>Total: {formatCredits(totalCost)}</span><span>Credits: {formatCredits(wallet.credits)}</span></div>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Button light disabled={!newArmors.length || totalCost > wallet.credits} rounded onClick={() => { const hasEquipped = character.armor.some((item) => item.equipped && !item.destroyed); const added = newArmors.map((item, index) => ({ ...item, equipped: !hasEquipped && index === 0, destroyed: false })); setCharacter((char) => ({ ...char, armor: [...char.armor, ...added] })); wallet.pay(totalCost); setMode({ mode: "CharacterSheet" }); }}>Purchase</Button>
+          <Button dark disabled={!newArmors.length} rounded onClick={() => { const hasEquipped = character.armor.some((item) => item.equipped && !item.destroyed); const added = newArmors.map((item, index) => ({ ...item, equipped: !hasEquipped && index === 0, destroyed: false })); setCharacter((char) => ({ ...char, armor: [...char.armor, ...added] })); setMode({ mode: "CharacterSheet" }); }}>Acquire</Button>
+          <Button light rounded onClick={() => setMode({ mode: "CharacterSheet" })}>Back</Button>
         </div>
-      </div>
+      </Block></div>
     </div>
   );
 }

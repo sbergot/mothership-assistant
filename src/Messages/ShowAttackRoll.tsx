@@ -16,6 +16,7 @@ export function ShowAttackRoll({
       ? context.character.weapons.find((w) => w.id === weaponId)
       : undefined;
   const damages = weapon !== undefined ? weapon.damage : [];
+  const strength = context.type === "player" ? context.character.strength : 0;
   return (
     <div>
       <div>Stat roll: {rollDescritpion}</div>
@@ -40,7 +41,7 @@ export function ShowAttackRoll({
               onClick={() => {
                 context.log({
                   type: "DamageMessage",
-                  props: { ...rollDamages(d, weapon!.critical, isCritical) },
+                  props: { ...rollDamages(d, weapon!.critical, isCritical, "", strength) },
                 });
               }}
             >
