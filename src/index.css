@@ -1,12 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 :root {
-  font-family: "Space Mono", "DejaVu Sans Mono", "Courier New", monospace;
-  color-scheme: light;
-  color: #000000;
-  background: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #24272b;
+  background: #f2f3f5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
 }
 
 html,
@@ -18,123 +22,101 @@ body,
 
 body {
   margin: 0;
-  background: #ffffff;
-  font-size: 13px;
+  background: #f2f3f5;
+  color: #24272b;
+  font-size: 14px;
   line-height: 1.45;
 }
 
-* {
-  box-sizing: border-box;
+* { box-sizing: border-box; }
+
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
-input[type="number"] {
-  -moz-appearance: textfield;
+button, input, select, textarea { font: inherit; }
+button { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #6d747d;
+  outline-offset: 2px;
 }
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@layer base {
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-  }
-
-  button {
-    touch-action: manipulation;
-  }
-
-  label {
-    color: inherit;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  table th {
-    padding: 0.35rem 0.5rem;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  table td {
-    font-size: 11px;
-  }
-
-  ::selection {
-    color: #ffffff;
-    background: #000000;
-  }
+label {
+  color: #555b63;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
+
+table th {
+  padding: 0.5rem 0.65rem;
+  color: #555b63;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+table td { font-size: 13px; }
+::selection { color: #ffffff; background: #30343a; }
 
 @layer components {
-  .link {
-    @apply text-orange-700 underline;
-  }
+  .link { @apply text-mother-5 underline underline-offset-2; }
 
-  /* Mothership controls: monochrome, high-contrast, compact, and legible. */
   .input {
-    @apply w-full min-w-0 rounded-md border-2 border-mother-6 bg-mother-1 px-2 py-1 text-xs uppercase tracking-wide text-mother-6 outline-none;
+    @apply w-full min-w-0 rounded-xl border border-mother-3 bg-mother-1 px-3 py-2 text-sm normal-case tracking-normal text-mother-6 outline-none transition-colors;
   }
-
-  .input::placeholder {
-    @apply text-mother-4 opacity-100;
-  }
-
-  .input:focus {
-    @apply border-mother-6 ring-2 ring-mother-3;
-  }
+  .input::placeholder { @apply text-mother-4 opacity-100; }
+  .input:focus { @apply border-mother-5 ring-2 ring-mother-3; }
 
   .select-field {
-    @apply w-full min-w-0 appearance-none rounded-md border-2 border-mother-6 bg-mother-1 px-2 py-1 pr-8 text-xs uppercase tracking-wide text-mother-6 outline-none focus:ring-2 focus:ring-mother-3 disabled:cursor-not-allowed disabled:opacity-50;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%23000' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
+    @apply w-full min-w-0 appearance-none rounded-xl border border-mother-3 bg-mother-1 px-3 py-2 pr-9 text-sm normal-case tracking-normal text-mother-6 outline-none transition-colors focus:border-mother-5 focus:ring-2 focus:ring-mother-3 disabled:cursor-not-allowed disabled:opacity-50;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%23555b63' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.45rem center;
+    background-position: right 0.65rem center;
     background-size: 1rem;
   }
 
-  .diagonalRising {
-    transform: skew(-30deg);
+  .companion-card {
+    @apply w-full rounded-2xl border border-mother-3 bg-mother-1 p-4 text-mother-6 shadow-sm;
   }
+  .companion-card-dark {
+    @apply w-full rounded-2xl border border-mother-5 bg-mother-5 p-4 text-mother-1 shadow-sm;
+  }
+  .companion-card-plain {
+    @apply w-full rounded-2xl border border-mother-2 bg-mother-1 p-4 text-mother-6 shadow-sm;
+  }
+  .companion-section-title {
+    @apply mb-3 text-left text-base font-bold normal-case tracking-normal text-mother-6;
+  }
+  .companion-subcard {
+    @apply rounded-xl border border-mother-3 bg-mother-1 p-3 text-mother-6;
+  }
+  .companion-muted { @apply text-mother-4; }
 
-  .circle {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-  }
-
-  .circle-small {
-    width: 1.1rem;
-    height: 1.1rem;
-    border-radius: 50%;
-  }
+  .diagonalRising { transform: skew(-30deg); }
+  .circle { width: 3.4rem; height: 3.4rem; border-radius: 50%; }
+  .circle-small { width: 1.1rem; height: 1.1rem; border-radius: 50%; }
 }
 
 .session-right-part {
   position: fixed;
   left: 1rem;
-  bottom: 4rem;
+  bottom: 4.25rem;
   width: calc(100vw - 2rem);
   max-width: calc(100vw - 2rem);
-  height: calc(100dvh - 5rem);
+  height: calc(100dvh - 5.25rem);
   overflow: auto;
   z-index: 20;
   background: #ffffff;
-  border: 2px solid #000000;
-  border-radius: 0.5rem;
-  padding: 0.5rem;
+  border: 1px solid #dfe2e6;
+  border-radius: 1.25rem;
+  padding: 0.75rem;
+  box-shadow: 0 12px 36px rgba(24, 28, 33, 0.16);
 }
 
 @media (min-width: 1024px) {
@@ -145,4 +127,8 @@ input[type="number"] {
     max-width: min(42vw, 42rem);
     height: calc(100dvh - 2rem);
   }
+}
+
+@media (max-width: 640px) {
+  .companion-card, .companion-card-dark, .companion-card-plain { padding: 0.875rem; border-radius: 1rem; }
 }

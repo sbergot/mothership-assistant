@@ -38,15 +38,15 @@ export function PortraitPicker({ value, onChange, compact }: Props) {
   const inputId = useId();
   return (
     <div className={`flex items-center gap-3 ${compact ? "" : "py-2"}`}>
-      <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md border border-mother-4 bg-mother-2">
+      <div className="h-24 w-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-mother-3 bg-mother-2 shadow-sm">
         {value && (value.startsWith("data:image/") || value.startsWith("https://") || value.startsWith("http://")) ? (
           <img src={value} alt="Character portrait" className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center px-1 text-center text-[10px] uppercase text-mother-4">No portrait</div>
+          <div className="flex h-full items-center justify-center px-1 text-center text-[11px] font-medium text-mother-4">No portrait</div>
         )}
       </div>
       <div className="flex min-w-0 flex-col items-start gap-1">
-        <label htmlFor={inputId} className="cursor-pointer rounded-md border border-mother-6 bg-mother-6 px-2 py-1 text-xs font-semibold text-white hover:bg-mother-5">
+        <label htmlFor={inputId} className="cursor-pointer rounded-xl border border-mother-5 bg-mother-5 px-3 py-2 text-xs font-semibold normal-case text-white transition-colors hover:bg-mother-6">
           Upload portrait
         </label>
         <input
@@ -67,10 +67,10 @@ export function PortraitPicker({ value, onChange, compact }: Props) {
           }}
         />
         {value && (
-          <button type="button" className="text-[11px] underline text-mother-4" onClick={() => onChange("")}>Remove portrait</button>
+          <button type="button" className="text-xs font-medium text-mother-4 underline underline-offset-2" onClick={() => onChange("")}>Remove portrait</button>
         )}
-        <a className="text-[11px] underline text-mother-4" href="https://ashen-victor.itch.io/sci-fi-character-portraits-poject" target="_blank" rel="noreferrer">Browse Ashen-Victor portrait pack</a>
-        <span className="max-w-xs text-[10px] leading-tight text-mother-4">Download a portrait pack and upload the image here. The free pack is CC BY-NC 4.0: credit the artist; non-commercial use only.</span>
+        <a className="text-xs font-medium text-mother-4 underline underline-offset-2" href="https://ashen-victor.itch.io/sci-fi-character-portraits-poject" target="_blank" rel="noreferrer">Browse Ashen-Victor portrait pack</a>
+        <span className="max-w-xs text-[11px] leading-snug text-mother-4">Download a portrait pack and upload the image here. The free pack is CC BY-NC 4.0: credit the artist; non-commercial use only.</span>
       </div>
     </div>
   );

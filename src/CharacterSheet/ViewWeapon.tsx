@@ -73,8 +73,8 @@ export function ViewWeapon({ setCharacter, setMode, weapon, wallet }: Props) {
 }
 
 function Field({ label, value, onChange, multiline }: { label: string; value: string; onChange(value: string): void; multiline?: boolean }) {
-  return <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-wide text-mother-4">{label}</span>{multiline ? <textarea className="input min-h-16" value={value} onChange={(event) => onChange(event.target.value)} /> : <input className="input" value={value} onChange={(event) => onChange(event.target.value)} />}</label>;
+  return <label className="flex flex-col gap-1"><span className="text-xs font-semibold normal-case tracking-normal text-mother-4">{label}</span>{multiline ? <textarea className="input min-h-16" value={value} onChange={(event) => onChange(event.target.value)} /> : <input className="input" value={value} onChange={(event) => onChange(event.target.value)} />}</label>;
 }
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange(value: number): void }) {
-  return <label className="flex flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-wide text-mother-4">{label}</span><input className="input" type="number" value={value} onChange={(event) => onChange(Number(event.target.value) || 0)} /></label>;
+  return <label className="flex flex-col gap-1"><span className="text-xs font-semibold normal-case tracking-normal text-mother-4">{label}</span><input className="input" type="number" value={value} onChange={(event) => onChange(Number(event.target.value) || 0)} /></label>;
 }

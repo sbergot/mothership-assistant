@@ -311,7 +311,7 @@ export function CharacterSheet({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <Identity character={character} setCharacter={setCharacter} />
       <Status
         character={character}

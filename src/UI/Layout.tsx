@@ -2,23 +2,26 @@ import { Children } from "./types";
 
 export function Layout({ children }: Children) {
   return (
-    <div className="min-h-screen w-full bg-mother-1 text-mother-6">
-      <div className="mx-auto w-full max-w-[1500px] px-3 py-3 sm:px-5 sm:py-4">
-        <header className="mb-4 border-b-2 border-mother-6 pb-3">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="text-xl font-black uppercase tracking-[0.14em] sm:text-2xl">
-              <a href="/">{import.meta.env.VITE_TITLE}</a>
-            </h1>
-            <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-mother-4">Sci-fi horror RPG companion</span>
-          </div>
-          <nav className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-bold uppercase tracking-wide text-mother-4">
-            <a className="hover:text-mother-6 underline" href="https://www.tuesdayknightgames.com" target="_blank" rel="noreferrer">Tuesday Knight Games</a>
-            <a className="hover:text-mother-6 underline" href="https://github.com/sbergot/mothership-assistant/issues" target="_blank" rel="noreferrer">Report a bug</a>
-            <a className="hover:text-mother-6 underline" href="https://discordapp.com/channels/461670627468771329/1097053365004939314" target="_blank" rel="noreferrer">Discord</a>
+    <div className="min-h-screen w-full bg-mother-2 text-mother-6">
+      <header className="sticky top-0 z-30 border-b border-black/10 bg-mother-5 text-white shadow-sm">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-5">
+          <a href="/" className="flex min-w-0 items-center gap-3 no-underline" aria-label="Mothership Assistant home">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-sm font-black tracking-tight">M</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-extrabold leading-tight tracking-[0.08em]">MOTHERSHIP</span>
+              <span className="block text-[10px] font-medium leading-tight tracking-[0.12em] text-white/65">ASSISTANT</span>
+            </span>
+          </a>
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-white/75" aria-label="Project links">
+            <a className="transition-colors hover:text-white" href="https://www.tuesdayknightgames.com" target="_blank" rel="noreferrer">Tuesday Knight Games</a>
+            <a className="transition-colors hover:text-white" href="https://github.com/sbergot/mothership-assistant/issues" target="_blank" rel="noreferrer">Report a bug</a>
+            <a className="transition-colors hover:text-white" href="https://discordapp.com/channels/461670627468771329/1097053365004939314" target="_blank" rel="noreferrer">Discord</a>
           </nav>
-        </header>
-        <main className="text-xs leading-snug sm:text-sm">{children}</main>
-      </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-[1280px] px-3 py-4 text-sm sm:px-5 sm:py-6">
+        {children}
+      </main>
     </div>
   );
 }

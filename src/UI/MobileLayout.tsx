@@ -22,7 +22,7 @@ export function MobileLayout({ leftPart, rightPart }: Props) {
           {rightPart}
         </div>
       </div>
-      <div className="fixed right-8 bottom-8 print:invisible visible lg:invisible">
+      <div className="fixed bottom-5 right-5 z-30 print:invisible visible lg:invisible">
         <RoundButton onClick={() => setIsMessagePanelVisible((v) => !v)}>
           {isMessagePanelVisible ? <EyeSlashIcon /> : <EyeIcon />}
         </RoundButton>

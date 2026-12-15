@@ -195,9 +195,9 @@ export function ShipManagement({ game, setGame }: ReadWriteGame) {
 }
 
 function Field({ label, value, onChange, multiline }: { label: string; value: string; onChange(value: string): void; multiline?: boolean }) {
-  return <label className="flex min-w-0 flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-wide text-mother-4">{label}</span>{multiline ? <textarea className="input min-h-16 resize-y" value={value} onChange={(event) => onChange(event.target.value)} /> : <input className="input" value={value} onChange={(event) => onChange(event.target.value)} />}</label>;
+  return <label className="flex min-w-0 flex-col gap-1"><span className="text-xs font-semibold normal-case tracking-normal text-mother-4">{label}</span>{multiline ? <textarea className="input min-h-16 resize-y" value={value} onChange={(event) => onChange(event.target.value)} /> : <input className="input" value={value} onChange={(event) => onChange(event.target.value)} />}</label>;
 }
 
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange(value: number): void }) {
-  return <label className="flex min-w-0 flex-col gap-1"><span className="text-[10px] font-semibold uppercase tracking-wide text-mother-4">{label}</span><input className="input" type="number" min="0" step="1" value={value} onChange={(event) => onChange(Math.max(0, Number(event.target.value) || 0))} /></label>;
+  return <label className="flex min-w-0 flex-col gap-1"><span className="text-xs font-semibold normal-case tracking-normal text-mother-4">{label}</span><input className="input" type="number" min="0" step="1" value={value} onChange={(event) => onChange(Math.max(0, Number(event.target.value) || 0))} /></label>;
 }

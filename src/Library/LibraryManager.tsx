@@ -169,7 +169,7 @@ export function LibraryManager() {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.9fr)]">
         <Block variant="light">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="text-xs font-bold uppercase tracking-wide">{tableLabels[activeTable]} <span className="font-normal text-mother-4">({rows.length})</span></div>
+            <div className="text-sm font-bold normal-case tracking-normal">{tableLabels[activeTable]} <span className="font-normal text-mother-4">({rows.length})</span></div>
             <Button dark onClick={() => { const next = makeDraft(activeTable); setSelectedId(next.id); setDraft(next); setDamageJson(JSON.stringify(next.damage ?? [], null, 2)); setError(""); }}>Add new</Button>
           </div>
           <input className="input mb-2" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${tableLabels[activeTable].toLowerCase()}...`} />
@@ -178,7 +178,7 @@ export function LibraryManager() {
               <button key={row.id} type="button" onClick={() => startEdit(row)} className={`rounded-md border px-2 py-2 text-left transition-colors ${selectedId === row.id ? "border-mother-6 bg-mother-2" : "border-mother-3 bg-white hover:bg-mother-2"}`}>
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                   <span>{row.name || "Unnamed entry"}</span>
-                  {String(row.id).startsWith("base-") && <span className="text-[9px] font-normal uppercase tracking-wide text-mother-4">Core</span>}
+                  {String(row.id).startsWith("base-") && <span className="text-[10px] font-medium normal-case tracking-normal text-mother-4">Core</span>}
                 </div>
                 <div className="mt-1 line-clamp-2 text-[11px] font-normal text-mother-4">{getSummary(activeTable, row)}</div>
               </button>
@@ -271,7 +271,7 @@ export function LibraryManager() {
 function Field({ label, value, onChange, type = "text", multiline }: { label: string; value: string; onChange(value: string): void; type?: string; multiline?: boolean }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-mother-4">{label}</span>
+      <span className="text-xs font-semibold normal-case tracking-normal text-mother-4">{label}</span>
       {multiline ? <textarea className="input min-h-16 resize-y" value={value} onChange={(event) => onChange(event.target.value)} /> : <input className="input" type={type} value={value} onChange={(event) => onChange(event.target.value)} />}
     </label>
   );

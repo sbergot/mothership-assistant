@@ -20,16 +20,16 @@ interface RatingProps {
   title: string;
   value: number;
   onUpdate?(value: number): void;
-  onRoll?: React.MouseEventHandler<HTMLSpanElement>;
+  onRoll?: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
   return (
     <div className="flex flex-col items-center">
-      <div className="bg-mother-1 circle flex items-center justify-center border-[3px] border-mother-6 text-2xl font-bold">
+      <div className="bg-white circle flex items-center justify-center rounded-full border-2 border-mother-3 text-2xl font-bold shadow-sm">
         <input
           type="number"
-          className="w-10 bg-mother-1 text-center text-xl font-bold outline-none"
+          className="w-10 bg-transparent text-center text-xl font-bold outline-none"
           value={value}
           disabled={!onUpdate}
           onChange={
@@ -37,7 +37,7 @@ export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
           }
         />
       </div>
-      <div className="mt-1 text-center text-[10px] font-bold uppercase tracking-wide">
+      <div className="mt-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">
         {title}
         {onRoll && (
           <ButtonIcon onClick={onRoll}>
@@ -62,15 +62,15 @@ export function SelectableRating({
   selected,
   onClick,
 }: SelectableRatingProps) {
-  const color = selected ? "bg-mother-3" : "bg-mother-1";
+  const color = selected ? "bg-mother-2" : "bg-white";
   return (
     <div className="flex flex-col items-center" onClick={onClick}>
       <div
-        className={`${color} hover:bg-mother-3 circle flex cursor-pointer items-center justify-center border-[3px] border-mother-6 text-xl font-bold`}
+        className={`${color} hover:bg-mother-2 circle flex cursor-pointer items-center justify-center rounded-full border-2 border-mother-3 text-xl font-bold shadow-sm`}
       >
         {value}
       </div>
-      <div className="mt-1 text-center text-[10px] font-bold uppercase tracking-wide">{title}</div>
+      <div className="mt-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">{title}</div>
     </div>
   );
 }
@@ -126,12 +126,12 @@ export function GaugeBase({
 }: GaugeBaseProps) {
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-1 text-center text-[10px] font-bold uppercase tracking-[0.12em]">{title}</div>
-      <div className="flex items-center rounded-full border-2 border-mother-6 bg-mother-1 text-xl font-bold">
+      <div className="mb-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">{title}</div>
+      <div className="flex items-center rounded-full border border-mother-3 bg-white text-xl font-bold shadow-sm">
         <input
           type="number"
           disabled={onChangeLeft === undefined}
-          className="ml-3 mr-1 w-10 bg-mother-1 text-center text-xl font-bold outline-none"
+          className="ml-3 mr-1 w-10 bg-transparent text-center text-xl font-bold outline-none"
           value={valueLeft}
           onChange={(e) => onChangeLeft?.(parseInt(e.target.value))}
         />
@@ -139,12 +139,12 @@ export function GaugeBase({
         <input
           type="number"
           disabled={onChangeRight === undefined}
-          className="ml-2 mr-3 w-10 bg-mother-1 text-center text-xl font-bold outline-none"
+          className="ml-2 mr-3 w-10 bg-transparent text-center text-xl font-bold outline-none"
           value={valueRight}
           onChange={(e) => onChangeRight?.(parseInt(e.target.value))}
         />
       </div>
-      <div className="flex gap-4 text-[9px] font-bold uppercase tracking-wide text-mother-4">
+      <div className="flex gap-4 text-[10px] font-medium normal-case tracking-normal text-mother-4">
         <div>{titleLeft}</div>
         <div>{titleRight}</div>
       </div>
@@ -165,12 +165,12 @@ export function Skill({ skill, selected, onClick }: SkillProps) {
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-full border-2 border-mother-6 bg-mother-6 text-[11px] font-bold uppercase tracking-wide text-mother-1 ${cursor}`}
+      className={`inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
     >
-      <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5 w-10 text-center">
+      <span className="inline-flex min-w-10 items-center justify-center rounded-full bg-mother-5 px-2 py-1 text-white text-[11px]">
         {leftPart}
       </span>
-      <span className="px-2">{skill.name}</span>
+      <span className="px-3 py-1">{skill.name}</span>
     </span>
   );
 }
@@ -184,13 +184,13 @@ export function SkillInTraining({
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-full border-2 border-mother-6 bg-mother-6 text-[11px] font-bold uppercase tracking-wide text-mother-1 ${cursor}`}
+      className={`inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
     >
-      <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5">
+      <span className="inline-flex items-center rounded-full bg-mother-5 px-2 py-1 text-white text-[11px]">
         {character.skillTrainingYearsRemaining}Y:
         {character.skillTrainingMonthsRemaining}M
       </span>
-      <span className="px-2">{definition.name}</span>
+      <span className="px-3 py-1">{definition.name}</span>
     </span>
   );
 }
@@ -206,16 +206,14 @@ export function BlockWithTitle({
   children,
   className
 }: BlockWithTitleProps) {
-  const colors = light
-    ? "bg-mother-2 text-mother-6"
-    : "bg-mother-4 text-mother-1";
+  const colors = light ? "bg-mother-2" : "bg-white";
   return (
-    <div className={`rounded-xl ${colors} flex flex-col gap-2 pb-2 ${className}`}>
-      <div className="relative rounded-md bg-mother-6 px-2 py-1 text-center text-[11px] font-bold uppercase tracking-[0.1em] text-mother-1">
+    <div className={`companion-subcard ${colors} flex flex-col gap-2 ${className}`}>
+      <div className="border-b border-mother-3 pb-2 text-sm font-bold normal-case tracking-normal text-mother-6">
         {title}
       </div>
-      <div className="px-2 text-xs">
-        <div className="flex flex-col gap-1">{children}</div>
+      <div className="text-sm">
+        <div className="flex flex-col gap-2">{children}</div>
       </div>
     </div>
   );
@@ -234,9 +232,9 @@ export function SelectableBlockWithTitle({
 }: SelectableBlockWithTitleProps) {
   const classes = selected ? "bg-mother-6" : "bg-mother-1";
   const header = (
-    <div className="cursor-pointer" onClick={onClick}>
+    <div className="relative flex cursor-pointer items-center gap-2 pl-5" onClick={onClick}>
       <div
-        className={`circle-small ${classes} absolute left-0.5 top-0.5 border-2 border-mother-1`}
+        className={`circle-small ${classes} absolute left-0 top-1/2 -translate-y-1/2 border-2 border-mother-1`}
       />
       {title}
     </div>
@@ -294,8 +292,8 @@ export function FoldableSection({ title, children }: FoldableSectionProps) {
   const [opened, setOpened] = useState(true);
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative text-center text-xs font-bold uppercase tracking-wide">
-        <div className="absolute left-2 top-0">
+      <div className="relative text-left text-sm font-bold normal-case tracking-normal">
+        <div className="absolute left-0 top-0">
           <ButtonIcon onClick={() => setOpened((o) => !o)}>
             {opened ? <ChevronDownIcon /> : <ChevronRightIcon />}
           </ButtonIcon>
@@ -303,8 +301,8 @@ export function FoldableSection({ title, children }: FoldableSectionProps) {
         <Title>{title}</Title>
       </div>
       {opened && (
-        <div className="px-2 text-xs">
-          <div className="flex flex-col gap-1">{children}</div>
+        <div className="px-1 text-sm">
+          <div className="flex flex-col gap-2">{children}</div>
         </div>
       )}
     </div>

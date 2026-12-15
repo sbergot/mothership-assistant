@@ -6,9 +6,9 @@ import { uuidv4 } from "Services/storageServices";
 type ColorVariant = "light" | "dark" | "bright";
 
 const variantColors: Record<ColorVariant, string> = {
-  dark: "bg-mother-6 border-mother-6 text-mother-1",
-  light: "bg-mother-3 border-mother-3 text-mother-6",
-  bright: "bg-mother-1 border-mother-1 text-mother-6",
+  dark: "companion-card-dark",
+  light: "companion-card",
+  bright: "companion-card-plain",
 };
 
 interface Props extends Children {
@@ -17,20 +17,17 @@ interface Props extends Children {
 }
 
 export function Block({ children, variant, small }: Props) {
-  const size = small ? "p-2 rounded-md" : "p-3 rounded-lg";
-  return (
-    <div className={`${size} border-2 w-full ${variantColors[variant]}`}>
-      {children}
-    </div>
-  );
+  const size = small ? "p-3" : "p-4";
+  return <div className={`${size} ${variantColors[variant]}`}>{children}</div>;
 }
 
 export function Tag({ children, variant }: Props) {
-  return (
-    <span className={`py-1 px-2 rounded-md border-2 text-[11px] font-bold uppercase tracking-wide ${variantColors[variant]}`}>
-      {children}
-    </span>
-  );
+  const colors = variant === "dark"
+    ? "bg-mother-5 text-white border-mother-5"
+    : variant === "light"
+    ? "bg-mother-2 text-mother-6 border-mother-3"
+    : "bg-white text-mother-6 border-mother-3";
+  return <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold normal-case tracking-normal ${colors}`}>{children}</span>;
 }
 
 interface TitleProps extends Children {
@@ -38,21 +35,20 @@ interface TitleProps extends Children {
 }
 
 export function Title({ children, variant }: TitleProps) {
-  const color =
-    (variant ?? "dark") === "dark" ? "text-mother-5" : "text-mother-1";
-  return <div className={`mb-2 text-center text-sm font-bold uppercase tracking-[0.12em] ${color}`}>{children}</div>;
+  const color = (variant ?? "dark") === "dark" ? "text-mother-6" : "text-white";
+  return <div className={`companion-section-title ${color}`}>{children}</div>;
 }
 
 export function Divider() {
-  return <div className="bg-mother-4 w-1/2 h-0.5 mx-auto my-2" />;
+  return <div className="my-3 h-px w-full bg-mother-3" />;
 }
 
 export function DividerOr() {
   return (
-    <div className="flex justify-center items-center mx-auto gap-4">
-      <div className="bg-mother-4 w-24 h-0.5 my-2" />
-      <div>or</div>
-      <div className="bg-mother-4 w-24 h-0.5 my-2" />
+    <div className="flex items-center justify-center gap-3 py-1 text-xs font-medium text-mother-4">
+      <div className="h-px flex-1 bg-mother-3" />
+      <span>or</span>
+      <div className="h-px flex-1 bg-mother-3" />
     </div>
   );
 }
@@ -109,7 +105,7 @@ export function SelectField({
 }: SelectFieldProps) {
   return (
     <label className={`flex flex-col gap-1 min-w-0 ${className ?? ""}`}>
-      {label && <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-mother-5">{label}</span>}
+      {label && <span className="text-xs font-semibold normal-case tracking-normal text-mother-4">{label}</span>}
       <select
         className="select-field"
         value={value}
@@ -137,26 +133,26 @@ function getButtonColorClasses({
   noBorder,
 }: ButtonStyle) {
   let colors = dark
-    ? "bg-mother-6 border-mother-6 text-mother-1 hover:bg-mother-5"
-    : "bg-mother-2 border-mother-6 text-mother-6 hover:bg-mother-3";
+    ? "bg-mother-5 border-mother-5 text-mother-1 hover:bg-mother-6"
+    : "bg-mother-2 border-mother-3 text-mother-6 hover:bg-mother-3";
 
   colors = light
-    ? "bg-mother-1 text-mother-6 border-mother-6 hover:bg-mother-2"
+    ? "bg-mother-1 text-mother-6 border-mother-3 hover:bg-mother-2"
     : colors;
-  colors = disabled ? "bg-mother-3 border-mother-4 text-mother-4" : colors;
+  colors = disabled ? "bg-mother-2 border-mother-3 text-mother-4" : colors;
 
   const cursor = disabled
-    ? "cursor-not-allowed opacity-70"
-    : "cursor-pointer active:translate-y-px";
-  const border = noBorder ? "" : "border-2";
+    ? "cursor-not-allowed opacity-60"
+    : "cursor-pointer active:scale-[0.98]";
+  const border = noBorder ? "border-0" : "border";
   const classes = `${border} ${colors} ${cursor}`;
   return classes;
 }
 
 function getButtonClasses(buttonStyle: ButtonStyle) {
-  const corners = buttonStyle.rounded ? "px-4 rounded-full" : "px-3 rounded-md";
+  const corners = buttonStyle.rounded ? "px-4 rounded-full" : "px-3 rounded-xl";
 
-  return `inline-flex min-h-8 items-center justify-center gap-1 py-1 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-mother-4 ${getButtonColorClasses(buttonStyle)} ${corners}`;
+  return `inline-flex min-h-9 items-center justify-center gap-2 px-3 py-2 text-[13px] font-semibold normal-case tracking-normal transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-mother-4 ${getButtonColorClasses(buttonStyle)} ${corners}`;
 }
 
 export function Progress({ current, max }: ProgressProps) {
@@ -318,7 +314,7 @@ export function RoundButton({
   return (
     <button
       type="button"
-      className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors active:translate-y-px ${colors}`}
+      className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors active:scale-[0.97] ${colors}`}
       onClick={onClick}
     >
       <span className="inline-block w-5 h-5 my-auto mx-auto">{children}</span>
