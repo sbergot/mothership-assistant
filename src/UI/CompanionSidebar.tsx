@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 
 export type CompanionIconName =
   | "character"
@@ -53,16 +53,45 @@ function Glyph({ name }: { name: CompanionIconName }) {
 }
 
 export function CompanionSidebar({ items, footer, brandLabel = "COMPANION" }: Props) {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem("mothership-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("mothership-sidebar-collapsed", String(collapsed));
+    } catch {
+      // The sidebar remains usable when browser storage is unavailable.
+    }
+  }, [collapsed]);
+
   return (
-    <aside className="companion-sidebar" aria-label="Application navigation">
+    <aside className={`companion-sidebar${collapsed ? " is-collapsed" : ""}`} aria-label="Application navigation">
       <div className="companion-sidebar-brand">
         <span className="companion-sidebar-mark" aria-hidden="true">M</span>
         <span className="companion-sidebar-brand-copy">
           <strong>MOTHERSHIP</strong>
           <small>{brandLabel}</small>
         </span>
+        <button
+          type="button"
+          className="companion-sidebar-toggle"
+          onClick={() => setCollapsed((value) => !value)}
+          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+          aria-expanded={!collapsed}
+          aria-controls="companion-sidebar-navigation"
+          title={collapsed ? "Expand navigation" : "Collapse navigation"}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {collapsed ? <path d="m9 5 7 7-7 7" /> : <path d="m15 5-7 7 7 7" />}
+          </svg>
+        </button>
       </div>
-      <nav className="companion-sidebar-nav">
+      <nav id="companion-sidebar-navigation" className="companion-sidebar-nav">
         {items.map((item) => (
           <button
             key={item.id}

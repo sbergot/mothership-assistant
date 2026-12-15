@@ -11,9 +11,9 @@ A lightweight local-first virtual tabletop and character manager for **Mothershi
 - Character-level customization of owned weapons, armor, equipment and contractors.
 - Warden NPC-to-contractor transfer. The Warden chooses the player character who receives the contractor; the app rolls the contractor's initial Loyalty Save (2d10+10), transfers the NPC's Combat, Instinct and Wounds, and removes the NPC from the NPC list. The updated character is synchronized to the connected player's browser.
 - Companion-style mobile character JSON import/export. The adapter is tested against the repository's bundled `src/Rules/exportedChar.ts` export sample and supports wrapped or unwrapped character records.
-- Portrait upload for player characters, contractors and NPCs. Images are resized/compressed in-browser and stored with the character/NPC record.
+- Local portrait library for player characters, contractors and NPCs. Import an entire folder once, browse/search the collection inside the editor, and assign a portrait without selecting a file for every character. The optimized portrait library is stored in IndexedDB; each assigned character portrait is embedded in that character record for export and multiplayer sync.
 - Warden ship management: vessel registry, campaign-defined hull/fuel tracks, systems, crew manifest, cargo, upkeep, debt and life-support oxygen tracking.
-- Companion-inspired compact two-column character dashboard, responsive Character / Gear / Crew tabs, collapsible session message panel, denser controls and a reusable styled select component.
+- Companion-inspired compact two-column character dashboard, responsive Character / Gear / Crew tabs, collapsible application sidebar, collapsible session message panel, denser controls and a reusable styled select component.
 
 ## Visual language and character-sheet layout
 
@@ -42,7 +42,7 @@ The supplied Player's Survival Guide and Warden's Operations Manual are used as 
 
 ## Portrait packs
 
-The app does not bundle or hotlink third-party portrait assets. The portrait picker links to [Ashen-Victor's sci-fi character portrait pack](https://ashen-victor.itch.io/sci-fi-character-portraits-poject), which can be downloaded and uploaded locally. The free pack is marked **CC BY-NC 4.0**; provide attribution and use it only in accordance with the non-commercial license. No direct itch.io portrait API integration was found, so the supported workflow is manual download and upload.
+The app does not bundle or hotlink third-party portrait assets. Download a portrait collection such as [Ashen-Victor's sci-fi character portrait pack](https://ashen-victor.itch.io/sci-fi-character-portraits-poject), extract it, then open **Browse portrait library → Import portrait folder** from a character, NPC or contractor editor. The app scans supported image files, optimizes them in-browser, skips already-imported files, and stores them in IndexedDB on that device. After the initial import, select portraits from the in-app searchable gallery; the native file picker is not needed for each character. The free Ashen-Victor pack is marked **CC BY-NC 4.0**; provide attribution and use it only in accordance with the non-commercial license. The portrait library itself is device-local and is not included in character exports, but each selected portrait is embedded in its character record.
 
 ## Development
 
@@ -69,3 +69,5 @@ All application data is stored locally in the browser. Export character, game an
 4. Import the bundled Companion-style JSON sample or a mobile-app character export. Export the imported character again and confirm the JSON retains the Companion field layout.
 5. Open **Ships**, add crew, take Life Support offline, roll emergency oxygen, then advance 24 hours. Confirm Androids and cryosleep crew are excluded from oxygen consumption.
 6. Apply damage to a player wearing armor. Check that Damage Reduction is applied first, AP blocks sub-threshold damage, and an AA hit destroys armor and bypasses AP.
+7. Open any Portrait picker, import a folder containing several JPG/PNG/WebP portraits, search by filename, select one, reload the app and confirm the portrait remains available in the gallery.
+8. Collapse and expand the player/Warden sidebar; confirm the selected navigation item, tooltips and badges remain usable in both states.
