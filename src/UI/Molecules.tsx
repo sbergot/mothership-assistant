@@ -26,10 +26,10 @@ interface RatingProps {
 export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
   return (
     <div className="flex flex-col items-center">
-      <div className="bg-mother-1 circle text-lg border-2 border-mother-6 flex items-center justify-center">
+      <div className="bg-mother-1 circle flex items-center justify-center border-[3px] border-mother-6 text-2xl font-bold">
         <input
           type="number"
-          className="text-center outline-none w-9 bg-mother-1 text-base"
+          className="w-10 bg-mother-1 text-center text-xl font-bold outline-none"
           value={value}
           disabled={!onUpdate}
           onChange={
@@ -37,7 +37,7 @@ export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
           }
         />
       </div>
-      <div>
+      <div className="mt-1 text-center text-[10px] font-bold uppercase tracking-wide">
         {title}
         {onRoll && (
           <ButtonIcon onClick={onRoll}>
@@ -66,11 +66,11 @@ export function SelectableRating({
   return (
     <div className="flex flex-col items-center" onClick={onClick}>
       <div
-        className={`${color} hover:bg-mother-3 circle text-lg border-2 border-mother-6 flex items-center justify-center cursor-pointer`}
+        className={`${color} hover:bg-mother-3 circle flex cursor-pointer items-center justify-center border-[3px] border-mother-6 text-xl font-bold`}
       >
         {value}
       </div>
-      <div>{title}</div>
+      <div className="mt-1 text-center text-[10px] font-bold uppercase tracking-wide">{title}</div>
     </div>
   );
 }
@@ -126,25 +126,25 @@ export function GaugeBase({
 }: GaugeBaseProps) {
   return (
     <div className="flex flex-col items-center">
-      <div className="text-center text-[11px] font-semibold uppercase tracking-wide">{title}</div>
-      <div className="bg-mother-1 rounded-lg text-lg border-2 border-mother-6 flex items-center">
+      <div className="mb-1 text-center text-[10px] font-bold uppercase tracking-[0.12em]">{title}</div>
+      <div className="flex items-center rounded-full border-2 border-mother-6 bg-mother-1 text-xl font-bold">
         <input
           type="number"
           disabled={onChangeLeft === undefined}
-          className="w-10 ml-3 mr-1 outline-none text-center bg-mother-1"
+          className="ml-3 mr-1 w-10 bg-mother-1 text-center text-xl font-bold outline-none"
           value={valueLeft}
           onChange={(e) => onChangeLeft?.(parseInt(e.target.value))}
         />
-        <div className="h-8 w-1 bg-mother-6 mx-2 diagonalRising" />
+        <div className="mx-2 h-7 w-0.5 bg-mother-6 diagonalRising" />
         <input
           type="number"
           disabled={onChangeRight === undefined}
-          className="w-10 ml-2 mr-3 outline-none text-center bg-mother-1"
+          className="ml-2 mr-3 w-10 bg-mother-1 text-center text-xl font-bold outline-none"
           value={valueRight}
           onChange={(e) => onChangeRight?.(parseInt(e.target.value))}
         />
       </div>
-      <div className="flex text-mother-4 gap-4 text-[10px] uppercase tracking-wide">
+      <div className="flex gap-4 text-[9px] font-bold uppercase tracking-wide text-mother-4">
         <div>{titleLeft}</div>
         <div>{titleRight}</div>
       </div>
@@ -165,7 +165,7 @@ export function Skill({ skill, selected, onClick }: SkillProps) {
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-sm ${cursor}`}
+      className={`rounded-full border-2 border-mother-6 bg-mother-6 text-[11px] font-bold uppercase tracking-wide text-mother-1 ${cursor}`}
     >
       <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5 w-10 text-center">
         {leftPart}
@@ -184,7 +184,7 @@ export function SkillInTraining({
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-sm ${cursor}`}
+      className={`rounded-full border-2 border-mother-6 bg-mother-6 text-[11px] font-bold uppercase tracking-wide text-mother-1 ${cursor}`}
     >
       <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5">
         {character.skillTrainingYearsRemaining}Y:
@@ -211,10 +211,10 @@ export function BlockWithTitle({
     : "bg-mother-4 text-mother-1";
   return (
     <div className={`rounded-xl ${colors} flex flex-col gap-2 pb-2 ${className}`}>
-      <div className="rounded-lg bg-mother-6 text-mother-1 text-center relative px-2 py-1 text-xs font-semibold tracking-wide">
+      <div className="relative rounded-md bg-mother-6 px-2 py-1 text-center text-[11px] font-bold uppercase tracking-[0.1em] text-mother-1">
         {title}
       </div>
-      <div className="px-3 text-sm">
+      <div className="px-2 text-xs">
         <div className="flex flex-col gap-1">{children}</div>
       </div>
     </div>
@@ -294,7 +294,7 @@ export function FoldableSection({ title, children }: FoldableSectionProps) {
   const [opened, setOpened] = useState(true);
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-center relative">
+      <div className="relative text-center text-xs font-bold uppercase tracking-wide">
         <div className="absolute left-2 top-0">
           <ButtonIcon onClick={() => setOpened((o) => !o)}>
             {opened ? <ChevronDownIcon /> : <ChevronRightIcon />}
@@ -303,7 +303,7 @@ export function FoldableSection({ title, children }: FoldableSectionProps) {
         <Title>{title}</Title>
       </div>
       {opened && (
-        <div className="px-3 text-sm">
+        <div className="px-2 text-xs">
           <div className="flex flex-col gap-1">{children}</div>
         </div>
       )}

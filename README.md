@@ -15,6 +15,19 @@ A lightweight local-first virtual tabletop and character manager for **Mothershi
 - Warden ship management: vessel registry, campaign-defined hull/fuel tracks, systems, crew manifest, cargo, upkeep, debt and life-support oxygen tracking.
 - Denser typography, smaller controls, improved responsive layout and a reusable styled select component.
 
+## Visual language
+
+The interface keeps the original Mothership Assistant identity while retaining the cleaner responsive layout introduced in this update. Its visual reference is the official Mothership Companion and the printed Player's Survival Guide / Warden's Operations Manual:
+
+- Space Mono / monospace typography, with a system monospace fallback if the web font is unavailable.
+- A restrained black, white and industrial-grey palette.
+- Strong black section headers, compact labels and clear divider lines.
+- Circular stat and save values, capsule-style status gauges and high-contrast controls.
+- Dense, information-first panels with minimal decoration; no gradients, glass effects or decorative dashboard chrome.
+- Responsive spacing and smaller controls are retained where they improve usability without changing the visual language.
+
+The official Companion is used as a functional and visual reference, not copied as a pixel-perfect interface. The application remains an independent community project.
+
 ## Mothership rules handling
 
 The supplied Player's Survival Guide and Warden's Operations Manual are used as the rules reference:

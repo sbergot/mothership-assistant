@@ -1,14 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Space Mono", "DejaVu Sans Mono", "Courier New", monospace;
+  color-scheme: light;
   color: #000000;
   background: #ffffff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
-html, body, #root { min-height: 100%; }
-body { margin: 0; }
-input[type=number] { -moz-appearance: textfield; }
+html,
+body,
+#root {
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
 
 @tailwind base;
 @tailwind components;
@@ -20,25 +41,85 @@ input[type=number] { -moz-appearance: textfield; }
     -webkit-appearance: none;
     margin: 0;
   }
-  button, input, select, textarea { font: inherit; }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  label {
+    color: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  table th {
+    padding: 0.35rem 0.5rem;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  table td {
+    font-size: 11px;
+  }
+
+  ::selection {
+    color: #ffffff;
+    background: #000000;
+  }
 }
 
 @layer components {
-  .link { @apply text-orange-700 underline; }
-  .input {
-    @apply px-2 py-1 w-full min-w-0 rounded-md border border-mother-4 text-sm normal-case text-mother-6 bg-white outline-none focus:border-mother-6 focus:ring-1 focus:ring-mother-4;
+  .link {
+    @apply text-orange-700 underline;
   }
+
+  /* Mothership controls: monochrome, high-contrast, compact, and legible. */
+  .input {
+    @apply w-full min-w-0 rounded-md border-2 border-mother-6 bg-mother-1 px-2 py-1 text-xs uppercase tracking-wide text-mother-6 outline-none;
+  }
+
+  .input::placeholder {
+    @apply text-mother-4 opacity-100;
+  }
+
+  .input:focus {
+    @apply border-mother-6 ring-2 ring-mother-3;
+  }
+
   .select-field {
-    @apply px-2 pr-8 py-1 w-full min-w-0 rounded-md border border-mother-4 text-sm normal-case text-mother-6 bg-white outline-none focus:border-mother-6 focus:ring-1 focus:ring-mother-4 disabled:opacity-50;
-    appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%23555' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    @apply w-full min-w-0 appearance-none rounded-md border-2 border-mother-6 bg-mother-1 px-2 py-1 pr-8 text-xs uppercase tracking-wide text-mother-6 outline-none focus:ring-2 focus:ring-mother-3 disabled:cursor-not-allowed disabled:opacity-50;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%23000' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right .45rem center;
+    background-position: right 0.45rem center;
     background-size: 1rem;
   }
-  .diagonalRising { transform: skew(-30deg); }
-  .circle { width: 3rem; height: 3rem; border-radius: 1.5rem; }
-  .circle-small { width: 1.1rem; height: 1.1rem; border-radius: .55rem; }
+
+  .diagonalRising {
+    transform: skew(-30deg);
+  }
+
+  .circle {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+  }
+
+  .circle-small {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+  }
 }
 
 .session-right-part {
@@ -50,10 +131,10 @@ input[type=number] { -moz-appearance: textfield; }
   height: calc(100dvh - 5rem);
   overflow: auto;
   z-index: 20;
-  background: white;
-  border: 1px solid #77787b;
-  border-radius: .75rem;
-  padding: .5rem;
+  background: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 0.5rem;
+  padding: 0.5rem;
 }
 
 @media (min-width: 1024px) {
