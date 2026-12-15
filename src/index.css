@@ -1391,3 +1391,72 @@ table td { font-size: 0.875rem; }
   .companion-action-modal { width: 100%; max-height: 92dvh; border-radius: 0.55rem 0.55rem 0.25rem 0.25rem; }
   .companion-action-modal-content { padding: 0.7rem; }
 }
+
+/* Readability correction: Argon is branding only. All interactive UI uses Futura LT Pro. */
+button,
+[role="button"],
+input,
+select,
+textarea,
+.sheet-chip,
+.sheet-dark-button,
+.sheet-outline-button,
+.sheet-weapon-title,
+.sheet-trauma-response summary,
+.sheet-stat-actions summary,
+.companion-sidebar-label,
+.creator-step-button {
+  font-family: "Futura LT Pro", Futura, sans-serif !important;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1;
+}
+
+/* Keep white-on-black labels readable: use Futura Bold, never the decorative brand face. */
+.sheet-chip,
+.sheet-dark-button,
+.character-sheet-container .sheet-dark-button,
+.sheet-weapon-title,
+.sheet-trauma-response summary,
+.sheet-stat-actions summary {
+  font-family: "Futura LT Pro", Futura, sans-serif !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.2 !important;
+  text-transform: uppercase;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.sheet-chip {
+  min-height: 2.45rem !important;
+  padding: 0.48rem 0.85rem !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+/* Dark panels and navigation inherit the readable application typeface. */
+.companion-card-dark,
+.companion-sidebar,
+.creator-sidebar,
+.companion-action-modal > header {
+  font-family: "Futura LT Pro", Futura, sans-serif !important;
+}
+.companion-sidebar *,
+.creator-sidebar *,
+.companion-action-modal > header *,
+.companion-card-dark * {
+  font-family: "Futura LT Pro", Futura, sans-serif;
+}
+
+/* Argon remains exclusive to the Mothership brand and lettermark. */
+.companion-sidebar-mark,
+.creator-brand-mark,
+.portrait-picker-placeholder-mark,
+.portrait-library-empty-mark,
+.companion-sidebar-brand-copy strong,
+.main-menu-brand strong,
+.creator-brand-copy strong {
+  font-family: "Argon", sans-serif !important;
+}
