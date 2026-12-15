@@ -37,15 +37,15 @@ function resizeImage(file: File): Promise<string> {
 export function PortraitPicker({ value, onChange, compact }: Props) {
   const inputId = useId();
   return (
-    <div className={`flex ${compact ? "flex-col items-start gap-1.5" : "items-center gap-3 py-2"}`}>
-      <div className={`shrink-0 overflow-hidden rounded-xl border border-mother-3 bg-mother-2 shadow-sm ${compact ? "h-28 w-[5.75rem]" : "h-24 w-[4.5rem]"}`}>
+    <div className={`portrait-picker flex ${compact ? "flex-col items-start gap-1.5" : "items-center gap-3 py-2"}`}>
+      <div className={`portrait-picker-preview shrink-0 overflow-hidden rounded-xl border border-mother-3 bg-mother-2 shadow-sm ${compact ? "h-28 w-[5.75rem]" : "h-24 w-[4.5rem]"}`}>
         {value && (value.startsWith("data:image/") || value.startsWith("https://") || value.startsWith("http://")) ? (
           <img src={value} alt="Character portrait" className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full items-center justify-center px-1 text-center text-[11px] font-medium text-mother-4">No portrait</div>
         )}
       </div>
-      <div className="flex min-w-0 flex-col items-start gap-1">
+      <div className="portrait-picker-controls flex min-w-0 flex-col items-start gap-1">
         <label htmlFor={inputId} className="cursor-pointer rounded-xl border border-mother-5 bg-mother-5 px-3 py-2 text-xs font-semibold normal-case text-white transition-colors hover:bg-mother-6">
           Upload portrait
         </label>

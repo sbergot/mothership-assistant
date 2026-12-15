@@ -25,6 +25,9 @@ The character dashboard follows the information architecture of the official Mot
 - **Status:** compact Health, Wounds and Stress gauges; trauma response and conditions remain visible, while less-frequent Panic, Damage, Wound and Death actions are grouped under **More actions**.
 - **Session messages:** hidden by default so the character sheet can use the full workspace. The message log can be opened as a separate side column on wide screens or below the workspace on narrow screens; it never overlays the sheet.
 - **Controls:** compact cards, circular stat/save values, clear labels and a restrained black, white and grey palette inspired by the official Companion.
+- **Typography:** the supplied Argon PERSONAL typeface is used for the Mothership wordmark and M lettermark. The supplied Futura LT Pro family is used throughout the interface, with Book for body copy and Medium/Bold/Heavy/Black for hierarchy. Font files are served locally from `public/fonts`.
+- **Readability:** navigation, labels, buttons, gauges and secondary Warden text use larger minimum sizes than the earlier compact pass; density comes from layout rather than tiny typography.
+- **Character creator:** all nine creation steps now use the same black sidebar, step progress, grey Companion panels, Futura controls and responsive layout as the rest of the app.
 
 This is a responsive adaptation of the Companion's layout rather than a pixel-for-pixel copy. The app remains an independent community project.
 

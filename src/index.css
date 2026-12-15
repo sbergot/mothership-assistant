@@ -452,3 +452,492 @@ table td { font-size: 13px; }
 @media (max-width: 640px) {
   .session-right-part { width: 100%; }
 }
+
+
+/* User-supplied Mothership type system. */
+@font-face {
+  font-family: "Argon";
+  src: url("/fonts/ArgonPERSONAL-Regular.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Futura LT Pro";
+  src: url("/fonts/FuturaLTProBook.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Futura LT Pro";
+  src: url("/fonts/FuturaLTProMedium.otf") format("opentype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Futura LT Pro";
+  src: url("/fonts/FuturaLTProBold.otf") format("opentype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Futura LT Pro";
+  src: url("/fonts/FuturaLTProHeavy.otf") format("opentype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Futura LT Pro";
+  src: url("/fonts/FuturaLTProBlack.otf") format("opentype");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
+/* Readable Companion typography: preserve density without micro-type. */
+:root {
+  font-family: "Futura LT Pro", Futura, sans-serif;
+  font-size: 16px;
+}
+html, body, #root { font-family: "Futura LT Pro", Futura, sans-serif; }
+body { font-size: 16px; line-height: 1.45; }
+button, input, select, textarea { font-family: "Futura LT Pro", Futura, sans-serif; }
+label { font-size: 0.875rem; line-height: 1.3; }
+table th { font-size: 0.75rem; }
+table td { font-size: 0.875rem; }
+
+/* Argon is reserved for the Mothership wordmark and its lettermark. */
+.companion-sidebar-mark,
+.creator-brand-mark {
+  font-family: "Argon", sans-serif !important;
+  font-size: 1.5rem !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+}
+.companion-sidebar-brand-copy strong,
+.main-menu-brand strong,
+.creator-brand-copy strong {
+  font-family: "Argon", sans-serif !important;
+  font-size: 0.95rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.035em !important;
+  line-height: 1.1;
+}
+.companion-sidebar-brand-copy small,
+.creator-brand-copy small {
+  font-family: "Futura LT Pro", sans-serif;
+  font-size: 0.68rem !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.main-menu-brand strong { font-size: 1.15rem !important; }
+
+/* Navigation and app chrome */
+.companion-sidebar { width: auto; }
+.companion-sidebar-label { font-size: 0.78rem !important; font-weight: 700 !important; letter-spacing: 0.035em; }
+.companion-sidebar-item { min-height: 2.65rem; gap: 0.7rem; }
+.companion-sidebar-icon, .companion-sidebar-icon svg { width: 1.2rem; height: 1.2rem; }
+.companion-sidebar-badge { font-size: 0.68rem; }
+.companion-sidebar-session { font-size: 0.75rem; }
+.companion-sidebar-kicker { font-size: 0.65rem; }
+.companion-sidebar-code { font-size: 0.68rem; }
+.companion-app-workspace { font-size: 1rem; }
+.warden-workspace { font-size: 1rem; }
+.warden-workspace nav[aria-label="Crew workspace sections"] button {
+  min-height: 2.15rem;
+  padding: 0.4rem 0.8rem !important;
+  font-size: 0.78rem !important;
+}
+
+/* Character sheet: increase every label/control while retaining the two-column layout. */
+.character-sheet-container { font-size: 0.95rem; }
+.character-sheet-container .companion-section-title {
+  font-size: 1rem !important;
+  line-height: 1.25;
+}
+.character-sheet-container .input {
+  min-height: 2rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.9rem;
+}
+.sheet-identity-fields label { font-size: 0.7rem !important; }
+.sheet-identity-panel .input,
+.sheet-identity-panel .sheet-class-value {
+  min-height: 1.8rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.82rem;
+}
+.sheet-identity-panel .portrait-picker-controls label { font-size: 0.72rem; padding: 0.35rem; }
+.sheet-identity-panel .portrait-picker-controls a { font-size: 0.7rem; }
+.sheet-identity-panel .portrait-picker-controls span { font-size: 0.62rem; }
+.sheet-gauge-title { font-size: 0.72rem !important; }
+.sheet-gauge-values { min-height: 2rem; font-size: 1.05rem !important; }
+.sheet-gauge-values input { width: 2rem; font-size: 1.05rem !important; }
+.sheet-gauge-values > div { height: 1.45rem !important; }
+.sheet-gauge-captions { font-size: 0.62rem !important; }
+.sheet-trauma-response { font-size: 0.75rem; }
+.sheet-trauma-response summary,
+.sheet-stat-actions summary { font-size: 0.68rem; padding: 0.35rem 0.65rem; }
+.sheet-trauma-response > span { font-size: 0.75rem; }
+.sheet-rating-value { width: 2.65rem !important; height: 2.65rem !important; }
+.sheet-rating-value input { width: 2.1rem !important; font-size: 1.15rem !important; }
+.sheet-rating-label { font-size: 0.68rem !important; }
+.sheet-skill-chip { font-size: 0.72rem !important; }
+.sheet-skill-chip > span:first-child { font-size: 0.68rem !important; padding: 0.3rem 0.4rem !important; }
+.sheet-skill-chip > span:last-child { padding: 0.3rem 0.5rem !important; }
+.sheet-weapon-title { font-size: 0.75rem; padding: 0.32rem 0.55rem; }
+.sheet-weapon-summary { font-size: 0.78rem; }
+.sheet-weapon-summary strong { font-size: 0.88rem; }
+.sheet-ammo-heading { font-size: 0.62rem; }
+.sheet-ammo-count { font-size: 1.15rem; min-width: 5.6rem; }
+.sheet-ammo-count small { font-size: 0.58rem; }
+.sheet-reloads-count { width: 2.35rem; height: 2.35rem; font-size: 1rem; }
+.sheet-reloads-count small { font-size: 0.58rem; }
+.sheet-dark-button,
+.character-sheet-container .sheet-dark-button {
+  min-height: 1.9rem !important;
+  padding: 0.35rem 0.7rem !important;
+  font-size: 0.72rem !important;
+}
+.sheet-outline-button,
+.character-sheet-container .sheet-outline-button {
+  min-height: 1.9rem !important;
+  padding: 0.35rem 0.7rem !important;
+  font-size: 0.72rem !important;
+}
+.sheet-empty-state { font-size: 0.78rem; }
+.character-notes { font-size: 0.9rem !important; }
+
+/* Shared readable controls for Main Menu, Warden tools, dialogs and tables. */
+.main-menu-shell, .warden-workspace, .companion-dialog { font-size: 1rem; }
+.main-menu-shell .main-menu-links a { font-size: 0.82rem; }
+.main-menu-shell .main-menu-brand small { font-size: 0.7rem; }
+.main-menu-shell p { font-size: 0.8rem; line-height: 1.45; }
+.main-menu-shell button,
+.warden-workspace button,
+.companion-dialog button {
+  font-size: 0.88rem;
+}
+.main-menu-shell .input,
+.main-menu-shell .select-field,
+.warden-workspace .input,
+.warden-workspace .select-field,
+.companion-dialog input,
+.companion-dialog select,
+.companion-dialog textarea {
+  min-height: 2.55rem;
+  font-size: 0.95rem;
+}
+.main-menu-shell label,
+.warden-workspace label { font-size: 0.85rem; }
+.main-menu-shell table th,
+.warden-workspace table th { font-size: 0.72rem; }
+.main-menu-shell table td,
+.warden-workspace table td { font-size: 0.85rem; }
+
+/* Character creator uses the same Companion frame and a clear step navigator. */
+.character-creation-shell {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  min-height: 100vh;
+  width: 100%;
+  background: #fff;
+  color: #242424;
+  font-family: "Futura LT Pro", Futura, sans-serif;
+}
+.creator-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  min-height: 100vh;
+  min-width: 0;
+  flex-direction: column;
+  overflow-y: auto;
+  background: #050505;
+  padding: 1.1rem 0.85rem 0.9rem;
+  color: #fff;
+}
+.creator-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3rem;
+  margin-bottom: 1.7rem;
+  color: #fff;
+}
+.creator-brand-mark {
+  display: inline-flex;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: 0 0 2.4rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #777;
+  border-radius: 0.25rem;
+  background: #242424;
+}
+.creator-brand-copy { display: flex; min-width: 0; flex-direction: column; }
+.creator-brand-heading {
+  margin-bottom: 0.65rem;
+  color: #a7a7a7;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.creator-step-list { display: flex; flex-direction: column; gap: 0.35rem; padding: 0; margin: 0; list-style: none; }
+.creator-step-button {
+  display: flex;
+  width: 100%;
+  min-height: 2.55rem;
+  align-items: center;
+  gap: 0.65rem;
+  border: 0;
+  border-radius: 0.2rem;
+  background: transparent;
+  padding: 0.4rem 0.5rem;
+  color: #aaa;
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.creator-step-button:hover:not(:disabled),
+.creator-step-button.is-active { background: #262626; color: #fff; }
+.creator-step-button.is-active { box-shadow: inset 3px 0 #fff; }
+.creator-step-button:disabled { cursor: not-allowed; opacity: 0.45; }
+.creator-step-number {
+  display: inline-flex;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex: 0 0 1.55rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #666;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.creator-step-button.is-active .creator-step-number { border-color: #fff; background: #fff; color: #111; }
+.creator-sidebar-footer { margin-top: auto; border-top: 1px solid #333; padding-top: 0.9rem; }
+.creator-exit-button {
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid #555;
+  border-radius: 0.2rem;
+  background: transparent;
+  padding: 0.45rem 0.65rem;
+  color: #eee;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.creator-exit-button:hover { background: #242424; }
+.creator-main {
+  min-width: 0;
+  min-height: 100vh;
+  background: #f0f0f1;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+.creator-main-inner { width: min(100%, 70rem); margin: 0 auto; }
+.creator-topbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #303030;
+  padding-bottom: 0.8rem;
+}
+.creator-topbar-kicker { color: #666; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.creator-topbar-title { margin: 0.2rem 0 0; color: #222; font-size: clamp(1.35rem, 2.2vw, 1.8rem); font-weight: 800; line-height: 1.15; }
+.creator-step-count { flex: 0 0 auto; border-radius: 999px; background: #303030; padding: 0.45rem 0.8rem; color: #fff; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; }
+.creator-progress { height: 0.4rem; overflow: hidden; border-radius: 999px; background: #d3d3d3; margin-bottom: 1.4rem; }
+.creator-progress > span { display: block; height: 100%; border-radius: inherit; background: #303030; transition: width 180ms ease; }
+.creator-content { width: min(100%, 58rem); margin: 0 auto; }
+.character-creation-shell .companion-card,
+.character-creation-shell .companion-card-plain {
+  border: 0;
+  border-radius: 0.35rem;
+  background: #d7d7d7;
+  padding: 1.15rem;
+  color: #252525;
+  box-shadow: none;
+}
+.character-creation-shell .companion-card-dark {
+  border: 0;
+  border-radius: 0.35rem;
+  background: #303030;
+  padding: 1.15rem;
+  color: #fff;
+  box-shadow: none;
+}
+.character-creation-shell .companion-section-title {
+  margin-bottom: 1rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.character-creation-shell .input,
+.character-creation-shell .select-field {
+  min-height: 2.8rem;
+  border: 1px solid #aaa;
+  border-radius: 0.2rem;
+  background: #fff;
+  padding: 0.55rem 0.75rem;
+  color: #222;
+  font-size: 1rem;
+}
+.character-creation-shell label { margin-bottom: 0.25rem; color: inherit; font-size: 0.88rem; font-weight: 700; }
+.character-creation-shell button {
+  min-height: 2.55rem;
+  border-radius: 0.2rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.character-creation-shell .companion-subcard {
+  border: 1px solid #bbb;
+  border-radius: 0.25rem;
+  background: #eee;
+  padding: 0.85rem;
+  font-size: 0.92rem;
+}
+.character-creation-shell .companion-subcard > div:first-child {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.character-creation-shell .sheet-rating-value { width: 3.05rem !important; height: 3.05rem !important; }
+.character-creation-shell .sheet-rating-value input { width: 2.3rem !important; font-size: 1.25rem !important; }
+.character-creation-shell .sheet-rating-label { margin-top: 0.3rem !important; font-size: 0.78rem !important; }
+.character-creation-shell .sheet-gauge-title { font-size: 0.82rem !important; }
+.character-creation-shell .sheet-gauge-values { min-height: 2.3rem; font-size: 1.2rem !important; }
+.character-creation-shell .sheet-gauge-values input { font-size: 1.2rem !important; }
+.character-creation-shell .sheet-gauge-captions { font-size: 0.7rem !important; }
+.character-creation-shell .sheet-skill-chip { font-size: 0.78rem !important; }
+.character-creation-shell .sheet-skill-chip > span:first-child { font-size: 0.72rem !important; }
+.creator-step-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.creator-back-button {
+  min-height: 2.55rem;
+  border: 1px solid #777;
+  border-radius: 0.2rem;
+  background: #fff;
+  padding: 0.5rem 1rem;
+  color: #222;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.creator-back-button:hover { background: #e7e7e7; }
+
+@media (max-width: 760px) {
+  .companion-sidebar-label { font-size: 0.68rem !important; }
+  .companion-sidebar-item { min-height: 2.55rem; }
+  .companion-sidebar-icon, .companion-sidebar-icon svg { width: 1.1rem; height: 1.1rem; }
+  .character-sheet-container .sheet-gauge-captions { font-size: 0.56rem !important; }
+  .character-creation-shell { grid-template-columns: minmax(0, 1fr); }
+  .creator-sidebar { position: sticky; z-index: 30; top: 0; height: auto; min-height: 0; overflow: visible; padding: 0.5rem 0.65rem; }
+  .creator-brand { min-height: 2.5rem; margin: 0; }
+  .creator-brand-mark { width: 2rem; height: 2rem; flex-basis: 2rem; }
+  .creator-brand-mark { font-size: 1.3rem !important; }
+  .creator-brand-copy strong { font-size: 0.85rem !important; }
+  .creator-brand-copy small { font-size: 0.62rem !important; }
+  .creator-brand-heading { display: none; }
+  .creator-step-list { flex-direction: row; overflow-x: auto; gap: 0.25rem; padding-top: 0.45rem; }
+  .creator-step-list li { flex: 0 0 auto; }
+  .creator-step-button { width: auto; min-height: 2.2rem; gap: 0.35rem; padding: 0.25rem 0.4rem; font-size: 0.7rem; white-space: nowrap; }
+  .creator-step-number { width: 1.35rem; height: 1.35rem; flex-basis: 1.35rem; font-size: 0.68rem; }
+  .creator-sidebar-footer { display: none; }
+  .creator-main { min-height: calc(100vh - 5.3rem); padding: 0.85rem 0.65rem 1.5rem; }
+  .creator-topbar { align-items: center; }
+  .creator-topbar-title { font-size: 1.25rem; }
+  .creator-content { width: 100%; }
+}
+
+
+/* Final readability pass for utility-sized text in secondary screens. */
+.warden-workspace .text-xs,
+.main-menu-shell .text-xs,
+.companion-dialog .text-xs {
+  font-size: 0.82rem !important;
+  line-height: 1.4;
+}
+.warden-workspace .text-sm,
+.main-menu-shell .text-sm,
+.companion-dialog .text-sm {
+  font-size: 0.92rem !important;
+  line-height: 1.4;
+}
+.warden-workspace [class~="text-[11px]"],
+.main-menu-shell [class~="text-[11px]"],
+.companion-dialog [class~="text-[11px]"] {
+  font-size: 0.78rem !important;
+  line-height: 1.35;
+}
+.warden-workspace [class~="text-[10px]"],
+.main-menu-shell [class~="text-[10px]"],
+.companion-dialog [class~="text-[10px]"] {
+  font-size: 0.72rem !important;
+  line-height: 1.3;
+}
+.warden-workspace h1,
+.warden-workspace h2,
+.warden-workspace h3,
+.main-menu-shell h1,
+.main-menu-shell h2,
+.main-menu-shell h3 {
+  font-family: "Futura LT Pro", Futura, sans-serif;
+  font-weight: 800;
+}
+.warden-workspace .companion-section-title,
+.main-menu-shell .companion-section-title {
+  font-size: 1.1rem;
+}
+.creator-step-button.is-complete .creator-step-number {
+  border-color: #9c9c9c;
+  background: #d7d7d7;
+  color: #222;
+}
+.creator-step-hint {
+  color: #626262;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: right;
+}
+.creator-step-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+@media (max-width: 760px) {
+  .creator-step-hint { display: none; }
+}
+
+
+.character-creation-shell .text-xs { font-size: 0.82rem !important; line-height: 1.4; }
+.character-creation-shell .text-sm { font-size: 0.95rem !important; line-height: 1.4; }
+.character-creation-shell [class~="text-[11px]"] { font-size: 0.78rem !important; }
+.character-creation-shell [class~="text-[10px]"] { font-size: 0.72rem !important; }
+.character-creation-shell .text-center,
+.character-creation-shell .text-left { line-height: 1.45; }
+
+@media (max-width: 760px) {
+  .creator-sidebar-footer {
+    display: block;
+    margin-top: 0.35rem;
+    border-top: 1px solid #333;
+    padding-top: 0.35rem;
+  }
+  .creator-exit-button {
+    width: auto;
+    min-height: 2rem;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.72rem;
+  }
+}
+
+.character-sheet-container .text-xs { font-size: 0.8rem !important; line-height: 1.35; }
+.character-sheet-container .text-sm { font-size: 0.9rem !important; line-height: 1.35; }

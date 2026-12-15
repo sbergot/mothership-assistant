@@ -41,6 +41,7 @@ export function Root() {
           characterRepo.saveNew(c);
           setMode({ mode: "MainMenu" });
         }}
+        onCancel={() => setMode({ mode: "MainMenu" })}
       />
     );
   }
