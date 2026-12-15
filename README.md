@@ -13,20 +13,20 @@ A lightweight local-first virtual tabletop and character manager for **Mothershi
 - Companion-style mobile character JSON import/export. The adapter is tested against the repository's bundled `src/Rules/exportedChar.ts` export sample and supports wrapped or unwrapped character records.
 - Portrait upload for player characters, contractors and NPCs. Images are resized/compressed in-browser and stored with the character/NPC record.
 - Warden ship management: vessel registry, campaign-defined hull/fuel tracks, systems, crew manifest, cargo, upkeep, debt and life-support oxygen tracking.
-- Denser typography, smaller controls, improved responsive layout and a reusable styled select component.
+- Companion-inspired compact two-column character dashboard, responsive Character / Gear / Crew tabs, collapsible session message panel, denser controls and a reusable styled select component.
 
-## Visual language
+## Visual language and character-sheet layout
 
-The interface keeps the original Mothership Assistant identity while retaining the cleaner responsive layout introduced in this update. Its visual reference is the official Mothership Companion and the printed Player's Survival Guide / Warden's Operations Manual:
+The character dashboard follows the information architecture of the official Mothership Companion's desktop character screen:
 
-- Space Mono / monospace typography, with a system monospace fallback if the web font is unavailable.
-- A restrained black, white and industrial-grey palette.
-- Strong black section headers, compact labels and clear divider lines.
-- Circular stat and save values, capsule-style status gauges and high-contrast controls.
-- Dense, information-first panels with minimal decoration; no gradients, glass effects or decorative dashboard chrome.
-- Responsive spacing and smaller controls are retained where they improve usability without changing the visual language.
+- **Wide workspaces:** a compact two-column sheet. Character identity, status, stats, saves and skills stay in the left column; weapons, armor, equipment, notes and contractors stay in the right column.
+- **Narrow workspaces:** container-aware **Character / Gear / Crew** tabs replace the long single-column page. The tabs appear based on the actual character-sheet width, including when the session message panel is open.
+- **Identity:** portrait on the left with name, pronouns, class and High Score alongside it.
+- **Status:** compact Health, Wounds and Stress gauges; trauma response and conditions remain visible, while less-frequent Panic, Damage, Wound and Death actions are grouped under **More actions**.
+- **Session messages:** hidden by default so the character sheet can use the full workspace. The message log can be opened as a separate side column on wide screens or below the workspace on narrow screens; it never overlays the sheet.
+- **Controls:** compact cards, circular stat/save values, clear labels and a restrained black, white and grey palette inspired by the official Companion.
 
-The official Companion is used as a functional and visual reference, not copied as a pixel-perfect interface. The application remains an independent community project.
+This is a responsive adaptation of the Companion's layout rather than a pixel-for-pixel copy. The app remains an independent community project.
 
 ## Mothership rules handling
 

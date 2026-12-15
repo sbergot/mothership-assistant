@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EyeIcon, EyeSlashIcon } from "./Icons";
+import { ChatIcon, EyeSlashIcon } from "./Icons";
 import { RoundButton } from "./Atoms";
 
 interface Props {
@@ -10,34 +10,37 @@ interface Props {
 /**
  * Session layout shared by players and Wardens.
  *
- * On wide screens the character/Warden workspace and message log occupy
- * independent grid columns. On smaller screens the log is placed after the
- * main workspace and can be shown/hidden with the floating toggle.
+ * The character/Warden workspace gets the full width by default. The message
+ * log is an optional, non-overlapping side column on wide screens and a second
+ * row on narrow screens, opened from the floating toggle.
  */
 export function MobileLayout({ leftPart, rightPart }: Props) {
   const [isMessagePanelVisible, setIsMessagePanelVisible] = useState(false);
+  const gridColumns = isMessagePanelVisible
+    ? "xl:grid-cols-[minmax(0,1fr)_minmax(22rem,380px)]"
+    : "grid-cols-1";
 
   return (
     <>
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,0.85fr)]">
+      <div className={`grid min-w-0 grid-cols-1 items-start gap-4 ${gridColumns}`}>
         <section className="min-w-0 w-full">{leftPart}</section>
 
-        <aside
-          className={`min-w-0 w-full ${
-            isMessagePanelVisible ? "block" : "hidden xl:block"
-          }`}
-          aria-label="Session messages and revealed information"
-        >
-          <div className="session-right-part min-w-0 w-full">{rightPart}</div>
-        </aside>
+        {isMessagePanelVisible && (
+          <aside
+            className="min-w-0 w-full"
+            aria-label="Session messages and revealed information"
+          >
+            <div className="session-right-part min-w-0 w-full">{rightPart}</div>
+          </aside>
+        )}
       </div>
 
-      <div className="fixed bottom-5 right-5 z-30 visible print:invisible xl:hidden">
+      <div className="fixed bottom-5 right-5 z-30 visible print:invisible">
         <RoundButton
           onClick={() => setIsMessagePanelVisible((visible) => !visible)}
-          ariaLabel={isMessagePanelVisible ? "Hide messages" : "Show messages"}
+          ariaLabel={isMessagePanelVisible ? "Hide session messages" : "Show session messages"}
         >
-          {isMessagePanelVisible ? <EyeSlashIcon /> : <EyeIcon />}
+          {isMessagePanelVisible ? <EyeSlashIcon /> : <ChatIcon />}
         </RoundButton>
       </div>
     </>

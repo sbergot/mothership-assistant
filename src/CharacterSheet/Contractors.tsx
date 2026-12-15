@@ -7,7 +7,7 @@ export function Contractors({ character, setMode }: ReadCharacter & SetMode) {
     <Block variant="light">
       <Title>Contractors</Title>
       <Divider />
-      <div className="flex flex-wrap justify-center items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2">
         {character.contractors.map((c) => (
           <ContractorShort
             key={c.id}

@@ -36,6 +36,7 @@ import { RollRest } from "./RollRest";
 import { AddCredits } from "./AddCredits";
 import { ViewTrinket } from "./ViewTrinket";
 import { ViewPatch } from "./ViewPatch";
+import { Notes } from "./Notes";
 
 export function CharacterSheet({
   character,
@@ -44,6 +45,8 @@ export function CharacterSheet({
   mode,
   setMode,
 }: ReadWriteCharacter & Log & SetMode & { mode: Modes }) {
+  const [sheetTab, setSheetTab] = useState<"character" | "gear" | "crew">("character");
+
   function back() {
     setMode({ mode: "CharacterSheet" });
   }
@@ -311,20 +314,65 @@ export function CharacterSheet({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <Identity character={character} setCharacter={setCharacter} />
-      <Status
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-        log={log}
-      />
-      <Stats character={character} setMode={setMode} />
-      <Skills character={character} setMode={setMode} />
-      <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} strength={character.strength} />
-      <Armor character={character} setMode={setMode} />
-      <Equipment character={character} setMode={setMode} />
-      <Contractors character={character} setMode={setMode} />
+    <div className="character-sheet-container" data-sheet-tab={sheetTab}>
+      <nav className="character-sheet-mobile-tabs" role="tablist" aria-label="Character sheet sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={sheetTab === "character"}
+          aria-controls="character-sheet-character-panel"
+          className={sheetTab === "character" ? "sheet-tab sheet-tab-active" : "sheet-tab"}
+          onClick={() => setSheetTab("character")}
+        >
+          Character
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={sheetTab === "gear"}
+          aria-controls="character-sheet-gear-panel"
+          className={sheetTab === "gear" ? "sheet-tab sheet-tab-active" : "sheet-tab"}
+          onClick={() => setSheetTab("gear")}
+        >
+          Gear
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={sheetTab === "crew"}
+          aria-controls="character-sheet-crew-panel"
+          className={sheetTab === "crew" ? "sheet-tab sheet-tab-active" : "sheet-tab"}
+          onClick={() => setSheetTab("crew")}
+        >
+          Crew
+          {character.contractors.length > 0 && <span className="sheet-tab-count">{character.contractors.length}</span>}
+        </button>
+      </nav>
+
+      <div className="character-sheet-grid">
+        <section id="character-sheet-character-panel" className="sheet-section sheet-character" role="tabpanel" aria-label="Character overview">
+          <Identity character={character} setCharacter={setCharacter} />
+          <Status
+            character={character}
+            setCharacter={setCharacter}
+            setMode={setMode}
+            log={log}
+          />
+          <Stats character={character} setMode={setMode} />
+          <Skills character={character} setMode={setMode} />
+        </section>
+
+        <section id="character-sheet-gear-panel" className="sheet-section sheet-gear" role="tabpanel" aria-label="Weapons and equipment">
+          <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} strength={character.strength} />
+          <Armor character={character} setMode={setMode} />
+          <Equipment character={character} setMode={setMode} />
+          <Notes character={character} setCharacter={setCharacter} />
+        </section>
+
+        <section id="character-sheet-crew-panel" className="sheet-section sheet-crew" role="tabpanel" aria-label="Contractors">
+          <Contractors character={character} setMode={setMode} />
+        </section>
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ export function Skills({ character, setMode }: ReadCharacter & SetMode) {
     <Block variant="light">
       <Title>Skills</Title>
       <Divider />
-      <div className="flex flex-wrap justify-center items-center gap-4">
+      <div className="sheet-skill-list flex flex-wrap items-center gap-2">
         {character.skills.map((s) => (
           <Skill
             key={s.type}

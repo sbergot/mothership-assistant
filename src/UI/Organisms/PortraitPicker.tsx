@@ -37,8 +37,8 @@ function resizeImage(file: File): Promise<string> {
 export function PortraitPicker({ value, onChange, compact }: Props) {
   const inputId = useId();
   return (
-    <div className={`flex items-center gap-3 ${compact ? "" : "py-2"}`}>
-      <div className="h-24 w-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-mother-3 bg-mother-2 shadow-sm">
+    <div className={`flex ${compact ? "flex-col items-start gap-1.5" : "items-center gap-3 py-2"}`}>
+      <div className={`shrink-0 overflow-hidden rounded-xl border border-mother-3 bg-mother-2 shadow-sm ${compact ? "h-28 w-[5.75rem]" : "h-24 w-[4.5rem]"}`}>
         {value && (value.startsWith("data:image/") || value.startsWith("https://") || value.startsWith("http://")) ? (
           <img src={value} alt="Character portrait" className="h-full w-full object-cover" />
         ) : (
@@ -69,8 +69,8 @@ export function PortraitPicker({ value, onChange, compact }: Props) {
         {value && (
           <button type="button" className="text-xs font-medium text-mother-4 underline underline-offset-2" onClick={() => onChange("")}>Remove portrait</button>
         )}
-        <a className="text-xs font-medium text-mother-4 underline underline-offset-2" href="https://ashen-victor.itch.io/sci-fi-character-portraits-poject" target="_blank" rel="noreferrer">Browse Ashen-Victor portrait pack</a>
-        <span className="max-w-xs text-[11px] leading-snug text-mother-4">Download a portrait pack and upload the image here. The free pack is CC BY-NC 4.0: credit the artist; non-commercial use only.</span>
+        <a className="text-[10px] font-medium text-mother-4 underline underline-offset-2" href="https://ashen-victor.itch.io/sci-fi-character-portraits-poject" target="_blank" rel="noreferrer">Browse portraits</a>
+        <span className="max-w-[7rem] text-[9px] leading-tight text-mother-4">CC BY-NC 4.0 · credit required · non-commercial</span>
       </div>
     </div>
   );

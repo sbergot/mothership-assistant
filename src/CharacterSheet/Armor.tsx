@@ -6,7 +6,7 @@ export function Armor({ character, setMode }: ReadBaseChar & SetMode) {
     <Block variant="light">
       <Title>Armor</Title>
       <Divider />
-      <div className="flex flex-wrap justify-center items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2">
         {character.armor.map((a) => (
           <Button key={a.id} onClick={() => setMode({ mode: "ViewArmor", armorId: a.id })} dark>
             {a.name} (AP {a.armorPoints}) · {a.destroyed ? "Destroyed" : a.equipped ? "Equipped" : "Stored"}

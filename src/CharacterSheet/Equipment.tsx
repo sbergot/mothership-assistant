@@ -13,7 +13,7 @@ export function Equipment({ character, setMode }: ReadBaseChar & SetMode) {
     <Block variant="light">
       <Title>Equipment</Title>
       <Divider />
-      <div className="flex flex-wrap justify-center items-center gap-4">
+      <div className="flex flex-wrap items-center gap-2">
         {isCharacter(character) && (
           <Button
             dark

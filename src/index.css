@@ -124,3 +124,250 @@ table td { font-size: 13px; }
 @media (max-width: 640px) {
   .companion-card, .companion-card-dark, .companion-card-plain { padding: 0.875rem; border-radius: 1rem; }
 }
+
+
+/* Character sheet dashboard: modeled on the official Companion's compact
+   two-column overview. Container queries respond to the actual workspace
+   width (including when the message log is open), not just the viewport. */
+.character-sheet-container {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: character-sheet;
+}
+
+.character-sheet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "character gear"
+    "character crew";
+  align-items: start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.sheet-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.sheet-character { grid-area: character; }
+.sheet-gear { grid-area: gear; }
+.sheet-crew { grid-area: crew; }
+
+.character-sheet-mobile-tabs {
+  display: none;
+}
+
+.character-sheet-container .companion-card,
+.character-sheet-container .companion-card-plain {
+  padding: 0.75rem;
+  border-radius: 0.8rem;
+  box-shadow: 0 1px 2px rgb(20 24 30 / 6%);
+}
+
+.character-sheet-container .companion-section-title {
+  margin-bottom: 0.45rem;
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.character-sheet-container .my-3 {
+  margin-top: 0.45rem;
+  margin-bottom: 0.45rem;
+}
+
+.character-sheet-container .input {
+  min-height: 2rem;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
+  border-radius: 0.55rem;
+}
+
+.character-sheet-container .circle {
+  width: 2.8rem;
+  height: 2.8rem;
+}
+.character-sheet-container .circle input {
+  width: 2rem;
+  font-size: 1.05rem;
+}
+.character-sheet-container .circle + div {
+  margin-top: 0.25rem;
+}
+
+.sheet-status-gauges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.35rem;
+}
+.sheet-status-gauges > div { min-width: 0; }
+.sheet-status-gauges > div > div:first-child {
+  margin-bottom: 0.25rem;
+  font-size: 0.68rem;
+}
+.sheet-status-gauges > div > div:nth-child(2) {
+  max-width: 100%;
+  font-size: 1rem;
+}
+.sheet-status-gauges input {
+  width: 2rem;
+  margin-left: 0.25rem;
+  margin-right: 0.1rem;
+  font-size: 1rem;
+}
+.sheet-status-gauges > div > div:nth-child(2) > div {
+  height: 1.35rem;
+  margin-left: 0.15rem;
+  margin-right: 0.15rem;
+}
+.sheet-status-gauges > div > div:last-child {
+  gap: 0.45rem;
+  font-size: 0.58rem;
+}
+
+.sheet-trauma-response {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border-top: 1px solid #dfe2e6;
+  padding-top: 0.45rem;
+  color: #555b63;
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+.sheet-more-actions {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: 0.72rem;
+}
+.sheet-more-actions summary {
+  cursor: pointer;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #dfe2e6;
+  border-radius: 0.55rem;
+  background: #f2f3f5;
+  font-weight: 600;
+  list-style-position: inside;
+}
+
+.sheet-skill-list { gap: 0.35rem !important; }
+.sheet-skill-list > span { max-width: 100%; }
+.sheet-skill-list > span > span:last-child { padding-left: 0.55rem; padding-right: 0.55rem; }
+.sheet-item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.sheet-weapon-card { font-size: 0.72rem; }
+.sheet-weapon-card > div:first-child {
+  padding: 0.25rem 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.sheet-weapon-card .min-h-9 {
+  min-height: 1.8rem;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+}
+.sheet-weapon-card .w-16 { width: 3.2rem; }
+.character-notes {
+  min-height: 5.25rem;
+  resize: vertical;
+  line-height: 1.35;
+}
+
+.sheet-tab {
+  display: inline-flex;
+  min-height: 2.25rem;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid #dfe2e6;
+  border-radius: 0.65rem;
+  background: #fff;
+  padding: 0.45rem 0.6rem;
+  color: #30343a;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.sheet-tab-active {
+  border-color: #30343a;
+  background: #30343a;
+  color: #fff;
+}
+.sheet-tab-count {
+  display: inline-flex;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+  font-size: 0.65rem;
+}
+
+@container character-sheet (max-width: 760px) {
+  .character-sheet-mobile-tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.65rem;
+    border-radius: 0.8rem;
+    background: #e7e9ec;
+    padding: 0.3rem;
+  }
+  .character-sheet-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+  .character-sheet-container .sheet-section { display: none; }
+  .character-sheet-container[data-sheet-tab="character"] .sheet-character,
+  .character-sheet-container[data-sheet-tab="gear"] .sheet-gear,
+  .character-sheet-container[data-sheet-tab="crew"] .sheet-crew {
+    display: flex;
+  }
+}
+
+@supports not (container-type: inline-size) {
+  @media (max-width: 760px) {
+    .character-sheet-mobile-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.65rem; }
+    .character-sheet-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
+    .character-sheet-container .sheet-section { display: none; }
+    .character-sheet-container[data-sheet-tab="character"] .sheet-character,
+    .character-sheet-container[data-sheet-tab="gear"] .sheet-gear,
+    .character-sheet-container[data-sheet-tab="crew"] .sheet-crew { display: flex; }
+  }
+}
+
+@media (max-width: 640px) {
+  .sheet-status-gauges input { width: 1.75rem; font-size: 0.9rem; }
+}
+
+
+.sheet-identity-layout {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+.sheet-identity-fields {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.6rem;
+}
+.sheet-identity-fields label,
+.sheet-portrait-column > label {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.65rem;
+}
+.sheet-portrait-column .sheet-portrait-upload {
+  max-width: 100%;
+}

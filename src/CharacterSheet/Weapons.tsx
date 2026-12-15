@@ -17,7 +17,7 @@ export function Weapons({
     <Block variant="light">
       <Title>Weapons</Title>
       <Divider />
-      <div className="flex flex-wrap justify-center items-center gap-4">
+      <div className="sheet-item-grid">
         {character.weapons.filter((w) => w.baseType !== "unarmed" || strength !== undefined).map((w) => (
           <Weapon
             key={w.id}
@@ -51,7 +51,7 @@ function Weapon({ weapon, setCharacter, setMode, log, strength = 0 }: WeaponProp
   const hasAmmo = weapon.magazineSize !== null;
   const justify = hasAmmo ? "justify-between" : "justify-center";
   return (
-    <div className="p-3 rounded-lg bg-mother-2 flex flex-col gap-1">
+    <div className="sheet-weapon-card rounded-lg bg-mother-2 flex min-w-0 flex-col gap-1 p-2">
       <div
         className="rounded-3xl bg-mother-6 text-mother-1 text-center cursor-pointer hover:bg-mother-5"
         onClick={() => setMode({ mode: "ViewWeapon", weaponId: weapon.id })}
