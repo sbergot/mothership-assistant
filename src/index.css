@@ -1286,3 +1286,108 @@ table td { font-size: 0.875rem; }
 .companion-sidebar.is-collapsed .companion-sidebar-brand { gap: 0.25rem; }
 .companion-sidebar.is-collapsed .companion-sidebar-mark { width: 1.85rem; height: 1.85rem; flex-basis: 1.85rem; font-size: 1.5rem !important; }
 .companion-sidebar.is-collapsed .companion-sidebar-toggle { width: 1.45rem; height: 1.45rem; }
+
+
+/* Contextual action dialogs keep the current character sheet mounted underneath. */
+.companion-action-modal-backdrop {
+  z-index: 100;
+  align-items: center;
+  padding: clamp(0.6rem, 2vw, 1.5rem);
+  backdrop-filter: blur(2px);
+}
+.companion-action-modal {
+  display: flex;
+  width: min(100%, 54rem);
+  max-height: min(88dvh, 58rem);
+  flex-direction: column;
+  overflow: hidden;
+  border: 2px solid #303030;
+  border-radius: 0.45rem;
+  padding: 0;
+  box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 35%);
+  outline: none;
+}
+.companion-action-modal > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  background: #303030;
+  border: 0;
+  padding: 0.85rem 1rem;
+  color: #fff;
+}
+.companion-action-modal > header h2 {
+  color: #fff;
+  font-family: "Futura LT Pro", Futura, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+}
+.companion-action-modal > header button {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 1.65rem;
+  line-height: 1;
+}
+.companion-action-modal > header button:hover { background: rgb(255 255 255 / 12%); }
+.companion-action-modal-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  background: #f7f7f7;
+}
+.companion-action-modal-content > * { width: 100%; }
+.companion-action-modal-content .companion-card,
+.companion-action-modal-content .companion-card-plain,
+.companion-action-modal-content .companion-card-dark { max-width: 100%; }
+
+/* Roll outcomes are echoed in the originating sheet section as well as the session log. */
+.sheet-local-results {
+  min-width: 0;
+  border: 1px solid #aaa;
+  border-left: 4px solid #303030;
+  border-radius: 0.3rem;
+  background: #fff;
+  padding: 0.65rem 0.75rem;
+  color: #252525;
+}
+.sheet-local-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.45rem;
+  color: #303030;
+  font-size: 0.88rem;
+}
+.sheet-local-results-header button {
+  border: 1px solid #aaa;
+  border-radius: 0.2rem;
+  background: #f2f2f2;
+  padding: 0.25rem 0.55rem;
+  color: #333;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.sheet-local-result {
+  border-top: 1px solid #ddd;
+  padding: 0.55rem 0.1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.sheet-local-result:first-of-type { border-top: 0; }
+.sheet-local-result .text-sm { font-size: 0.85rem; }
+.sheet-local-result button { margin: 0.35rem 0.3rem 0.1rem 0; }
+@media (max-width: 640px) {
+  .companion-action-modal-backdrop { align-items: flex-end; padding: 0.35rem; }
+  .companion-action-modal { width: 100%; max-height: 92dvh; border-radius: 0.55rem 0.55rem 0.25rem 0.25rem; }
+  .companion-action-modal-content { padding: 0.7rem; }
+}

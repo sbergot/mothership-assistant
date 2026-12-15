@@ -364,6 +364,10 @@ export interface StatRollAnalysis extends StatRollResult {
 export interface AttackRollResult {
   roll: StatRollResult;
   weaponId: string;
+  /** Optional snapshot keeps damage options available for contractor attacks and after equipment changes. */
+  weapon?: Weapon;
+  strength?: number;
+  attackerName?: string;
 }
 
 export interface RollWithMode {

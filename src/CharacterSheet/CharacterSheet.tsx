@@ -1,5 +1,6 @@
-import { Log } from "Messages/types";
-import { useState } from "react";
+import { GameMessage, Log, MessageContext } from "Messages/types";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ShowMessage } from "Messages/ShowMessage";
 import { AddArmor } from "./AddArmor";
 import { AddCondition } from "./AddCondition";
 import { AddContractor } from "./AddContractor";
@@ -29,7 +30,6 @@ import { ViewWeapon } from "./ViewWeapon";
 import { Weapons } from "./Weapons";
 import { RollPanic } from "./RollPanic";
 import { TakeDamage } from "./TakeDamage";
-import { updateInList } from "helpers";
 import { RollWound } from "./RollWound";
 import { ViewBleeding } from "./ViewBleeding";
 import { RollRest } from "./RollRest";
@@ -76,259 +76,176 @@ export function CharacterSheet({
     },
   };
 
+  type ResultSection = "character" | "gear" | "crew";
+  type LocalResult = { id: number; message: GameMessage; section: ResultSection };
+  const [localResults, setLocalResults] = useState<LocalResult[]>([]);
+  const resultSequence = useRef(0);
+  const actionModalRef = useRef<HTMLElement | null>(null);
+
+  function logForSection(section: ResultSection) {
+    return (message: GameMessage) => {
+      log(message);
+      if (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches) {
+        setSheetTab(section);
+      }
+      resultSequence.current += 1;
+      setLocalResults((current) => [
+        ...current,
+        { id: resultSequence.current, message, section },
+      ].slice(-15));
+    };
+  }
+
+  const modalSection: ResultSection =
+    mode.mode === "ViewContractor" || mode.mode === "AddContractor"
+      ? "crew"
+      : mode.mode === "RollAttack" || mode.mode === "AddWeapon" || mode.mode === "ViewWeapon" ||
+          mode.mode === "AddArmor" || mode.mode === "ViewArmor" || mode.mode === "AddEquipment" ||
+          mode.mode === "ViewEquipment" || mode.mode === "AddCredits" || mode.mode === "AddCustomItem" ||
+          mode.mode === "ViewTrinket" || mode.mode === "ViewPatch"
+        ? "gear"
+        : "character";
+  const modalLog = logForSection(modalSection);
+
+  useEffect(() => {
+    if (mode.mode === "CharacterSheet") return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMode({ mode: "CharacterSheet" });
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    actionModalRef.current?.focus();
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
+  }, [mode.mode, setMode]);
+
+  let actionContent: ReactNode = null;
   if (mode.mode === "AddCondition") {
+    actionContent = <AddCondition character={character} setCharacter={setCharacter} setMode={setMode} />;
+  } else if (mode.mode === "ViewCondition") {
+    actionContent = <ViewCondition character={character} setCharacter={setCharacter} setMode={setMode} condition={mode.condition} />;
+  } else if (mode.mode === "ViewBleeding") {
+    actionContent = <ViewBleeding character={character} setCharacter={setCharacter} setMode={setMode} />;
+  } else if (mode.mode === "ViewTrinket") {
+    actionContent = <ViewTrinket character={character} setMode={setMode} />;
+  } else if (mode.mode === "ViewPatch") {
+    actionContent = <ViewPatch character={character} setMode={setMode} />;
+  } else if (mode.mode === "SelectSkill") {
+    actionContent = <PickSkill character={character} setMode={setMode} />;
+  } else if (mode.mode === "StartTrainingSkill") {
+    actionContent = <StartTrainingSkill character={character} setCharacter={setCharacter} setMode={setMode} skill={mode.skill} />;
+  } else if (mode.mode === "TrainSkill") {
+    actionContent = <TrainSkill character={character} setCharacter={setCharacter} setMode={setMode} />;
+  } else if (mode.mode === "ViewSkill") {
+    actionContent = <ViewSkill setCharacter={setCharacter} setMode={setMode} skill={mode.skill} />;
+  } else if (mode.mode === "AddWeapon") {
+    actionContent = <AddWeapon setCharacter={setCharacter} setMode={setMode} wallet={wallet} strength={character.strength} />;
+  } else if (mode.mode === "AddArmor") {
+    actionContent = <AddArmor character={character} setCharacter={setCharacter} setMode={setMode} wallet={wallet} />;
+  } else if (mode.mode === "AddEquipment") {
+    actionContent = <AddEquipment setCharacter={setCharacter} setMode={setMode} wallet={wallet} />;
+  } else if (mode.mode === "AddCredits") {
+    actionContent = <AddCredits character={character} setCharacter={setCharacter} back={back} />;
+  } else if (mode.mode === "ViewContractor") {
+    const contractor = character.contractors.find((c) => c.id === mode.contractorId);
+    actionContent = contractor ? (
+      <ContractorSheet setCharacter={setCharacter} back={back} wallet={wallet} contractor={contractor} log={logForSection("crew")} />
+    ) : <p className="p-4 text-center">This contractor is no longer available.</p>;
+  } else if (mode.mode === "AddCustomItem") {
+    actionContent = <AddCustomItem setCharacter={setCharacter} setMode={setMode} />;
+  } else if (mode.mode === "AddContractor") {
+    actionContent = <AddContractor character={character} setCharacter={setCharacter} setMode={setMode} />;
+  } else if (mode.mode === "ViewWeapon") {
+    const weapon = character.weapons.find((item) => item.id === mode.weaponId);
+    actionContent = weapon ? <ViewWeapon setCharacter={setCharacter} setMode={setMode} weapon={weapon} wallet={wallet} /> : <p className="p-4 text-center">This weapon is no longer available.</p>;
+  } else if (mode.mode === "ViewArmor") {
+    const armor = character.armor.find((item) => item.id === mode.armorId);
+    actionContent = armor ? <ViewArmor character={character} setCharacter={setCharacter} setMode={setMode} armor={armor} /> : <p className="p-4 text-center">This armor is no longer available.</p>;
+  } else if (mode.mode === "ViewEquipment") {
+    const equipment = character.equipment.find((item) => item.id === mode.equipmentId);
+    actionContent = equipment ? <ViewEquipment setCharacter={setCharacter} setMode={setMode} equipment={equipment} /> : <p className="p-4 text-center">This equipment is no longer available.</p>;
+  } else if (mode.mode === "EditStats") {
+    actionContent = <EditStats character={character} setCharacter={setCharacter} back={back} />;
+  } else if (mode.mode === "RollStat") {
+    actionContent = <RollStat character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+  } else if (mode.mode === "RollAttack") {
+    actionContent = <RollStat character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} weaponId={mode.weaponId} />;
+  } else if (mode.mode === "RollSave") {
+    actionContent = <RollSave character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+  } else if (mode.mode === "RollRest") {
+    actionContent = <RollRest character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+  } else if (mode.mode === "PanicCheck") {
+    actionContent = <RollPanic character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+  } else if (mode.mode === "TakeDamage") {
+    actionContent = <TakeDamage setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+  } else if (mode.mode === "RollWound") {
+    actionContent = <RollWound character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+  }
+
+  const modalTitle = (() => {
+    switch (mode.mode) {
+      case "AddCondition": return "Add condition";
+      case "ViewCondition": return "Condition details";
+      case "ViewBleeding": return "Bleeding";
+      case "ViewTrinket": return "Trinket";
+      case "ViewPatch": return "Patch";
+      case "SelectSkill": return "Train a skill";
+      case "StartTrainingSkill": return "Start skill training";
+      case "TrainSkill": return "Skill training";
+      case "ViewSkill": return "Skill details";
+      case "AddWeapon": return "Add weapon";
+      case "AddArmor": return "Add armor";
+      case "AddEquipment": return "Add equipment";
+      case "AddCredits": return "Credits";
+      case "ViewContractor": return "Contractor";
+      case "AddCustomItem": return "Custom item";
+      case "AddContractor": return "Add contractor";
+      case "ViewWeapon": return "Weapon details";
+      case "ViewArmor": return "Armor details";
+      case "ViewEquipment": return "Equipment details";
+      case "EditStats": return "Edit stats and saves";
+      case "RollStat": return "Stat check";
+      case "RollAttack": return "Attack roll";
+      case "RollSave": return "Save check";
+      case "RollRest": return "Rest check";
+      case "PanicCheck": return "Panic check";
+      case "TakeDamage": return "Take damage";
+      case "RollWound": return "Roll wound";
+      default: return "Character action";
+    }
+  })();
+
+  function renderLocalResults(section: ResultSection) {
+    const results = localResults.filter((item) => item.section === section).slice(-3);
+    if (!results.length) return null;
+    const resultContext: MessageContext = {
+      type: "player",
+      isOwnMessage: true,
+      character,
+      setCharacter,
+      setMode,
+      log: logForSection(section),
+    };
     return (
-      <AddCondition
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewCondition") {
-    return (
-      <ViewCondition
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-        condition={mode.condition}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewBleeding") {
-    return (
-      <ViewBleeding
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewTrinket") {
-    return <ViewTrinket character={character} setMode={setMode} />;
-  }
-
-  if (mode.mode === "ViewPatch") {
-    return <ViewPatch character={character} setMode={setMode} />;
-  }
-
-  if (mode.mode === "SelectSkill") {
-    return <PickSkill character={character} setMode={setMode} />;
-  }
-
-  if (mode.mode === "StartTrainingSkill") {
-    return (
-      <StartTrainingSkill
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-        skill={mode.skill}
-      />
-    );
-  }
-
-  if (mode.mode === "TrainSkill") {
-    return (
-      <TrainSkill
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewSkill") {
-    return (
-      <ViewSkill
-        setCharacter={setCharacter}
-        setMode={setMode}
-        skill={mode.skill}
-      />
-    );
-  }
-
-  if (mode.mode === "AddWeapon") {
-    return (
-      <AddWeapon
-        setCharacter={setCharacter}
-        setMode={setMode}
-        wallet={wallet}
-        strength={character.strength}
-      />
-    );
-  }
-
-  if (mode.mode === "AddArmor") {
-    return (
-      <AddArmor character={character} setCharacter={setCharacter} setMode={setMode} wallet={wallet} />
-    );
-  }
-
-  if (mode.mode === "AddEquipment") {
-    return (
-      <AddEquipment
-        setCharacter={setCharacter}
-        setMode={setMode}
-        wallet={wallet}
-      />
-    );
-  }
-
-  if (mode.mode === "AddCredits") {
-    return (
-      <AddCredits
-        character={character}
-        setCharacter={setCharacter}
-        back={back}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewContractor") {
-    return (
-      <ContractorSheet
-        setCharacter={setCharacter}
-        back={back}
-        wallet={wallet}
-        contractor={
-          character.contractors.find((c) => c.id === mode.contractorId)!
-        }
-        log={log}
-      />
-    );
-  }
-
-  if (mode.mode === "AddCustomItem") {
-    return <AddCustomItem setCharacter={setCharacter} setMode={setMode} />;
-  }
-
-  if (mode.mode === "AddContractor") {
-    return (
-      <AddContractor
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewWeapon") {
-    return (
-      <ViewWeapon
-        setCharacter={setCharacter}
-        setMode={setMode}
-        weapon={character.weapons.find((c) => c.id === mode.weaponId)!}
-        wallet={wallet}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewArmor") {
-    return (
-      <ViewArmor
-        character={character}
-        setCharacter={setCharacter}
-        setMode={setMode}
-        armor={character.armor.find((c) => c.id === mode.armorId)!}
-      />
-    );
-  }
-
-  if (mode.mode === "ViewEquipment") {
-    return (
-      <ViewEquipment
-        setCharacter={setCharacter}
-        setMode={setMode}
-        equipment={character.equipment.find((c) => c.id === mode.equipmentId)!}
-      />
-    );
-  }
-
-  if (mode.mode === "EditStats") {
-    return (
-      <EditStats
-        character={character}
-        setCharacter={setCharacter}
-        back={back}
-      />
-    );
-  }
-
-  if (mode.mode === "RollStat") {
-    return (
-      <RollStat
-        character={character}
-        setCharacter={setCharacter}
-        log={log}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "RollAttack") {
-    const { weaponId } = mode;
-
-    return (
-      <RollStat
-        character={character}
-        setCharacter={setCharacter}
-        log={log}
-        setMode={setMode}
-        weaponId={weaponId}
-      />
-    );
-  }
-
-  if (mode.mode === "RollSave") {
-    return (
-      <RollSave
-        character={character}
-        setCharacter={setCharacter}
-        log={log}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "RollRest") {
-    return (
-      <RollRest
-        character={character}
-        setCharacter={setCharacter}
-        log={log}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "PanicCheck") {
-    return (
-      <RollPanic
-        character={character}
-        setCharacter={setCharacter}
-        log={log}
-        setMode={setMode}
-      />
-    );
-  }
-
-  if (mode.mode === "TakeDamage") {
-    return (
-      <TakeDamage setCharacter={setCharacter} log={log} setMode={setMode} />
-    );
-  }
-
-  if (mode.mode === "RollWound") {
-    return (
-      <RollWound
-        character={character}
-        setCharacter={setCharacter}
-        log={log}
-        setMode={setMode}
-      />
+      <aside className="sheet-local-results" aria-live="polite" aria-label="Recent roll results">
+        <header className="sheet-local-results-header">
+          <strong>Recent results</strong>
+          <button type="button" onClick={() => setLocalResults((current) => current.filter((item) => item.section !== section))}>Clear</button>
+        </header>
+        {results.map((item) => (
+          <div className="sheet-local-result" key={item.id}>
+            <ShowMessage message={item.message} context={resultContext} />
+          </div>
+        ))}
+      </aside>
     );
   }
 
@@ -360,14 +277,16 @@ export function CharacterSheet({
                 character={character}
                 setCharacter={setCharacter}
                 setMode={setMode}
-                log={log}
+                log={logForSection("character")}
               />
               <Stats character={character} setMode={setMode} />
               <Skills character={character} setMode={setMode} />
+              {renderLocalResults("character")}
             </section>
 
             <section id="character-sheet-gear-panel" className="sheet-section sheet-gear" aria-label="Weapons and equipment">
-              <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} strength={character.strength} />
+              <Weapons character={character} setMode={setMode} log={logForSection("gear")} setCharacter={setCharacter} strength={character.strength} />
+              {renderLocalResults("gear")}
               <Armor character={character} setMode={setMode} />
               <Equipment character={character} setMode={setMode} />
               <Notes character={character} setCharacter={setCharacter} />
@@ -375,10 +294,36 @@ export function CharacterSheet({
 
             <section id="character-sheet-crew-panel" className="sheet-section sheet-crew" aria-label="Contractors">
               <Contractors character={character} setMode={setMode} />
+              {renderLocalResults("crew")}
             </section>
           </div>
         </div>
       </main>
+
+      {actionContent !== null && mode.mode !== "CharacterSheet" && (
+        <div
+          className="companion-dialog-backdrop companion-action-modal-backdrop"
+          role="presentation"
+          onClick={back}
+          tabIndex={-1}
+        >
+          <section
+            className="companion-dialog companion-action-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="character-action-modal-title"
+            onClick={(event) => event.stopPropagation()}
+            tabIndex={-1}
+            ref={actionModalRef}
+          >
+            <header>
+              <h2 id="character-action-modal-title">{modalTitle}</h2>
+              <button type="button" aria-label="Close action window" onClick={back}>×</button>
+            </header>
+            <div className="companion-action-modal-content">{actionContent}</div>
+          </section>
+        </div>
+      )}
 
       {rollPanelOpen && (
         <div className="companion-dialog-backdrop" role="presentation" onClick={() => setRollPanelOpen(false)}>

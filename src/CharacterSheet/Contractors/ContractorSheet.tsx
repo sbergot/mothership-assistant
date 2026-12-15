@@ -17,6 +17,7 @@ import { ContractorIdentity } from "./ContractorIdentity";
 import { ContractorStats } from "./ContractorStats";
 import { ContractorStatus } from "./ContractorStatus";
 import { EditContractorStats } from "./EditContractorStats";
+import { ContractorAttackRoll } from "./ContractorAttackRoll";
 
 interface Props extends WriteCharacter, Log {
   contractor: Contractor;
@@ -110,6 +111,23 @@ export function ContractorSheet({
         setCharacter={setContractor}
         setMode={setMode}
         equipment={contractor.equipment.find((c) => c.id === mode.equipmentId)!}
+      />
+    );
+  }
+
+  if (mode.mode === "RollAttack") {
+    const weapon = contractor.weapons.find((item) => item.id === mode.weaponId);
+    if (!weapon) {
+      return <div className="sheet-empty-state">This contractor weapon is no longer available.</div>;
+    }
+    return (
+      <ContractorAttackRoll
+        contractor={contractor}
+        setContractor={setContractor}
+        weapon={weapon}
+        log={log}
+        onComplete={back}
+        onCancel={() => setMode({ mode: "CharacterSheet" })}
       />
     );
   }

@@ -85,6 +85,9 @@ export function RollStat({
               skill,
               rollMode,
             });
+            const attackWeapon = weaponId === undefined
+              ? undefined
+              : character.weapons.find((weapon) => weapon.id === weaponId);
             log(
               weaponId === undefined
                 ? {
@@ -93,7 +96,12 @@ export function RollStat({
                   }
                 : {
                     type: "AttackRollMessage",
-                    props: { weaponId, roll: results },
+                    props: {
+                      weaponId,
+                      roll: results,
+                      weapon: attackWeapon,
+                      strength: character.strength,
+                    },
                   }
             );
             const analysis = analyseStatRoll(results);
