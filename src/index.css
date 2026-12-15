@@ -322,22 +322,24 @@ table td { font-size: 13px; }
 .sheet-skill-chip > span:last-child { padding: 0.22rem 0.4rem !important; color: #fff !important; }
 
 /* Weapons, armor and equipment */
-.sheet-item-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: stretch; gap: 0.45rem; }
-.sheet-weapon-card { display: flex; width: 100%; max-width: 16rem; min-width: 0; flex-direction: column; gap: 0.35rem; margin: 0 auto; border: 0; border-radius: 0.35rem; background: #fff; padding: 0.5rem; color: #252525; }
+.sheet-item-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); align-items: stretch; gap: 0.65rem; }
+.sheet-weapon-card { display: flex; width: 100%; max-width: 18rem; min-width: 0; flex-direction: column; gap: 0.55rem; margin: 0 auto; border: 0; border-radius: 0.35rem; background: #fff; padding: 0.7rem; color: #252525; }
 .sheet-weapon-title { width: 100%; border: 0; border-radius: 999px; background: #333; padding: 0.22rem 0.5rem; color: #fff; cursor: pointer; font-size: 0.58rem; font-weight: 900; text-align: center; text-transform: uppercase; }
 .sheet-weapon-title:hover { background: #111; }
-.sheet-weapon-summary { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; border-bottom: 1px solid #ccc; padding: 0.15rem 0 0.35rem; font-size: 0.62rem; text-align: center; }
-.sheet-weapon-summary strong { font-size: 0.7rem; }
+.sheet-weapon-summary { display: flex; flex-direction: column; align-items: center; gap: 0.14rem; border-bottom: 1px solid #ccc; padding: 0.2rem 0 0.5rem; font-size: 0.74rem; line-height: 1.3; text-align: center; }
+.sheet-weapon-summary strong { font-size: 0.98rem; line-height: 1.15; }
 .sheet-weapon-summary span { color: #555; text-transform: capitalize; }
-.sheet-ammo-row { display: flex; align-items: center; justify-content: center; gap: 0.65rem; padding: 0.15rem 0; }
-.sheet-ammo-block { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
-.sheet-ammo-heading { color: #555; font-size: 0.43rem; font-weight: 850; text-transform: uppercase; }
-.sheet-ammo-count { position: relative; display: flex; padding-bottom: 0.6rem; min-width: 5.2rem; align-items: center; justify-content: center; gap: 0.28rem; border: 2px solid #333; border-radius: 999px; background: #fff; padding: 0.05rem 0.4rem; font-size: 1rem; }
-.sheet-ammo-count i { color: #333; font-style: normal; }
-.sheet-ammo-count small { position: absolute; right: 0.2rem; bottom: -0.05rem; left: 0.2rem; display: flex; justify-content: space-around; gap: 0.45rem; color: #555; font-size: 0.4rem; white-space: nowrap; }
-.sheet-reloads-count { position: relative; margin-bottom: 0.55rem; display: flex; width: 2.1rem; height: 2.1rem; align-items: center; justify-content: center; border: 2px solid #333; border-radius: 50%; background: #fff; font-size: 0.9rem; font-weight: 900; }
-.sheet-reloads-count small { position: absolute; bottom: -0.62rem; color: #555; font-size: 0.42rem; font-weight: 700; text-transform: uppercase; }
-.sheet-weapon-actions { display: flex; justify-content: center; gap: 0.35rem; padding-top: 0.15rem; }
+.sheet-ammo-row { display: flex; align-items: flex-start; justify-content: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.2rem 0 0.05rem; }
+.sheet-ammo-block { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 0.2rem; }
+.sheet-ammo-heading { color: #555; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.sheet-ammo-count { display: flex; min-width: 8.6rem; align-items: center; justify-content: center; gap: 0.45rem; border: 2px solid #333; border-radius: 999px; background: #fff; padding: 0.3rem 0.75rem; font-size: 1rem; }
+.sheet-ammo-count i { color: #333; font-style: normal; font-size: 1rem; font-weight: 700; line-height: 1; }
+.sheet-ammo-value-group { display: flex; min-width: 2.7rem; flex-direction: column; align-items: center; justify-content: center; gap: 0.08rem; }
+.sheet-ammo-value-group strong { color: #222; font-size: 1.08rem; line-height: 1; }
+.sheet-ammo-value-group small { color: #555; font-size: 0.56rem; font-weight: 700; line-height: 1.1; text-transform: uppercase; white-space: nowrap; }
+.sheet-reloads-count { display: flex; width: 2.7rem; height: 2.7rem; align-items: center; justify-content: center; border: 2px solid #333; border-radius: 50%; background: #fff; font-size: 1.05rem; font-weight: 900; line-height: 1; }
+.sheet-reloads-count small { display: none; }
+.sheet-weapon-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.2rem; }
 .sheet-panel-actions { display: flex; justify-content: center; gap: 0.35rem; margin-top: 0.4rem; }
 .sheet-chip-list { justify-content: center; gap: 0.25rem !important; }
 .sheet-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -371,7 +373,7 @@ table td { font-size: 13px; }
   box-shadow: none !important;
 }
 .sheet-outline-button:hover { background: #fff !important; }
-.sheet-empty-state { border: 1px dashed #aaa; border-radius: 0.25rem; padding: 0.55rem; color: #666; font-size: 0.62rem; text-align: center; }
+.sheet-empty-state { border: 1px dashed #aaa; border-radius: 0.25rem; padding: 0.75rem; color: #666; font-size: 0.78rem; line-height: 1.35; text-align: center; }
 .character-notes { min-height: 3.5rem !important; resize: vertical; background: #fff !important; }
 .sheet-contractors-panel .flex-wrap { gap: 0.3rem; }
 
@@ -538,7 +540,7 @@ table td { font-size: 0.875rem; }
 
 /* Navigation and app chrome */
 .companion-sidebar { width: auto; }
-.companion-sidebar-label { font-size: 0.78rem !important; font-weight: 700 !important; letter-spacing: 0.035em; }
+.companion-sidebar-label { font-size: 0.84rem !important; font-weight: 700 !important; letter-spacing: 0.02em; }
 .companion-sidebar-item { min-height: 2.65rem; gap: 0.7rem; }
 .companion-sidebar-icon, .companion-sidebar-icon svg { width: 1.2rem; height: 1.2rem; }
 .companion-sidebar-badge { font-size: 0.68rem; }
@@ -1055,10 +1057,10 @@ table td { font-size: 0.875rem; }
 .character-sheet-container .companion-section-title {
   margin-bottom: 0.6rem;
   font-family: "Futura LT Pro", Futura, sans-serif !important;
-  font-size: 1.08rem !important;
+  font-size: 1.14rem !important;
   font-weight: 800 !important;
   line-height: 1.2;
-  letter-spacing: 0.035em;
+  letter-spacing: 0.02em;
 }
 .sheet-identity-fields label { font-size: 0.78rem !important; line-height: 1.25; }
 .sheet-identity-panel .input,
@@ -1087,20 +1089,20 @@ table td { font-size: 0.875rem; }
 .sheet-skill-chip { font-size: 0.78rem !important; }
 .sheet-skill-chip > span:first-child { font-size: 0.74rem !important; padding: 0.34rem 0.48rem !important; }
 .sheet-skill-chip > span:last-child { padding: 0.34rem 0.55rem !important; }
-.sheet-weapon-title { font-size: 0.82rem; padding: 0.4rem 0.65rem; }
-.sheet-weapon-summary { font-size: 0.88rem; }
-.sheet-weapon-summary strong { font-size: 0.98rem; }
-.sheet-ammo-heading { font-size: 0.72rem; }
-.sheet-ammo-count { font-size: 1.2rem; }
-.sheet-ammo-count small,
+.sheet-weapon-title { font-size: 0.94rem; padding: 0.48rem 0.8rem; line-height: 1.15; }
+.sheet-weapon-summary { font-size: 0.94rem; }
+.sheet-weapon-summary strong { font-size: 1.12rem; }
+.sheet-ammo-heading { font-size: 0.8rem; }
+.sheet-ammo-count { font-size: 1.22rem; min-width: 9.2rem; padding: 0.35rem 0.85rem; }
+.sheet-ammo-value-group small { font-size: 0.64rem; }
 .sheet-reloads-count small { font-size: 0.64rem; }
 .sheet-dark-button,
 .character-sheet-container .sheet-dark-button,
 .sheet-outline-button,
 .character-sheet-container .sheet-outline-button {
-  min-height: 2.15rem !important;
-  padding: 0.4rem 0.75rem !important;
-  font-size: 0.78rem !important;
+  min-height: 2.35rem !important;
+  padding: 0.48rem 0.9rem !important;
+  font-size: 0.9rem !important;
   line-height: 1.2 !important;
 }
 .sheet-empty-state { padding: 0.75rem; font-size: 0.86rem; }

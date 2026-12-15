@@ -77,14 +77,23 @@ function Weapon({ weapon, setCharacter, setMode, log, strength = 0 }: WeaponProp
         <div className="sheet-ammo-row">
           <div className="sheet-ammo-block">
             <span className="sheet-ammo-heading">Shots</span>
-            <div className="sheet-ammo-count">
-              <strong>{currentShots}</strong><i>/</i><strong>{magazineSize}</strong>
-              <small><span>Remaining</span><span>Maximum</span></small>
+            <div className="sheet-ammo-count" aria-label={`Shots ${currentShots} of ${magazineSize}`}>
+              <span className="sheet-ammo-value-group">
+                <strong>{currentShots}</strong>
+                <small>Remaining</small>
+              </span>
+              <i>/</i>
+              <span className="sheet-ammo-value-group">
+                <strong>{magazineSize}</strong>
+                <small>Maximum</small>
+              </span>
             </div>
           </div>
-          <div className="sheet-reloads-count">
-            <strong>{reloads}</strong>
-            <small>Reloads</small>
+          <div className="sheet-ammo-block">
+            <span className="sheet-ammo-heading">Reloads</span>
+            <div className="sheet-reloads-count">
+              <strong>{reloads}</strong>
+            </div>
           </div>
         </div>
       )}
