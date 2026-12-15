@@ -1,4 +1,4 @@
-import { Title, Button } from "UI/Atoms";
+import { Button } from "UI/Atoms";
 import { updateInList, deleteInList } from "helpers";
 import { useState } from "react";
 import { ReadWriteGame } from "./types";
@@ -22,7 +22,7 @@ export function CustomEntries({ game, setGame }: ReadWriteGame) {
 
   return (
     <>
-      <div className="flex flex-wrap justify-evenly items-center gap-4 mb-8">
+      <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
         {customEntries.map((c) => (
           <CustomEntryEdit
             key={c.id}
@@ -42,31 +42,21 @@ export function CustomEntries({ game, setGame }: ReadWriteGame) {
           />
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        <div className="shrink-0">
-          <Button
-            disabled={newCustomEntryName.replace(/\s/g, '') === ""}
-            onClick={() => {
-              setGame((g) => ({
-                ...g,
-                customEntries: [
-                  ...g.customEntries,
-                  newCustomEntry(newCustomEntryName),
-                ],
-              }));
-              setNewCustomEntryName("");
-            }}
-          >
-            New Custom Entry
-          </Button>
-        </div>
-        <input
-          className="input border-2 border-mother-5"
-          placeholder="name"
-          value={newCustomEntryName}
-          onChange={(e) => setNewCustomEntryName(e.target.value)}
-        />
-      </div>
+      <form
+        className="mt-3 grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!newCustomEntryName.trim()) return;
+          setGame((g) => ({ ...g, customEntries: [...g.customEntries, newCustomEntry(newCustomEntryName.trim())] }));
+          setNewCustomEntryName("");
+        }}
+      >
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-semibold">New custom entry</span>
+          <input className="input" placeholder="Name" value={newCustomEntryName} onChange={(e) => setNewCustomEntryName(e.target.value)} />
+        </label>
+        <Button submit dark disabled={!newCustomEntryName.trim()} onClick={() => {}}>Create entry</Button>
+      </form>
     </>
   );
 }

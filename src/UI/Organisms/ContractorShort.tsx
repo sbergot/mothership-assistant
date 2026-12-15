@@ -8,9 +8,9 @@ interface Props {
 
 export function ContractorShort({ contractor, onTitleClick }: Props) {
   return (
-    <div className="rounded-lg bg-mother-2 flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2 overflow-hidden rounded-lg bg-mother-2">
       <div
-        className="rounded-md bg-mother-6 text-mother-1 text-center text-xs font-bold px-2 py-2 cursor-pointer hover:bg-mother-5"
+        className="cursor-pointer truncate rounded-md bg-mother-6 px-2 py-2 text-center text-xs font-bold text-mother-1 hover:bg-mother-5"
         onClick={onTitleClick}
       >
         {contractor.name}

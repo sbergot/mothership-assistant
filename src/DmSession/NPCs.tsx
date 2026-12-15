@@ -78,7 +78,7 @@ export function NPCs({ game, setGame, characters, setCharacter }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-start gap-3 mb-4">
+      <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
         {game.npcs.map((npc) => (
           <NpcShort
             key={npc.id}
@@ -110,10 +110,21 @@ export function NPCs({ game, setGame, characters, setCharacter }: Props) {
           {transferError && <p className="mt-2 text-xs text-red-200" role="alert">{transferError}</p>}
         </Block>
       )}
-      <div className="mt-2 flex items-end gap-2">
-        <label className="flex-1"><span className="text-[11px] font-semibold">New NPC</span><input className="input" placeholder="Name" value={newNpcName} onChange={(event) => setNewNpcName(event.target.value)} /></label>
-        <Button dark disabled={!newNpcName.trim()} onClick={() => { setGame((current) => ({ ...current, npcs: [...current.npcs, newNpc(newNpcName.trim())] })); setNewNpcName(""); }}>Create NPC</Button>
-      </div>
+      <form
+        className="mt-3 grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!newNpcName.trim()) return;
+          setGame((current) => ({ ...current, npcs: [...current.npcs, newNpc(newNpcName.trim())] }));
+          setNewNpcName("");
+        }}
+      >
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-semibold">New NPC</span>
+          <input className="input" placeholder="Name" value={newNpcName} onChange={(event) => setNewNpcName(event.target.value)} />
+        </label>
+        <Button submit dark disabled={!newNpcName.trim()} onClick={() => {}}>Create NPC</Button>
+      </form>
     </>
   );
 }

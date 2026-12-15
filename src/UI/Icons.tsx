@@ -4,12 +4,14 @@ interface ButtonIconProps extends Children {
   onClick: React.MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
   light?: boolean;
+  ariaLabel?: string;
 }
 
 export function ButtonIcon({
   onClick,
   disabled,
   light,
+  ariaLabel,
   children,
 }: ButtonIconProps) {
   const cursor = disabled ? "cursor-not-allowed" : "cursor-pointer";
@@ -21,6 +23,7 @@ export function ButtonIcon({
   return (
     <button
       type="button"
+      aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
       className={`${cursor} ${color} inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors active:scale-95 [&_svg]:h-4 [&_svg]:w-4`}

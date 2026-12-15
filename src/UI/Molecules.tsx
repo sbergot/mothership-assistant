@@ -259,17 +259,18 @@ export function EntryHeader({
 }: EntryHeaderProps) {
   const [nameEditable, setNameEditable] = useState(false);
   return (
-    <div className="flex justify-between">
+    <div className="flex min-w-0 items-center justify-between gap-2">
       {nameEditable ? (
         <input
-          className="text-mother-5 text-sm mb-1 w-full"
+          className="input min-w-0 flex-1 py-1 text-sm"
+          aria-label="Edit entry name"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
       ) : (
-        <div className="truncate whitespace-nowrap">{title}</div>
+        <div className="min-w-0 flex-1 truncate whitespace-nowrap">{title}</div>
       )}
-      <div className="flex">
+      <div className="flex shrink-0 items-center">
         <ButtonIcon light onClick={() => setNameEditable((e) => !e)}>
           {nameEditable ? <CheckIcon /> : <EditIcon />}
         </ButtonIcon>
@@ -291,20 +292,23 @@ interface FoldableSectionProps extends Children {
 export function FoldableSection({ title, children }: FoldableSectionProps) {
   const [opened, setOpened] = useState(true);
   return (
-    <div className="flex flex-col gap-2">
-      <div className="relative text-left text-sm font-bold normal-case tracking-normal">
-        <div className="absolute left-0 top-0">
-          <ButtonIcon onClick={() => setOpened((o) => !o)}>
-            {opened ? <ChevronDownIcon /> : <ChevronRightIcon />}
-          </ButtonIcon>
+    <section className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-h-9 items-center gap-2 text-left text-sm font-bold normal-case tracking-normal">
+        <ButtonIcon
+          onClick={() => setOpened((current) => !current)}
+          aria-label={`${opened ? "Collapse" : "Expand"} ${title}`}
+        >
+          {opened ? <ChevronDownIcon /> : <ChevronRightIcon />}
+        </ButtonIcon>
+        <div className="min-w-0 flex-1 [&>.companion-section-title]:mb-0">
+          <Title>{title}</Title>
         </div>
-        <Title>{title}</Title>
       </div>
       {opened && (
-        <div className="px-1 text-sm">
-          <div className="flex flex-col gap-2">{children}</div>
+        <div className="min-w-0 px-1 text-sm">
+          <div className="flex min-w-0 flex-col gap-2">{children}</div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

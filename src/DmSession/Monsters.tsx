@@ -35,8 +35,8 @@ export function Monsters({
 
   return (
     <>
-    <div className="text-center">Hold shift for advantage roll and ctrl for disadvantage</div>
-      <div className="flex flex-col items-center gap-2 mb-8">
+      <p className="mb-2 text-[11px] text-mother-4">Hold Shift for advantage · Ctrl for disadvantage</p>
+      <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
         {monsters.map((c) => (
           <MonsterShort
             key={c.id}
@@ -58,28 +58,21 @@ export function Monsters({
           />
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        <div className="shrink-0">
-          <Button
-            disabled={newMonsterName.replace(/\s/g, "") === ""}
-            onClick={() => {
-              setGame((g) => ({
-                ...g,
-                monsters: [...g.monsters, newMonster(newMonsterName)],
-              }));
-              setNewMonsterName("");
-            }}
-          >
-            New Monster
-          </Button>
-        </div>
-        <input
-          className="input border-2 border-mother-5"
-          placeholder="name"
-          value={newMonsterName}
-          onChange={(e) => setNewMonsterName(e.target.value)}
-        />
-      </div>
+      <form
+        className="mt-3 grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!newMonsterName.trim()) return;
+          setGame((g) => ({ ...g, monsters: [...g.monsters, newMonster(newMonsterName.trim())] }));
+          setNewMonsterName("");
+        }}
+      >
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-semibold">New monster</span>
+          <input className="input" placeholder="Name" value={newMonsterName} onChange={(e) => setNewMonsterName(e.target.value)} />
+        </label>
+        <Button submit dark disabled={!newMonsterName.trim()} onClick={() => {}}>Create monster</Button>
+      </form>
     </>
   );
 }

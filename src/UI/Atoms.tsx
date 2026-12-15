@@ -63,13 +63,14 @@ interface ButtonStyle {
 
 interface ButtonProps extends Children, ButtonStyle {
   onClick(): void;
+  submit?: boolean;
 }
 
-export function Button({ children, onClick, ...buttonStyle }: ButtonProps) {
+export function Button({ children, onClick, submit = false, ...buttonStyle }: ButtonProps) {
   const classes = getButtonClasses(buttonStyle);
   return (
     <button
-      type="button"
+      type={submit ? "submit" : "button"}
       disabled={buttonStyle.disabled}
       onClick={onClick}
       className={classes}
