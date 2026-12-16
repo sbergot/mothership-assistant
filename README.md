@@ -71,3 +71,43 @@ All application data is stored locally in the browser. Export character, game an
 6. Apply damage to a player wearing armor. Check that Damage Reduction is applied first, AP blocks sub-threshold damage, and an AA hit destroys armor and bypasses AP.
 7. Open any Portrait picker, import a folder containing several JPG/PNG/WebP portraits, search by filename, select one, reload the app and confirm the portrait remains available in the gallery.
 8. Collapse and expand the player/Warden sidebar; confirm the selected navigation item, tooltips and badges remain usable in both states.
+
+## v0.2.0 — Companion milestone and navigation
+
+This version uses browser History API routes rather than a single in-memory menu state. No new routing dependency is needed.
+
+| URL | Workspace |
+| --- | --- |
+| `/` | Main menu |
+| `/characters/new` | Character creator (confirmed steps are saved as a local draft) |
+| `/player/<character-id>/character` | Character overview |
+| `/player/<character-id>/gear` | Gear |
+| `/player/<character-id>/crew` | Contractors |
+| `/player/<character-id>/roll` | Roll chooser |
+| `/player/<character-id>/online` | Online session information |
+| `/warden/<game-id>/crew` | Warden crew |
+| `/warden/<game-id>/tables` | Tables |
+| `/warden/<game-id>/roll` | Dice |
+| `/warden/<game-id>/timers` | Timers |
+| `/warden/<game-id>/connections` | Connections |
+| `/warden/<game-id>/library` | Library |
+| `/warden/<game-id>/ships` | Ships |
+
+Player multiplayer URLs retain the connection code as `?session=...`. Navigation between sections does not recreate the session component. Refresh restores the selected saved record and section; contextual action dialogs intentionally do not restore after reload. Local storage remains browser/origin-specific. A Warden reload recreates the PeerJS host, which may issue a new session code; uninterrupted reconnect is a later networking milestone. Solo message history and inline results remain session-local. The creator saves confirmed steps, not edits that have not yet been confirmed. Use the Main menu button to leave either workspace. Browser Back/Forward works between routes.
+
+### Run and deploy
+
+`npm ci`, then `npm run dev`. Vite serves deep links through its SPA fallback. Production hosts must serve `index.html` for client-side paths that do not match an existing asset (HTTP 200). `public/_redirects` supplies the rule for compatible hosts. For nginx, use `location / { try_files $uri $uri/ /index.html; }`. Deploy at the root of an origin; a subdirectory deployment needs a base-path adaptation. Keep the existing origin to retain local saves.
+
+### Fonts
+
+The release archive does not redistribute typeface binaries. Retain the `public/fonts` folder from your previous local project, or extract your supplied licensed Argon and Futura files there before building. Required names are `ArgonPERSONAL-Regular.otf`, `FuturaLTProBook.otf`, `FuturaLTProMedium.otf`, `FuturaLTProBold.otf`, `FuturaLTProHeavy.otf`, and `FuturaLTProBlack.otf`. The UI uses fallbacks when these files are absent. Review font licenses before public deployment.
+
+### v0.2.0 acceptance checks
+
+- Create a character, confirm a few steps, refresh and check that the confirmed draft resumes. Return to an earlier step and verify class modifiers do not stack.
+- Open an existing character, switch to Gear/Crew, refresh each route, and use browser Back/Forward. Use Main menu to exit.
+- Create and resume a Warden game, navigate each Warden tool, reload and verify the same saved game and view appear.
+- Try a missing character/game URL; the application should show a recovery screen, not crash.
+- Open a weapon action modal, roll, and verify the inline result and log. Check that the modal does not navigate away from its workspace.
+- Join a live Warden session, navigate between player views and verify the connection is not recreated. Refresh the player URL and verify the join attempt uses the same session code. Leave through Main menu and verify peer cleanup.

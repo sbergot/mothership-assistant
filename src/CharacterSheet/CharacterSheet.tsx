@@ -37,6 +37,7 @@ import { AddCredits } from "./AddCredits";
 import { ViewTrinket } from "./ViewTrinket";
 import { ViewPatch } from "./ViewPatch";
 import { Notes } from "./Notes";
+import { PlayerView } from "Root/routes";
 import { CompanionSidebar } from "UI/CompanionSidebar";
 
 export function CharacterSheet({
@@ -47,24 +48,28 @@ export function CharacterSheet({
   setMode,
   connectionStatus,
   sessionCode,
+  view,
+  onViewChange,
+  onHome,
 }: ReadWriteCharacter & Log & SetMode & {
   mode: Modes;
   connectionStatus?: "connecting" | "connected" | "error" | "disconnected" | "offline";
   sessionCode?: string;
+  view: PlayerView;
+  onViewChange(view: PlayerView): void;
+  onHome(): void;
 }) {
-  const [sheetTab, setSheetTab] = useState<"character" | "gear" | "crew">("character");
-  const [onlinePanelOpen, setOnlinePanelOpen] = useState(false);
-  const [rollPanelOpen, setRollPanelOpen] = useState(false);
+  const sheetTab = view === "gear" || view === "crew" ? view : "character";
+  const onlinePanelOpen = view === "online";
+  const rollPanelOpen = view === "roll";
   const statusLabel = connectionStatus === "connected" ? "Connected" : connectionStatus === "connecting" ? "Connecting" : connectionStatus === "error" ? "Connection error" : connectionStatus === "disconnected" ? "Disconnected" : "Offline";
 
-  function selectSheetTab(tab: "character" | "gear" | "crew") {
-    setSheetTab(tab);
-    if (typeof window !== "undefined" && window.matchMedia("(min-width: 761px)").matches) {
-      window.requestAnimationFrame(() => {
-        document.getElementById(`character-sheet-${tab}-panel`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
-    }
+  function selectSheetTab(tab: PlayerView) {
+    back();
+    onViewChange(tab);
   }
+  function setRollPanelOpen(open: boolean) { onViewChange(open ? "roll" : "character"); }
+  function setOnlinePanelOpen(open: boolean) { onViewChange(open ? "online" : "character"); }
 
   function back() {
     setMode({ mode: "CharacterSheet" });
@@ -85,8 +90,10 @@ export function CharacterSheet({
   function logForSection(section: ResultSection) {
     return (message: GameMessage) => {
       log(message);
-      if (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches) {
-        setSheetTab(section);
+      // A result belongs to the routed section, even when it was triggered
+      // from the session log. The desktop overview already shows Gear.
+      if (sheetTab !== section && !(sheetTab === "character" && section === "gear" && window.matchMedia("(min-width: 761px)").matches)) {
+        onViewChange(section);
       }
       resultSequence.current += 1;
       setLocalResults((current) => [
@@ -253,6 +260,7 @@ export function CharacterSheet({
     <div className="companion-app-shell player-app-shell">
       <CompanionSidebar
         brandLabel="COMPANION"
+        onHome={onHome}
         items={[
           { id: "character", label: "Character", icon: "character", active: sheetTab === "character", onClick: () => selectSheetTab("character") },
           { id: "roll", label: "Roll", icon: "roll", active: rollPanelOpen, onClick: () => setRollPanelOpen(true) },

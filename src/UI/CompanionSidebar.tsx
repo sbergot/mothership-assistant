@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 
 export type CompanionIconName =
+  | "home"
   | "character"
   | "roll"
   | "online"
@@ -27,6 +28,7 @@ interface Props {
   items: CompanionNavItem[];
   footer?: ReactNode;
   brandLabel?: string;
+  onHome?(): void;
 }
 
 function Glyph({ name }: { name: CompanionIconName }) {
@@ -38,6 +40,7 @@ function Glyph({ name }: { name: CompanionIconName }) {
     strokeLinejoin: "round" as const,
   };
   const paths: Record<CompanionIconName, ReactNode> = {
+    home: <><path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6" /></>,
     character: <><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19c.7-3.1 3-4.8 6.5-4.8s5.8 1.7 6.5 4.8" /><rect x="3.5" y="2.5" width="17" height="19" rx="2.5" /></>,
     roll: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><circle cx="8" cy="8" r=".8" fill="currentColor" /><circle cx="16" cy="8" r=".8" fill="currentColor" /><circle cx="12" cy="12" r=".8" fill="currentColor" /><circle cx="8" cy="16" r=".8" fill="currentColor" /><circle cx="16" cy="16" r=".8" fill="currentColor" /></>,
     online: <><path d="M4 9a12 12 0 0 1 16 0" /><path d="M7 12a7.5 7.5 0 0 1 10 0" /><path d="M10 15a3 3 0 0 1 4 0" /><circle cx="12" cy="18.5" r=".8" fill="currentColor" /></>,
@@ -52,7 +55,7 @@ function Glyph({ name }: { name: CompanionIconName }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" {...common}>{paths[name]}</svg>;
 }
 
-export function CompanionSidebar({ items, footer, brandLabel = "COMPANION" }: Props) {
+export function CompanionSidebar({ items, footer, brandLabel = "COMPANION", onHome }: Props) {
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return window.localStorage.getItem("mothership-sidebar-collapsed") === "true";
@@ -92,7 +95,7 @@ export function CompanionSidebar({ items, footer, brandLabel = "COMPANION" }: Pr
         </button>
       </div>
       <nav id="companion-sidebar-navigation" className="companion-sidebar-nav">
-        {items.map((item) => (
+        {(onHome ? [{ id: "home", label: "Main menu", title: "Back to main menu", icon: "home" as const, onClick: onHome }, ...items] : items).map((item: CompanionNavItem) => (
           <button
             key={item.id}
             type="button"
@@ -100,6 +103,7 @@ export function CompanionSidebar({ items, footer, brandLabel = "COMPANION" }: Pr
             onClick={item.onClick}
             disabled={item.disabled}
             title={item.title ?? item.label}
+            aria-label={item.title ?? item.label}
             aria-current={item.active ? "page" : undefined}
           >
             <span className="companion-sidebar-icon"><Glyph name={item.icon} /></span>

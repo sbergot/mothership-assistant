@@ -76,7 +76,7 @@ export function MainMenu({
     <div className="main-menu-shell">
       <header className="main-menu-brand">
         <span className="companion-sidebar-mark" aria-hidden="true">M</span>
-        <span><strong>MOTHERSHIP</strong><small>ASSISTANT</small></span>
+        <span><strong>MOTHERSHIP</strong><small>ASSISTANT · v0.2.0</small></span>
         <nav className="main-menu-links" aria-label="Project links">
           <a href="https://www.tuesdayknightgames.com" target="_blank" rel="noreferrer">Tuesday Knight Games</a>
           <a href="https://github.com/sbergot/mothership-assistant/issues" target="_blank" rel="noreferrer">Report a bug</a>

@@ -14,10 +14,17 @@ import {
 import { getDebouncer } from "helpers";
 import { Modes, ReadWriteGame } from "./types";
 import { DmSessionRouting } from "./DmSessionRouting";
+import { WardenView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
 import { stamp } from "Services/messageServices";
 
-interface Props extends ReadWriteGame {}
+interface Props extends ReadWriteGame {
+  view: WardenView;
+  onViewChange(view: WardenView): void;
+  onHome(): void;
+}
+const wardenModes: Record<WardenView, Modes["mode"]> = { crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips" };
+const routeMode = (view: WardenView): Modes => ({ mode: wardenModes[view] } as Modes);
 
 type ConnectionState = "opened" | "closed" | "error";
 
@@ -253,7 +260,7 @@ function useDmConnection(
   };
 }
 
-export function DmSession({ game, setGame }: Props) {
+export function DmSession({ game, setGame, view, onViewChange, onHome }: Props) {
   const revealedElements: RevealedElement[] = getAllRevealedElements(game);
   const { sessionCode, connections, log, messages, updateRevealedElements, updateConnectedCharacter } =
     useDmConnection(game.messages, revealedElements, (m) => {
@@ -262,7 +269,14 @@ export function DmSession({ game, setGame }: Props) {
         messages: rotateArray([...g.messages, m], MAX_MESSAGE_NBR),
       }));
     });
-  const [mode, setMode] = useState<Modes>({ mode: "DmSheet" });
+  const [action, setAction] = useState<{ view: WardenView; mode: Modes } | null>(null);
+  const mode = action?.view === view ? action.mode : routeMode(view);
+  useEffect(() => { setAction(null); }, [view]);
+  function setMode(next: Modes) {
+    const section = (Object.keys(wardenModes) as WardenView[]).find((key) => wardenModes[key] === next.mode);
+    if (section) { setAction(null); if (section !== view) onViewChange(section); }
+    else setAction({ view, mode: next });
+  }
   const timerRef = useRef(game.timers);
   timerRef.current = game.timers;
 
@@ -363,6 +377,7 @@ export function DmSession({ game, setGame }: Props) {
       characters={characters}
       setCharacter={updateConnectedCharacter}
       sessionCode={sessionCode}
+      onHome={onHome}
       connections={connections}
       mode={mode}
       setMode={setMode}

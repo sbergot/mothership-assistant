@@ -20,6 +20,7 @@ interface Props extends ReadWriteGame, Log {
   sessionCode: string;
   connections: { id: string; character: Character | null; state: "opened" | "closed" | "error" }[];
   mode: Modes;
+  onHome(): void;
   setMode(mode: Modes): void;
 }
 
@@ -33,6 +34,7 @@ export function DmSessionRouting({
   connections,
   setMode,
   log,
+  onHome,
 }: Props) {
   let content: ReactNode;
   const isCrewMode = mode.mode === "DmSheet" || mode.mode === "DealDamage" || mode.mode === "ListAttacks" || mode.mode === "AddAttack";
@@ -84,6 +86,7 @@ export function DmSessionRouting({
     <div className="companion-app-shell warden-app-shell">
       <CompanionSidebar
         brandLabel="WARDEN"
+        onHome={onHome}
         items={[
           { id: "crew", label: "Crew", icon: "crew", active: isCrewMode, onClick: () => setMode({ mode: "DmSheet" }) },
           { id: "tables", label: "Tables", icon: "tables", active: mode.mode === "DmTables", onClick: () => setMode({ mode: "DmTables" }) },

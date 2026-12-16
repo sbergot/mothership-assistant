@@ -14,6 +14,7 @@ import Peer, { DataConnection } from "peerjs";
 import { useEffect, useRef, useState } from "react";
 import { Character, RevealedElement } from "Rules/types";
 import { stamp, useLog } from "Services/messageServices";
+import { PlayerView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
 
 type ConnectionStatus =
@@ -29,10 +30,13 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   const [revealedElements, setRevealedElements] = useState<RevealedElement[]>([]);
   const [connectionStatus, setConnectionStatus] =
     useState<ConnectionStatus>("connecting");
-  const debounceRef = useRef(false);
   const peerRef = useRef<Peer | null>(null);
   const connRef = useRef<DataConnection | null>(null);
   const stub = useLog(character.name, character.id);
+  const latestCharacter = useRef(character);
+  latestCharacter.current = character;
+  const latestCharacterUpdate = useRef(onCharacterUpdate);
+  latestCharacterUpdate.current = onCharacterUpdate;
 
   function initialize() {
     // Create own peer object with connection to shared PeerJS server
@@ -41,7 +45,9 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
     peerRef.current = peer;
 
     peer.on("open", function (id) {
+      if (peerRef.current !== peer) return;
       console.log("peer connected with id: " + id);
+      join(sessionCode);
     });
     peer.on("connection", function (c) {
       // Disallow incoming connections
@@ -53,16 +59,19 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
       });
     });
     peer.on("disconnected", function () {
+      if (peerRef.current !== peer) return;
       console.log("Connection lost. Please reconnect");
       setConnectionStatus("disconnected");
       peer.reconnect();
     });
     peer.on("close", function () {
+      if (peerRef.current !== peer) return;
       peerRef.current = null;
       setConnectionStatus("disconnected");
       console.log("Peer destroyed. Please refresh");
     });
     peer.on("error", function (err) {
+      if (peerRef.current !== peer) return;
       setConnectionStatus("error");
       console.log(err);
     });
@@ -84,25 +93,27 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
     connRef.current = conn;
 
     conn.on("open", function () {
+      if (connRef.current !== conn) return;
       console.log("Connected to: " + conn.peer);
 
       log({
         type: "SimpleMessage",
-        props: { content: `${character.name} joined the session` },
+        props: { content: `${latestCharacter.current.name} joined the session` },
         transient: true,
       });
 
       setConnectionStatus("connected");
-      syncLog({ type: "UpdateChar", props: { character } });
+      syncLog({ type: "UpdateChar", props: { character: latestCharacter.current } });
       syncLog({ type: "MessageHistoryRequest", props: {} });
       syncLog({ type: "RevealedElementsRequest", props: {} });
     });
     // Handle incoming data (messages only since this is the signal sender)
     conn.on("data", function (data) {
+      if (connRef.current !== conn) return;
       console.debug("data received", data);
       const typeData = data as AnyMessage;
       if (typeData.type === "UpdateChar") {
-        onCharacterUpdate(typeData.props.character);
+        latestCharacterUpdate.current(typeData.props.character);
         return;
       }
       if (typeData.type === "MessageHistoryRequest") {
@@ -122,24 +133,26 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
       setMessages((m) => [...m, typeData]);
     });
     conn.on("close", function () {
+      if (connRef.current !== conn) return;
       console.log("Connection closed");
       setConnectionStatus("disconnected");
       connRef.current = null;
     });
     conn.on("error", (e) => {
+      if (connRef.current !== conn) return;
       setConnectionStatus("error");
       console.error("connexion error", e);
     });
   }
 
   function log(m: GameMessage) {
-    if (connRef.current) {
-      connRef.current.send(stamp(character, m));
+    if (connRef.current?.open) {
+      connRef.current.send(stamp(latestCharacter.current, m));
     }
   }
 
   function syncLog(m: SyncMessage) {
-    if (connRef.current) {
+    if (connRef.current?.open) {
       connRef.current.send(m);
     }
   }
@@ -149,12 +162,15 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
       setConnectionStatus("offline");
       return;
     }
-    if (debounceRef.current) {
-      return;
-    }
-    debounceRef.current = true;
     initialize();
-    setTimeout(() => join(sessionCode), 1000);
+    return () => {
+      const connection = connRef.current;
+      const peer = peerRef.current;
+      connRef.current = null;
+      peerRef.current = null;
+      connection?.close();
+      peer?.destroy();
+    };
   }, []);
 
   useEffect(() => {
@@ -168,9 +184,12 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
 
 interface Props extends ReadWriteCharacter {
   sessionCode: string;
+  view: PlayerView;
+  onViewChange(view: PlayerView): void;
+  onHome(): void;
 }
 
-export function PlayerSession({ character, setCharacter, sessionCode }: Props) {
+export function PlayerSession({ character, setCharacter, sessionCode, view, onViewChange, onHome }: Props) {
   const { log, messages, connectionStatus, revealedElements } = usePlayerConnection(
     sessionCode,
     character,
@@ -189,6 +208,11 @@ export function PlayerSession({ character, setCharacter, sessionCode }: Props) {
   }
 
   const [mode, setMode] = useState<Modes>({ mode: "CharacterSheet" });
+  useEffect(() => {
+    const closeAction = () => setMode({ mode: "CharacterSheet" });
+    window.addEventListener("popstate", closeAction);
+    return () => window.removeEventListener("popstate", closeAction);
+  }, []);
   const playerContext: ReadWriteCharacter & SetMode = {
     character,
     setCharacter: wrappedSetCharacter,
@@ -206,6 +230,9 @@ export function PlayerSession({ character, setCharacter, sessionCode }: Props) {
       setMode={setMode}
       connectionStatus={connectionStatus}
       sessionCode={sessionCode}
+      view={view}
+      onViewChange={onViewChange}
+      onHome={onHome}
     />
   );
 

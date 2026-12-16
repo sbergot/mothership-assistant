@@ -1,4 +1,5 @@
 import { useState } from "react";
+import useLocalStorage from "use-local-storage";
 import { initCharacter } from "Services/characterServices";
 import { Character } from "Rules/types";
 import { GainStress } from "./GainStress";
@@ -42,15 +43,29 @@ interface Props {
 }
 
 export function CharacterCreation({ onComplete, onCancel }: Props) {
-  const [character, setCharacter] = useState(initCharacter());
-  const [step, setStep] = useState(0);
-
+  // Each confirmed step records the input for the next step. Returning to an
+  // earlier step uses its original input, so class bonuses cannot stack.
+  const [draft, setDraft] = useLocalStorage<{ snapshots: Character[]; step: number }>(
+    "mothership-character-creation-draft-v1", { snapshots: [], step: 0 }
+  );
+  const [initialCharacter] = useState(initCharacter);
+  const snapshots = draft?.snapshots?.length ? draft.snapshots : [initialCharacter];
+  const step = Math.max(0, Math.min(draft?.step || 0, Steps.length - 1, snapshots.length - 1));
+  const character = snapshots[step];
+  function setStep(index: number) {
+    setDraft({ snapshots, step: Math.max(0, Math.min(index, step)) });
+  }
   function next(updatedCharacter: Character) {
     if (Steps[step + 1] === undefined) {
+      setDraft({ snapshots: [], step: 0 });
       onComplete(updatedCharacter);
     } else {
-      setCharacter(updatedCharacter);
-      setStep((current) => current + 1);
+      setDraft({ snapshots: [...snapshots.slice(0, step + 1), updatedCharacter], step: step + 1 });
+    }
+  }
+  function restart() {
+    if (window.confirm("Discard the current character creation draft?")) {
+      setDraft({ snapshots: [initCharacter()], step: 0 });
     }
   }
 
@@ -97,6 +112,7 @@ export function CharacterCreation({ onComplete, onCancel }: Props) {
             <button type="button" className="creator-exit-button" onClick={onCancel}>
               Back to main menu
             </button>
+            <button type="button" className="creator-exit-button" onClick={restart}>Discard draft</button>
           </div>
         )}
       </aside>
@@ -123,13 +139,13 @@ export function CharacterCreation({ onComplete, onCancel }: Props) {
           </div>
 
           <section className="creator-content" aria-live="polite">
-            <Step character={character} onConfirm={next} />
+            <Step key={`${character.id}:${step}`} character={character} onConfirm={next} />
             <div className="creator-step-actions">
               <button
                 type="button"
                 className="creator-back-button"
                 disabled={step === 0}
-                onClick={() => setStep((current) => Math.max(0, current - 1))}
+                onClick={() => setStep(step - 1)}
               >
                 Previous step
               </button>
