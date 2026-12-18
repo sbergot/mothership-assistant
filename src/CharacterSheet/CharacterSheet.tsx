@@ -51,6 +51,7 @@ export function CharacterSheet({
   connectionStatus,
   connectionDetail,
   pendingCount = 0,
+  queueWarning = "",
   retryConnection,
   onSessionChange,
   sessionCode,
@@ -59,9 +60,10 @@ export function CharacterSheet({
   onHome,
 }: ReadWriteCharacter & Log & SetMode & {
   mode: Modes;
-  connectionStatus?: "connecting" | "connected" | "error" | "disconnected" | "offline";
+  connectionStatus?: "connecting" | "connected" | "error" | "disconnected" | "offline" | "rejected";
   connectionDetail?: string;
   pendingCount?: number;
+  queueWarning?: string;
   retryConnection(): void;
   onSessionChange(code: string): void;
   sessionCode?: string;
@@ -73,7 +75,7 @@ export function CharacterSheet({
   const sheetTab = view === "gear" || view === "crew" ? view : "character";
   const onlinePanelOpen = view === "online";
   const rollPanelOpen = view === "roll";
-  const statusLabel = connectionStatus === "connected" ? "Connected" : connectionStatus === "connecting" ? "Connecting" : connectionStatus === "error" ? "Connection error" : connectionStatus === "disconnected" ? "Disconnected" : "Offline";
+  const statusLabel = connectionStatus === "connected" ? "Connected" : connectionStatus === "connecting" ? "Connecting" : connectionStatus === "rejected" ? "Access refused" : connectionStatus === "error" ? "Connection error" : connectionStatus === "disconnected" ? "Disconnected" : "Offline";
 
   function selectSheetTab(tab: PlayerView) {
     back();
@@ -345,17 +347,18 @@ export function CharacterSheet({
               <p>Enter the Warden's session code to join with this character.</p>
             )}
             {sessionCode && <div className="companion-session-code"><small>SESSION CODE</small><strong>{sessionCode}</strong></div>}
-            {pendingCount > 0 && <p className="connection-notice">{pendingCount} unsent roll{pendingCount === 1 ? "" : "s or messages"} will sync when connected. Keep this page open until sent.</p>}
+            {pendingCount > 0 && <p className="connection-notice">{pendingCount} unsent roll{pendingCount === 1 ? "" : "s or messages"} will sync when connected, even after refreshing this page.</p>}
+            {queueWarning && <p role="alert" className="connection-notice">{queueWarning}</p>}
             {sessionCode && connectionStatus !== "connected" && <button type="button" className="sheet-dark-button" onClick={retryConnection}>Retry connection</button>}
             <form className="flex flex-col gap-2" onSubmit={(event) => {
               event.preventDefault();
-              if (joinCode.trim() && joinCode.trim() !== sessionCode && (!pendingCount || window.confirm("Changing sessions discards unsent messages. Continue?"))) onSessionChange(joinCode.trim());
+              if (joinCode.trim() && joinCode.trim() !== sessionCode && (!pendingCount || window.confirm("Unsent messages stay saved for this session and will be sent when you rejoin it. Change sessions?"))) onSessionChange(joinCode.trim());
             }}>
               <label className="flex flex-col gap-1"><span>Warden session code</span><input aria-label="Warden session code" className="input" value={joinCode} onChange={(event) => setJoinCode(event.target.value)} placeholder="Paste session code" /></label>
               <button type="submit" className="sheet-dark-button" disabled={!joinCode.trim() || joinCode.trim() === sessionCode}>{sessionCode ? "Join different session" : "Join session"}</button>
             </form>
             {sessionCode && <button type="button" className="sheet-outline-button" onClick={() => {
-              if (!pendingCount || window.confirm("Leaving the session discards unsent messages. Continue?")) onSessionChange("");
+              if (!pendingCount || window.confirm("Unsent messages stay saved for this session and will be sent when you rejoin it. Leave?")) onSessionChange("");
             }}>Leave session</button>}
             <button type="button" className="sheet-outline-button" onClick={() => setOnlinePanelOpen(false)}>Close</button>
           </section>

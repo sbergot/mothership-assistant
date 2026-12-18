@@ -29,6 +29,7 @@ export interface Message<T extends string, P> {
 export interface SimpleMessage {
   content: string;
   outcome?: "success" | "failure";
+  category?: "chat" | "announcement";
 }
 
 export interface MessageHistory {
@@ -47,7 +48,9 @@ export type SyncMessage =
   | Message<"MessageHistoryRequest", {}>
   | Message<"MessageHistoryResponse", MessageHistory>
   | Message<"SessionPing", {}>
-  | Message<"SessionPong", {}>;
+  | Message<"SessionPong", {}>
+  | Message<"SessionRejected", { reason: string }>
+  | Message<"SessionMessageAck", { messageId: string }>;
 
 export type GameMessage =
   | Message<"GenericRollMessage", GenericRollResult>

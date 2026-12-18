@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3 — Multiplayer reliability, session management and QA
+
+- Added persistent per-session player outboxes, explicit acknowledgments, periodic delivery retries and a bounded Warden receipt ledger to reduce repeated/missing rolls and chat after connection interruptions.
+- Added saved session name, description, searchable/filterable persistent roster, invitation links, admission locking, persistent player removal and explicit rejoin permission. Refused clients pause automatic retries until manually retried.
+- Prevented same-browser duplicate character tabs from competing to reconnect; reject duplicate simultaneously connected character IDs from other browsers.
+- Added public chat, Warden announcements, Warden-only notes and activity/history filters in the existing collapsible message panel. No embedded character-sheet log.
+- Fixed Monster, NPC and Custom card edit, reveal/hide and delete icons with clear contrast, tooltips, keyboard focus and deletion confirmation; also adjusted attack and timer header actions.
+- Added session state, outbox, admission and refusal regression coverage, plus a repeatable simulated multi-browser smoke test. Updated version labels and installation/troubleshooting documentation.
+
 ## 0.2.2 — Roll feedback, session reliability and Warden organization
 
 - Roll action dialogs now stay open after rolling and show a severity-colored outcome directly below the controls. Removed the character-sheet recent-results lists; the optional session message panel remains the only roll history.

@@ -13,6 +13,7 @@ import { DmConnections } from "./DmConnections";
 import { LibraryManager } from "Library/LibraryManager";
 import { ShipManagement } from "./ShipManagement";
 import { SessionStatus } from "Services/sessionTransport";
+import type { SessionSettings } from "Services/sessionState";
 import type { ConnectionInfo } from "./DmSession";
 import { RollResultPanel } from "Messages/RollResultPanel";
 import { CompanionSidebar } from "UI/CompanionSidebar";
@@ -25,6 +26,8 @@ interface Props extends ReadWriteGame, Log {
   connectionStatus: SessionStatus;
   connectionDetail: string;
   retryConnection(): void;
+  setSession(update: (value: SessionSettings) => SessionSettings): void;
+  blockPlayer(id: string, blocked: boolean): void;
   mode: Modes;
   onHome(): void;
   setMode(mode: Modes): void;
@@ -41,6 +44,8 @@ export function DmSessionRouting({
   connectionStatus,
   connectionDetail,
   retryConnection,
+  setSession,
+  blockPlayer,
   setMode,
   log,
   onHome,
@@ -75,7 +80,7 @@ export function DmSessionRouting({
   } else if (mode.mode === "DmTimers") {
     content = <DmTimers game={game} setGame={setGame} />;
   } else if (mode.mode === "DmConnections") {
-    content = <DmConnections sessionCode={sessionCode} connections={connections} status={connectionStatus} detail={connectionDetail} retry={retryConnection} />;
+    content = <DmConnections game={game} setGame={setGame} setSession={setSession} blockPlayer={blockPlayer} sessionCode={sessionCode} connections={connections} status={connectionStatus} detail={connectionDetail} retry={retryConnection} />;
   } else if (mode.mode === "DmLibrary") {
     content = <LibraryManager />;
   } else if (mode.mode === "DmShips") {

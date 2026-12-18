@@ -2,23 +2,35 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
-## v0.2.2 — Roll dialogs and online sessions
+## v0.2.3 — Multiplayer reliability, session management and QA
+
+- Warden **Connections** is now a session-management page: edit the campaign name/description, copy an invitation link or code, lock admission to registered players, search/filter the roster, remove a player, and explicitly allow them to rejoin.
+- Player identity and last-synced summary, removal state, session description and lock survive refreshes and game exports. A recognized, unblocked player can reconnect even when the session is locked.
+- Rolls and chat waiting for delivery are stored in the player's browser, keyed by session code and character. They can survive refresh, navigation and reopening the same session. Successful delivery is acknowledged; unacknowledged messages are retried periodically and after reconnect. The Warden keeps recent receipt IDs separately from the visible history.
+- The optional chat panel supports messages, Warden announcements and Warden-only notes, plus activity filtering. Rolls still display their severity-colored result in the original pop-up, not a second log on the sheet.
+- High-contrast, labeled edit, reveal/hide and delete actions on Monster, NPC and Custom cards; matching accessible actions for timers and attacks. Monster, NPC and Custom entry deletion asks for confirmation.
+
+### Roll dialogs and Warden workspace
 
 - Roll results appear directly inside the open action dialog. Green indicates success, red failure, stronger colors critical outcomes, amber damage/panic/wound effects, and gray neutral totals. The collapsible chat remains the roll history.
 - The Warden's Crew workspace has separate searchable Players, Contractors, Monsters, NPCs and Custom tabs; expand roster rows to see additional stats.
 
 ### Joining an online game
-1. Warden: open a saved game, then **Connections**. Wait for **Ready to host**, then copy the session code.
-2. Players: open their own saved character and choose **Online**, paste the code, and choose **Join session**. Alternatively use the main menu's Join session action.
+1. Warden: open a saved game, then **Connections**. Wait for **Ready to host**, then copy the session code or invitation link.
+2. Players: open their own saved character and choose **Online**, paste the code, and choose **Join session**. Alternatively open the invitation link; it pre-fills the main menu session code. Choose a saved character (or create one), then join.
 3. The Warden sees synced players on **Crew** and **Connections**. Open the floating chat control on either device to see rolls.
-4. Keep the Warden page open. The code survives route navigation and host refresh; players retry automatically. Both sides can retry manually when needed. Rolls created during a temporary disconnect remain visible locally and queue for delivery in that open workspace; leaving/reloading a disconnected workspace can discard unsent rolls. A session code grants joining access, not authenticated user accounts.
+4. Keep the Warden page open. The code survives route navigation and host refresh; players retry automatically. Both sides can retry manually when needed. Rolls and chat created during a temporary disconnect queue in local browser storage and retry when you rejoin the same session with the same character. A session code grants joining access, not authenticated user accounts. Lock/remove controls use browser + character identity and are not an authentication or security boundary. Do not share session links publicly.
 
 ### Connection troubleshooting
-- Upgrade every player and the Warden to v0.2.2; use the **new** stable Warden code, not an earlier version's temporary code.
+- Upgrade every player and the Warden to v0.2.3. Existing v0.2.2 stable game codes and stored character/game records remain usable.
 - If the host is not Ready, check that it can reach the signaling server and is not hosting the same saved game in another tab/device.
 - If signaling succeeds but the connection times out, WebRTC may be blocked by a firewall, VPN, restrictive NAT, or corporate network. Both sides should allow WebRTC, use HTTPS for public deployment, and try another network.
 - The default is PeerJS cloud signaling and the library's default ICE settings. For a managed deployment, copy the example variables from `.env.example` into `.env.local`, configure your own PeerServer and TURN service if necessary, and rebuild. Both Warden and players must use the same signaling configuration. ICE credentials are client-visible: use appropriately scoped, short-lived credentials. The app does not bundle a hosted signaling or TURN server.
+- Run only one Warden tab per saved game and one active player tab per character. The newer player tab takes over the same browser identity; another browser with a duplicate active character ID is refused. The Online panel supports explicit retry after a refusal.
+- Chat/history and receipts remain local-first (last 500 messages and 5,000 receipt IDs per game); browser-storage failure, data clearing, and simultaneous edits are not solved by this protocol. Warden character updates are still live snapshot sends rather than transactional operations.
 - Run `npm test -- --run` and `npm run build` for regression/build checks. Validate connectivity on the actual deployment and networks before a game: local/mocked transport tests cannot certify public WebRTC or TURN availability.
+
+See [QA-v0.2.3.md](QA-v0.2.3.md) for the automated and browser smoke checks and reproducible test instructions.
 
 ## Implemented features
 

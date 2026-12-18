@@ -2,8 +2,8 @@ import Peer, { DataConnection, PeerJSOption } from "peerjs";
 import { AnyMessage, ConnectionMetadata, StampedMessage } from "Messages/types";
 import { uuidv4 } from "./storageServices";
 
-export type SessionStatus = "connecting" | "connected" | "error" | "disconnected" | "offline";
-export type CrewConnectionState = "connecting" | "opened" | "closed" | "error";
+export type SessionStatus = "connecting" | "connected" | "error" | "disconnected" | "offline" | "rejected";
+export type CrewConnectionState = "connecting" | "opened" | "closed" | "error" | "blocked";
 export const MAX_SESSION_MESSAGES = 500;
 
 /** The repository ID is random and remains stable through reloads and navigation. */
@@ -43,7 +43,9 @@ export function isStampedMessage(data: unknown): data is StampedMessage {
     "GenericRollMessage", "StatRollMessage", "AttackRollMessage", "SaveRollMessage", "RestRollMessage",
     "PanicRollMessage", "DeathCheckMessage", "PanicEffectMessage", "DamageMessage", "WoundEffectMessage", "SimpleMessage"
   ].includes(message.type) && typeof message.author === "string" && typeof message.authorId === "string" &&
-    typeof message.time === "string" && !!message.props && typeof message.props === "object";
+    typeof message.time === "string" && Number.isFinite(Date.parse(message.time)) &&
+    (message.messageId === undefined || (typeof message.messageId === "string" && message.messageId.length <= 256)) && !!message.props && typeof message.props === "object" &&
+    (message.type !== "SimpleMessage" || typeof (message.props as { content?: unknown }).content === "string");
 }
 
 export function sendSessionMessage(connection: DataConnection | null | undefined, message: AnyMessage): boolean {
@@ -92,6 +94,7 @@ type Lifecycle = {
  */
 export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle, createPeer = (peerId?: string) => peerId ? new Peer(peerId, peerOptions()) : new Peer(peerOptions())) {
   let active = true;
+  let paused = false;
   let peer: Peer | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -107,7 +110,7 @@ export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle,
   }
 
   function retry(detail = "Reconnecting to session…", immediate = false, status: SessionStatus = "disconnected") {
-    if (!active) return;
+    if (!active || paused) return;
     clearTimeout(retryTimer);
     callbacks.onReset();
     disposePeer();
@@ -117,7 +120,7 @@ export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle,
   }
 
   function connect() {
-    if (!active) return;
+    if (!active || paused) return;
     callbacks.onStatus("connecting", id ? "Opening Warden session…" : "Contacting Warden…");
     const attempt = ++generation;
     try {
@@ -156,8 +159,13 @@ export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle,
   // Defer startup so React's development StrictMode cleanup cannot create a duplicate host.
   retryTimer = setTimeout(connect, 0);
   return {
-    retry: () => { failures = 0; retry("Retrying connection…", true, "connecting"); },
+    retry: () => { paused = false; failures = 0; retry("Retrying connection…", true, "connecting"); },
     lost: (detail: string) => retry(detail),
+    pause: (detail: string) => {
+      if (!active) return;
+      paused = true; clearTimeout(retryTimer); callbacks.onReset(); disposePeer(); callbacks.onStatus("rejected", detail);
+    },
+    isPaused: () => paused,
     stop: () => { active = false; clearTimeout(retryTimer); disposePeer(); },
   };
 }

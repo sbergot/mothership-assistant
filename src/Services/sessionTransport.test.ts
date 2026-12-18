@@ -64,6 +64,26 @@ describe("session transport", () => {
     expect(instances).toHaveLength(2);
     expect(onReset).toHaveBeenCalledTimes(1);
   });
+  it("pauses after admission refusal until the player explicitly retries", () => {
+    vi.useFakeTimers();
+    const instances: FakePeer[] = [];
+    const onStatus = vi.fn();
+    const lifecycle = startPeerLifecycle(undefined, {onStatus,onReset:vi.fn(),onOpen:(_,ready)=>ready()}, () => {
+      const instance = new FakePeer(); instances.push(instance); return instance as unknown as Peer;
+    });
+    vi.advanceTimersByTime(0);
+    lifecycle.pause("Session locked");
+    expect(lifecycle.isPaused()).toBe(true);
+    expect(onStatus.mock.calls.at(-1)).toEqual(["rejected","Session locked"]);
+    lifecycle.lost("channel closed");
+    vi.advanceTimersByTime(60000);
+    expect(instances).toHaveLength(1);
+    lifecycle.retry();
+    vi.advanceTimersByTime(0);
+    expect(instances).toHaveLength(2);
+    expect(lifecycle.isPaused()).toBe(false);
+    lifecycle.stop();
+  });
   it("reconnects the same hosting ID and prevents cleanup from scheduling another peer", () => {
     vi.useFakeTimers();
     const ids: (string | undefined)[] = [];

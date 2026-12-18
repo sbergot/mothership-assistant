@@ -24,7 +24,8 @@ export function Root() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
   const navigate = useCallback((next: Parameters<typeof routePath>[0]) => {
-    const path = routePath(next);
+    const invite = next.mode === "CreateCharacter" ? new URLSearchParams(window.location.search).get("session") : null;
+    const path = routePath(next) + (invite ? `?${new URLSearchParams({session: invite})}` : "");
     if (path !== window.location.pathname + window.location.search) {
       window.history.pushState(null, "", path);
     }
@@ -45,7 +46,7 @@ export function Root() {
   if (route.mode === "CreateCharacter") {
     return <CharacterCreation onComplete={(c) => {
       const characterId = characterRepo.saveNew(c);
-      navigate({ mode: "PlayerSession", characterId, sessionCode: "", view: "character" });
+      navigate({ mode: "PlayerSession", characterId, sessionCode: new URLSearchParams(window.location.search).get("session") || "", view: "character" });
     }} onCancel={goHome} />;
   }
   if (route.mode === "PlayerSession") {

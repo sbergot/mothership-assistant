@@ -8,27 +8,35 @@ import { Character, RevealedElement } from "Rules/types";
 import { stamp } from "Services/messageServices";
 import { PlayerView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
-import { isStampedMessage, MAX_SESSION_MESSAGES, mergeSessionMessages, messageIdentity, normalizeSessionCode, readBrowserId, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
+import { outboxKey, readOutbox, saveOutbox } from "Services/sessionState";
+import { isStampedMessage, mergeSessionMessages, messageIdentity, normalizeSessionCode, readBrowserId, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
 
 function usePlayerConnection(sessionCode: string, character: Character, onCharacterUpdate: (character: Character) => void) {
   const [browserId] = useState(readBrowserId);
-  const [messages, setMessages] = useState<StampedMessage[]>([]);
+  const queueKey = outboxKey(sessionCode, character.id);
+  const [initialQueue] = useState(() => sessionCode ? readOutbox(localStorage, queueKey) : new Map<string, StampedMessage>());
+  const [messages, setMessages] = useState<StampedMessage[]>(() => [...initialQueue.values()]);
   const [revealedElements, setRevealedElements] = useState<RevealedElement[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<SessionStatus>(sessionCode ? "connecting" : "offline");
   const [connectionDetail, setConnectionDetail] = useState("");
-  const [pendingCount, setPendingCount] = useState(0);
+  const [pendingCount, setPendingCount] = useState(initialQueue.size);
+  const [queueWarning, setQueueWarning] = useState("");
   const connRef = useRef<DataConnection | null>(null);
   const lifecycleRef = useRef<ReturnType<typeof startPeerLifecycle> | null>(null);
-  const pendingRef = useRef(new Map<string, StampedMessage>());
+  const pendingRef = useRef(initialQueue);
   const readyRef = useRef(false);
   const latestCharacter = useRef(character);
   latestCharacter.current = character;
   const latestCharacterUpdate = useRef(onCharacterUpdate);
   latestCharacterUpdate.current = onCharacterUpdate;
 
+  function savePending() {
+    setPendingCount(pendingRef.current.size);
+    if (sessionCode) setQueueWarning(saveOutbox(localStorage, queueKey, pendingRef.current) ? "" : "Browser storage is unavailable or full. Pending messages are not safely saved; keep this page open until they are delivered.");
+  }
   function acceptMessages(received: StampedMessage[]) {
     for (const message of received) pendingRef.current.delete(messageIdentity(message));
-    setPendingCount(pendingRef.current.size);
+    savePending();
     setMessages((current) => mergeSessionMessages(current, received));
   }
 
@@ -49,11 +57,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
     if (!sessionCode) return;
     const pending = pendingRef.current;
     pending.set(messageIdentity(stamped), stamped);
-    if (pending.size > MAX_SESSION_MESSAGES) {
-      // Preserve the most recent session history; older local results remain subject to the same limit.
-      pending.delete(pending.keys().next().value!);
-    }
-    setPendingCount(pending.size);
+    savePending();
     if (readyRef.current && !sendSessionMessage(connRef.current, stamped)) lifecycleRef.current?.lost("Message delivery interrupted; reconnecting…");
   }
 
@@ -85,8 +89,15 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
           if (!isCurrent() || !data || typeof data !== "object") return;
           const message = data as AnyMessage;
           lastHeard = Date.now();
-          if (message.type === "UpdateChar") {
-            if (message.props?.character?.id === latestCharacter.current.id) latestCharacterUpdate.current(message.props.character);
+          if (message.type === "SessionRejected") {
+            lifecycle.pause(typeof message.props?.reason === "string" ? message.props.reason : "The Warden refused the connection.");
+          } else if (message.type === "SessionMessageAck") {
+            if (typeof message.props?.messageId === "string" && pendingRef.current.delete(message.props.messageId)) savePending();
+          } else if (message.type === "UpdateChar") {
+            if (message.props?.character?.id === latestCharacter.current.id) {
+              latestCharacter.current = message.props.character;
+              latestCharacterUpdate.current(message.props.character);
+            }
           } else if (message.type === "MessageHistoryResponse") {
             if (!Array.isArray(message.props?.messages)) return;
             heartbeatSupported = (message.props.sessionVersion ?? 0) >= 2;
@@ -117,8 +128,9 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
       if (!readyRef.current || !heartbeatSupported) return;
       if (Date.now() - lastHeard > 35000) lifecycle.lost("Warden stopped responding. Reconnecting…");
       else if (!sendSessionMessage(connRef.current, { type: "SessionPing", props: {} })) lifecycle.lost("Warden connection lost. Reconnecting…");
+      else if (pendingRef.current.size) flushPending();
     }, 10000);
-    const onOnline = () => lifecycle.retry();
+    const onOnline = () => { if (!lifecycle.isPaused()) lifecycle.retry(); };
     window.addEventListener("online", onOnline);
     return () => {
       clearInterval(heartbeat);
@@ -134,7 +146,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
     if (readyRef.current && !sendSessionMessage(connRef.current, { type: "UpdateChar", props: { character } })) lifecycleRef.current?.lost("Character sync interrupted. Reconnecting…");
   }, [character]);
 
-  return { log, messages, connectionStatus, connectionDetail, pendingCount, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
+  return { log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
 }
 
 interface Props extends ReadWriteCharacter {
@@ -146,7 +158,7 @@ interface Props extends ReadWriteCharacter {
 }
 
 export function PlayerSession({ character, setCharacter, sessionCode, view, onViewChange, onHome, onSessionChange }: Props) {
-  const { log, messages, connectionStatus, connectionDetail, pendingCount, revealedElements, retryConnection } = usePlayerConnection(
+  const { log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection } = usePlayerConnection(
     sessionCode,
     character,
     (updatedCharacter) => setCharacter(() => updatedCharacter)
@@ -188,6 +200,7 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
       connectionStatus={connectionStatus}
       connectionDetail={connectionDetail}
       pendingCount={pendingCount}
+      queueWarning={queueWarning}
       retryConnection={retryConnection}
       onSessionChange={onSessionChange}
       sessionCode={sessionCode}
@@ -204,6 +217,7 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
       contextType="player"
       commonContext={commonContext}
       playerContext={playerContext}
+      onSendChat={(content) => log({ type: "SimpleMessage", props: { content, category: "chat" } })}
     />
   );
 

@@ -44,10 +44,10 @@ interface TimerHeaderProps {
 
 function TimerHeader({ title, onDelete }: TimerHeaderProps) {
   return (
-    <div className="text-center relative">
-      <div>{title}</div>
-      <div className="absolute right-2 top-0">
-        <ButtonIcon light onClick={onDelete}>
+    <div className="flex min-w-0 items-center justify-between gap-2">
+      <div className="min-w-0 flex-1 truncate">{title}</div>
+      <div className="entry-card-actions flex shrink-0 gap-1">
+        <ButtonIcon ariaLabel="Delete timer" onClick={onDelete}>
           <TrashIcon />
         </ButtonIcon>
       </div>

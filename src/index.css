@@ -1539,3 +1539,13 @@ button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: no
   .warden-app-shell .companion-sidebar-item { min-width: 0; width: 100%; padding: .3rem .1rem; gap: .2rem; }
   .warden-app-shell .companion-sidebar-label { white-space: normal; font-size: .6rem !important; overflow-wrap: anywhere; text-align: center; }
 }
+
+/* Explicit high-contrast controls in the Warden's light entry headers. */
+.entry-card-actions button { background: #e7e5df; color: #242424; border: 1px solid #96938c; width: 2rem; height: 2rem; }
+.entry-card-actions button:hover { background: #d3d0c8; }
+.entry-card-actions button:focus-visible { outline: 2px solid #a34a24; outline-offset: 2px; }
+.entry-card-actions button[aria-label^="Delete"] { color: #8d2923; }
+.entry-card-actions button svg { width: 1.1rem; height: 1.1rem; }
+
+.session-roster-action { padding: .45rem .7rem; border: 1px solid #85817a; color: #242424; background: #f0eee9; border-radius: .25rem; font-weight: 600; font-size: .85rem; }
+.session-roster-action:hover { background: #dfdcd4; }

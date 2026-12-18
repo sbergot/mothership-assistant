@@ -1,3 +1,4 @@
+import type { SessionSettings } from "Services/sessionState";
 import { GameMessage, StampedMessage } from "Messages/types";
 
 export type CharacterClass = "marine" | "teamster" | "android" | "scientist";
@@ -451,6 +452,7 @@ export interface Monster extends Npc, WithHealth {
 }
 
 export interface Game {
+  session?: SessionSettings;
   title: string;
   ships?: Ship[];
   npcs: Npc[];

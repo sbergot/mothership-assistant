@@ -15,6 +15,7 @@ import { DmSessionRouting } from "./DmSessionRouting";
 import { WardenView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
 import { stamp } from "Services/messageServices";
+import { admissionError, KnownPlayer, normalizeSessionSettings, playerSummary, receiptKey, rememberPlayer, rememberReceipt, SessionSettings } from "Services/sessionState";
 import { CrewConnectionState, hostSessionCode, isStampedMessage, mergeSessionMessages, messageIdentity, playerConnectionKey, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
 
 interface Props extends ReadWriteGame {
@@ -30,6 +31,7 @@ export interface ConnectionInfo {
   id: string;
   character: Character | null;
   state: CrewConnectionState;
+  summary?: KnownPlayer;
 }
 
 
@@ -52,27 +54,35 @@ function getAllRevealedElements(game: Game): RevealedElement[] {
 
 function useDmConnection(
   gameId: string,
-  messages: StampedMessage[],
+  game: Game,
   revealedElements: RevealedElement[],
-  storeMessage: (m: StampedMessage) => void
+  setGame: ReadWriteGame["setGame"]
 ) {
   const sessionCode = hostSessionCode(gameId);
   const [status, setStatus] = useState<SessionStatus>("connecting");
   const [detail, setDetail] = useState("");
-  const [connections, setConnections] = useState<ConnectionInfo[]>([]);
-  const records = useRef(new Map<string, ConnectionInfo>());
+  const settings = useRef<SessionSettings>(normalizeSessionSettings(game.session));
+  const records = useRef(new Map<string, ConnectionInfo>((settings.current.players ?? []).map(p => [p.id, {id: p.id, character: null, summary: p, state: p.blocked ? "blocked" : "closed"}])));
+  const [connections, setConnections] = useState<ConnectionInfo[]>(() => [...records.current.values()]);
   const channels = useRef(new Map<string, DataConnection>());
-  const history = useRef(messages.filter(isStampedMessage));
+  const history = useRef(game.messages.filter(isStampedMessage));
   const [transientMessages, setTransientMessages] = useState(history.current);
   const revealedRef = useRef(revealedElements);
   revealedRef.current = revealedElements;
-  const storeRef = useRef(storeMessage);
-  storeRef.current = storeMessage;
+  const setGameRef = useRef(setGame);
+  setGameRef.current = setGame;
   const lifecycleRef = useRef<ReturnType<typeof startPeerLifecycle> | null>(null);
 
+  function setSession(update: (value: SessionSettings) => SessionSettings) {
+    settings.current = update(settings.current);
+    const next = settings.current;
+    setGameRef.current(g => ({...g, session: next}));
+  }
   function publish() { setConnections([...records.current.values()]); }
   function mark(id: string, state: CrewConnectionState, character?: Character) {
-    records.current.set(id, { id, state, character: character ?? records.current.get(id)?.character ?? null });
+    const previous = records.current.get(id);
+    const summary = settings.current.players?.find(p => p.id === id);
+    records.current.set(id, { id, state: summary?.blocked ? "blocked" : state, summary, character: character ?? previous?.character ?? null });
     publish();
   }
   function broadcast(message: StampedMessage | SyncMessage) {
@@ -85,17 +95,45 @@ function useDmConnection(
     }
   }
 
-  function sendAll(stamped: StampedMessage, origin?: DataConnection) {
+  function sendAll(stamped: StampedMessage, origin?: DataConnection, playerId?: string) {
     const key = messageIdentity(stamped);
-    if (history.current.some((message) => messageIdentity(message) === key)) {
-      // A retry can repeat an unacknowledged message. Acknowledge it without storing/broadcasting twice.
-      if (origin && !stamped.wardenOnly) sendSessionMessage(origin, stamped);
+    const receipt = playerId ? receiptKey(playerId, stamped) : undefined;
+    const duplicate = history.current.some(message => messageIdentity(message) === key)
+      || (receipt && settings.current.receipts?.includes(receipt));
+    const acknowledge = () => {
+      if (origin && stamped.messageId) sendSessionMessage(origin, {type: "SessionMessageAck", props: {messageId: stamped.messageId}});
+    };
+    if (duplicate) {
+      // Explicit acknowledgment still works after the visible history is pruned.
+      acknowledge();
+      if (origin && !stamped.wardenOnly) {
+        const previous = history.current.find(message => messageIdentity(message) === key);
+        if (previous) sendSessionMessage(origin, previous);
+      }
       return;
     }
     history.current = mergeSessionMessages(history.current, [stamped]);
-    if (!stamped.transient) storeRef.current(stamped);
+    if (!stamped.transient) {
+      if (receipt) settings.current = rememberReceipt(settings.current, receipt);
+      const next = settings.current;
+      setGameRef.current(g => ({...g, session: next, messages: mergeSessionMessages(g.messages, [stamped])}));
+    }
     setTransientMessages(history.current);
     if (!stamped.wardenOnly) broadcast(stamped);
+    acknowledge();
+  }
+
+  function blockPlayer(id: string, blocked: boolean) {
+    const known = settings.current.players?.find(p => p.id === id);
+    if (!known) return;
+    setSession(value => rememberPlayer(value, {...known, blocked}));
+    const channel = channels.current.get(id);
+    if (blocked && channel) {
+      channels.current.delete(id);
+      sendSessionMessage(channel, {type: "SessionRejected", props: {reason: "The Warden removed your character. Ask the Warden to allow rejoining, then retry."}});
+      setTimeout(() => channel.close(), 400);
+    }
+    mark(id, blocked ? "blocked" : "closed");
   }
 
   function log(message: GameMessage) {
@@ -109,6 +147,7 @@ function useDmConnection(
     if (!connection?.open) return false;
     const next = setter(match.character);
     if (!sendSessionMessage(connection, { type: "UpdateChar", props: { character: next } })) return false;
+    setSession(value => rememberPlayer(value, playerSummary(match.id, next, value.players?.find(p => p.id === match.id))));
     mark(match.id, "opened", next);
     return true;
   }
@@ -125,9 +164,24 @@ function useDmConnection(
     function attach(channel: DataConnection) {
       const id = playerConnectionKey(channel.metadata, channel.peer);
       const old = channels.current.get(id);
+      // A refused connection must not become a roster entry or receive history.
+      function refuse(reason: string) {
+        clearHandshake();
+        if (isCurrent()) {
+          channels.current.delete(id); lastSeen.delete(id);
+          if (settings.current.players?.some(p => p.id === id)) mark(id, "closed");
+          else { records.current.delete(id); publish(); }
+        }
+        sendSessionMessage(channel, {type: "SessionRejected", props: {reason}});
+        setTimeout(() => channel.close(), 400);
+      }
       channels.current.set(id, channel);
       mark(id, "connecting");
-      old?.close();
+      if (old && old !== channel) {
+        // A second tab takes over this identity instead of starting an endless reconnect duel.
+        sendSessionMessage(old, {type: "SessionRejected", props: {reason: "This character connected from another tab. Close that tab before retrying here."}});
+        setTimeout(() => old.close(), 400);
+      }
       lastSeen.set(id, Date.now());
       const isCurrent = () => channels.current.get(id) === channel;
       const clearHandshake = () => { clearTimeout(handshakeTimers.get(channel)); handshakeTimers.delete(channel); };
@@ -148,23 +202,31 @@ function useDmConnection(
         if (message.type === "UpdateChar") {
           const character = message.props?.character;
           if (!character || typeof character.id !== "string" || typeof character.name !== "string" || !Array.isArray(character.contractors)) return;
+          if (channel.metadata?.characterId && channel.metadata.characterId !== character.id) {
+            refuse("The supplied character does not match the connection identity."); return;
+          }
+          const duplicateCharacter = [...records.current.values()].find(record => record.id !== id && record.state === "opened" && record.character?.id === character.id);
+          if (duplicateCharacter) { refuse("This character is already connected from another browser. Leave that session before retrying."); return; }
+          const denied = admissionError(settings.current, id, character.id);
+          if (denied) { refuse(denied); return; }
           const previous = records.current.get(id)?.character;
           if (previous && previous.id !== character.id && records.current.get(id)?.state === "opened") return;
           clearHandshake();
+          setSession(value => rememberPlayer(value, playerSummary(id, character, value.players?.find(p => p.id === id))));
           mark(id, "opened", character);
           return;
         }
         // A data channel is not a joined player until a character was received.
         if (records.current.get(id)?.state !== "opened") return;
         if (message.type === "MessageHistoryRequest") {
-          sendSessionMessage(channel, { type: "MessageHistoryResponse", props: { sessionVersion: 2, messages: history.current.filter((item) => !item.wardenOnly) } });
+          sendSessionMessage(channel, { type: "MessageHistoryResponse", props: { sessionVersion: 3, messages: history.current.filter((item) => !item.wardenOnly) } });
         } else if (message.type === "RevealedElementsRequest") {
           sendSessionMessage(channel, { type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
         } else if (message.type === "SessionPing") {
           sendSessionMessage(channel, { type: "SessionPong", props: {} });
         } else if (isStampedMessage(message)) {
           const author = records.current.get(id)?.character;
-          if (author) sendAll({ ...message, author: author.name, authorId: author.id, wardenOnly: false }, channel);
+          if (author) sendAll({ ...message, author: author.name, authorId: author.id, wardenOnly: false }, channel, id);
         }
       });
       channel.on("close", () => close("closed"));
@@ -178,7 +240,7 @@ function useDmConnection(
       lastSeen.clear();
       for (const timer of handshakeTimers.values()) clearTimeout(timer);
       handshakeTimers.clear();
-      for (const [id, record] of records.current) records.current.set(id, { ...record, state: "closed" });
+      for (const [id, record] of records.current) records.current.set(id, { ...record, state: record.summary?.blocked ? "blocked" : "closed" });
       publish();
       old.forEach((channel) => channel.close());
     }
@@ -216,18 +278,13 @@ function useDmConnection(
     };
   }, [sessionCode]);
 
-  return { sessionCode, connections, status, detail, retryConnection: () => lifecycleRef.current?.retry(), log, updateRevealedElements, updateConnectedCharacter, messages: transientMessages };
+  return { sessionCode, connections, status, detail, setSession, blockPlayer, retryConnection: () => lifecycleRef.current?.retry(), log, updateRevealedElements, updateConnectedCharacter, messages: transientMessages };
 }
 
 export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }: Props) {
   const revealedElements: RevealedElement[] = getAllRevealedElements(game);
-  const { sessionCode, connections, status, detail, retryConnection, log, messages, updateRevealedElements, updateConnectedCharacter } =
-    useDmConnection(gameId, game.messages, revealedElements, (m) => {
-      setGame((g) => ({
-        ...g,
-        messages: mergeSessionMessages(g.messages, [m]),
-      }));
-    });
+  const { sessionCode, connections, status, detail, retryConnection, log, messages, updateRevealedElements, updateConnectedCharacter, setSession, blockPlayer } =
+    useDmConnection(gameId, game, revealedElements, setGame);
   const [action, setAction] = useState<{ view: WardenView; mode: Modes } | null>(null);
   const mode = action?.view === view ? action.mode : routeMode(view);
   useEffect(() => { setAction(null); }, [view]);
@@ -337,6 +394,8 @@ export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }:
       retryConnection={retryConnection}
       onHome={onHome}
       connections={connections}
+      setSession={setSession}
+      blockPlayer={blockPlayer}
       mode={mode}
       setMode={setMode}
       log={log}
@@ -350,6 +409,7 @@ export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }:
       contextType="warden"
       commonContext={commonContext}
       wardenContext={{ setMode }}
+      onSendChat={(content, privateNote) => log({type: "SimpleMessage", props: {content, category: privateNote ? "chat" : "announcement"}, wardenOnly: privateNote})}
     />
   );
 
