@@ -1,185 +1,140 @@
 import { CharacterSheet } from "CharacterSheet";
 import { Modes, ReadWriteCharacter, SetMode } from "CharacterSheet/types";
-import { useBrowserId } from "helpers";
 import { MessagePanel } from "Messages/MessagePanel";
-import {
-  AnyMessage,
-  GameMessage,
-  Log,
-  RevealedElements,
-  StampedMessage,
-  SyncMessage,
-} from "Messages/types";
-import Peer, { DataConnection } from "peerjs";
+import { AnyMessage, GameMessage, Log, RevealedElements, StampedMessage, SyncMessage } from "Messages/types";
+import { DataConnection } from "peerjs";
 import { useEffect, useRef, useState } from "react";
 import { Character, RevealedElement } from "Rules/types";
-import { stamp, useLog } from "Services/messageServices";
+import { stamp } from "Services/messageServices";
 import { PlayerView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
-
-type ConnectionStatus =
-  | "connecting"
-  | "connected"
-  | "error"
-  | "disconnected"
-  | "offline";
+import { isStampedMessage, MAX_SESSION_MESSAGES, mergeSessionMessages, messageIdentity, normalizeSessionCode, readBrowserId, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
 
 function usePlayerConnection(sessionCode: string, character: Character, onCharacterUpdate: (character: Character) => void) {
-  const browserId = useBrowserId();
+  const [browserId] = useState(readBrowserId);
   const [messages, setMessages] = useState<StampedMessage[]>([]);
   const [revealedElements, setRevealedElements] = useState<RevealedElement[]>([]);
-  const [connectionStatus, setConnectionStatus] =
-    useState<ConnectionStatus>("connecting");
-  const peerRef = useRef<Peer | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<SessionStatus>(sessionCode ? "connecting" : "offline");
+  const [connectionDetail, setConnectionDetail] = useState("");
+  const [pendingCount, setPendingCount] = useState(0);
   const connRef = useRef<DataConnection | null>(null);
-  const stub = useLog(character.name, character.id);
+  const lifecycleRef = useRef<ReturnType<typeof startPeerLifecycle> | null>(null);
+  const pendingRef = useRef(new Map<string, StampedMessage>());
+  const readyRef = useRef(false);
   const latestCharacter = useRef(character);
   latestCharacter.current = character;
   const latestCharacterUpdate = useRef(onCharacterUpdate);
   latestCharacterUpdate.current = onCharacterUpdate;
 
-  function initialize() {
-    // Create own peer object with connection to shared PeerJS server
-    let peer = new Peer();
-
-    peerRef.current = peer;
-
-    peer.on("open", function (id) {
-      if (peerRef.current !== peer) return;
-      console.log("peer connected with id: " + id);
-      join(sessionCode);
-    });
-    peer.on("connection", function (c) {
-      // Disallow incoming connections
-      c.on("open", function () {
-        c.send("Sender does not accept incoming connections");
-        setTimeout(function () {
-          c.close();
-        }, 500);
-      });
-    });
-    peer.on("disconnected", function () {
-      if (peerRef.current !== peer) return;
-      console.log("Connection lost. Please reconnect");
-      setConnectionStatus("disconnected");
-      peer.reconnect();
-    });
-    peer.on("close", function () {
-      if (peerRef.current !== peer) return;
-      peerRef.current = null;
-      setConnectionStatus("disconnected");
-      console.log("Peer destroyed. Please refresh");
-    });
-    peer.on("error", function (err) {
-      if (peerRef.current !== peer) return;
-      setConnectionStatus("error");
-      console.log(err);
-    });
+  function acceptMessages(received: StampedMessage[]) {
+    for (const message of received) pendingRef.current.delete(messageIdentity(message));
+    setPendingCount(pendingRef.current.size);
+    setMessages((current) => mergeSessionMessages(current, received));
   }
 
-  function join(serverId: string) {
-    // Close old connection
-    if (connRef.current) {
-      console.log("closing previous connection");
-      setConnectionStatus("disconnected");
-      connRef.current.close();
-    }
-
-    // Create connection to destination peer specified in the input field
-    let conn = peerRef.current!.connect(serverId, {
-      reliable: true,
-      metadata: { browserId },
-    });
-    connRef.current = conn;
-
-    conn.on("open", function () {
-      if (connRef.current !== conn) return;
-      console.log("Connected to: " + conn.peer);
-
-      log({
-        type: "SimpleMessage",
-        props: { content: `${latestCharacter.current.name} joined the session` },
-        transient: true,
-      });
-
-      setConnectionStatus("connected");
-      syncLog({ type: "UpdateChar", props: { character: latestCharacter.current } });
-      syncLog({ type: "MessageHistoryRequest", props: {} });
-      syncLog({ type: "RevealedElementsRequest", props: {} });
-    });
-    // Handle incoming data (messages only since this is the signal sender)
-    conn.on("data", function (data) {
-      if (connRef.current !== conn) return;
-      console.debug("data received", data);
-      const typeData = data as AnyMessage;
-      if (typeData.type === "UpdateChar") {
-        latestCharacterUpdate.current(typeData.props.character);
-        return;
+  function flushPending() {
+    if (!readyRef.current) return;
+    for (const message of pendingRef.current.values()) {
+      if (!sendSessionMessage(connRef.current, message)) {
+        lifecycleRef.current?.lost("Could not send session message; reconnecting…");
+        break;
       }
-      if (typeData.type === "MessageHistoryRequest") {
-        return;
-      }
-      if (typeData.type === "MessageHistoryResponse") {
-        setMessages(typeData.props.messages);
-        return;
-      }
-      if (typeData.type === "RevealedElementsRequest") {
-        return;
-      }
-      if (typeData.type === "RevealedElementsResponse") {
-        setRevealedElements(typeData.props.revealedElements);
-        return;
-      }
-      setMessages((m) => [...m, typeData]);
-    });
-    conn.on("close", function () {
-      if (connRef.current !== conn) return;
-      console.log("Connection closed");
-      setConnectionStatus("disconnected");
-      connRef.current = null;
-    });
-    conn.on("error", (e) => {
-      if (connRef.current !== conn) return;
-      setConnectionStatus("error");
-      console.error("connexion error", e);
-    });
-  }
-
-  function log(m: GameMessage) {
-    if (connRef.current?.open) {
-      connRef.current.send(stamp(latestCharacter.current, m));
     }
   }
 
-  function syncLog(m: SyncMessage) {
-    if (connRef.current?.open) {
-      connRef.current.send(m);
+  function log(message: GameMessage) {
+    const stamped = stamp(latestCharacter.current, message);
+    // Locally generated rolls must be visible immediately, even while offline.
+    setMessages((current) => mergeSessionMessages(current, [stamped]));
+    if (!sessionCode) return;
+    const pending = pendingRef.current;
+    pending.set(messageIdentity(stamped), stamped);
+    if (pending.size > MAX_SESSION_MESSAGES) {
+      // Preserve the most recent session history; older local results remain subject to the same limit.
+      pending.delete(pending.keys().next().value!);
     }
+    setPendingCount(pending.size);
+    if (readyRef.current && !sendSessionMessage(connRef.current, stamped)) lifecycleRef.current?.lost("Message delivery interrupted; reconnecting…");
   }
 
   useEffect(() => {
-    if (!sessionCode) {
-      setConnectionStatus("offline");
-      return;
-    }
-    initialize();
+    if (!sessionCode) { setConnectionStatus("offline"); return; }
+    let lastHeard = Date.now();
+    let heartbeatSupported = false;
+    const lifecycle = startPeerLifecycle(undefined, {
+      onStatus(status, detail) { setConnectionStatus(status); setConnectionDetail(detail); },
+      onReset() {
+        readyRef.current = false;
+        heartbeatSupported = false;
+        connRef.current = null;
+      },
+      onOpen(peer, ready) {
+        const conn = peer.connect(normalizeSessionCode(sessionCode), { reliable: true, metadata: { browserId, characterId: latestCharacter.current.id } });
+        if (!conn) { lifecycle.lost("Could not open Warden connection."); return; }
+        connRef.current = conn;
+        const isCurrent = () => connRef.current === conn && !peer.destroyed;
+        const send = (message: SyncMessage) => sendSessionMessage(conn, message);
+        conn.on("open", () => {
+          if (!isCurrent()) return;
+          lastHeard = Date.now();
+          send({ type: "UpdateChar", props: { character: latestCharacter.current } });
+          send({ type: "MessageHistoryRequest", props: {} });
+          send({ type: "RevealedElementsRequest", props: {} });
+        });
+        conn.on("data", (data) => {
+          if (!isCurrent() || !data || typeof data !== "object") return;
+          const message = data as AnyMessage;
+          lastHeard = Date.now();
+          if (message.type === "UpdateChar") {
+            if (message.props?.character?.id === latestCharacter.current.id) latestCharacterUpdate.current(message.props.character);
+          } else if (message.type === "MessageHistoryResponse") {
+            if (!Array.isArray(message.props?.messages)) return;
+            heartbeatSupported = (message.props.sessionVersion ?? 0) >= 2;
+            acceptMessages(message.props.messages.filter(isStampedMessage));
+            if (!readyRef.current) {
+              readyRef.current = true;
+              ready();
+              send({ type: "UpdateChar", props: { character: latestCharacter.current } });
+              // Stamp at the point of confirmation so a retry never claims a join before acknowledgment.
+              sendSessionMessage(conn, stamp(latestCharacter.current, { type: "SimpleMessage", props: { content: `${latestCharacter.current.name} joined the session` }, transient: true }));
+              flushPending();
+            }
+          } else if (message.type === "RevealedElementsResponse") {
+            if (Array.isArray(message.props?.revealedElements)) setRevealedElements(message.props.revealedElements);
+          } else if (isStampedMessage(message)) {
+            acceptMessages([message]);
+          }
+        });
+        conn.on("close", () => { if (isCurrent()) lifecycle.lost("Warden connection closed. Reconnecting…"); });
+        conn.on("error", () => { if (isCurrent()) lifecycle.lost("Data connection interrupted. Reconnecting…"); });
+        conn.on("iceStateChanged", (state) => {
+          if (isCurrent() && (state === "failed" || state === "closed")) lifecycle.lost("WebRTC connection lost. Reconnecting…");
+        });
+      },
+    });
+    lifecycleRef.current = lifecycle;
+    const heartbeat = setInterval(() => {
+      if (!readyRef.current || !heartbeatSupported) return;
+      if (Date.now() - lastHeard > 35000) lifecycle.lost("Warden stopped responding. Reconnecting…");
+      else if (!sendSessionMessage(connRef.current, { type: "SessionPing", props: {} })) lifecycle.lost("Warden connection lost. Reconnecting…");
+    }, 10000);
+    const onOnline = () => lifecycle.retry();
+    window.addEventListener("online", onOnline);
     return () => {
-      const connection = connRef.current;
-      const peer = peerRef.current;
+      clearInterval(heartbeat);
+      window.removeEventListener("online", onOnline);
+      readyRef.current = false;
       connRef.current = null;
-      peerRef.current = null;
-      connection?.close();
-      peer?.destroy();
+      lifecycleRef.current = null;
+      lifecycle.stop();
     };
-  }, []);
+  }, [sessionCode, browserId]);
 
   useEffect(() => {
-    syncLog({ type: "UpdateChar", props: { character } });
+    if (readyRef.current && !sendSessionMessage(connRef.current, { type: "UpdateChar", props: { character } })) lifecycleRef.current?.lost("Character sync interrupted. Reconnecting…");
   }, [character]);
 
-  return !!sessionCode
-    ? { log, messages, connectionStatus, revealedElements }
-    : { log: stub.log, messages: stub.messages, connectionStatus, revealedElements };
+  return { log, messages, connectionStatus, connectionDetail, pendingCount, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
 }
 
 interface Props extends ReadWriteCharacter {
@@ -187,25 +142,23 @@ interface Props extends ReadWriteCharacter {
   view: PlayerView;
   onViewChange(view: PlayerView): void;
   onHome(): void;
+  onSessionChange(code: string): void;
 }
 
-export function PlayerSession({ character, setCharacter, sessionCode, view, onViewChange, onHome }: Props) {
-  const { log, messages, connectionStatus, revealedElements } = usePlayerConnection(
+export function PlayerSession({ character, setCharacter, sessionCode, view, onViewChange, onHome, onSessionChange }: Props) {
+  const { log, messages, connectionStatus, connectionDetail, pendingCount, revealedElements, retryConnection } = usePlayerConnection(
     sessionCode,
     character,
     (updatedCharacter) => setCharacter(() => updatedCharacter)
   );
 
-  function wrappedSetCharacter(setter: (c: Character) => Character): void {
-    function wrappedSetter(oldChar: Character): Character {
-      const newChar = setter(oldChar);
-      if (newChar.stress > 20 && newChar.stress > oldChar.stress) {
-        log({ type: "SimpleMessage", props: { content: "Max stress exceeded! Please reduce stress level to 20. The most relevant stat or save is reduced by the same amount of points." } })
-      }
-      return newChar;
-    }
-    setCharacter(wrappedSetter);
-  }
+  const previousStress = useRef(character.stress);
+  useEffect(() => {
+    const previous = previousStress.current;
+    previousStress.current = character.stress;
+    if (character.stress > 20 && character.stress > previous) log({ type: "SimpleMessage", props: { content: "Max stress exceeded! Please reduce stress level to 20. The most relevant stat or save is reduced by the same amount of points." } });
+  }, [character.stress]);
+  const wrappedSetCharacter = setCharacter;
 
   const [mode, setMode] = useState<Modes>({ mode: "CharacterSheet" });
   useEffect(() => {
@@ -219,7 +172,11 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
     setMode,
   };
 
-  const commonContext: Log & RevealedElements = { log, revealedElements };
+  function chatLog(message: GameMessage) {
+    log(message);
+    setMode((current) => ({ mode: "RollResults", messages: current.mode === "RollResults" ? [...current.messages, message] : [message] }));
+  }
+  const commonContext: Log & RevealedElements = { log: chatLog, revealedElements };
 
   const leftPart = (
     <CharacterSheet
@@ -229,6 +186,10 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
       mode={mode}
       setMode={setMode}
       connectionStatus={connectionStatus}
+      connectionDetail={connectionDetail}
+      pendingCount={pendingCount}
+      retryConnection={retryConnection}
+      onSessionChange={onSessionChange}
       sessionCode={sessionCode}
       view={view}
       onViewChange={onViewChange}

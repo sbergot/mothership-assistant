@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 — Roll feedback, session reliability and Warden organization
+
+- Roll action dialogs now stay open after rolling and show a severity-colored outcome directly below the controls. Removed the character-sheet recent-results lists; the optional session message panel remains the only roll history.
+- Added contextual death and weapon damage dialogs, repeat rolls, and contractor roll feedback; Warden dice and threat rolls display immediate results.
+- Updated PeerJS to 1.5.5. Added a stable per-game Warden code, explicit handshake, automatic backoff/retry, heartbeat recovery, open-channel guards, character-specific player identities and message deduplication. Offline session rolls remain locally visible and queue for delivery while the workspace stays open.
+- Online tab supports joining/changing a session without visiting the main menu; Connections shows host readiness, errors, crew sync state and retry controls. Optional custom signaling and ICE settings are documented.
+- Reorganized the Warden crew workspace into five searchable categories with compact expandable player/contractor roster, live counts, a clear header and responsive editing grids. Fixed use of stencil Futura Black for ordinary heavy text.
+- Added roll severity and connection lifecycle regression tests.
+
 ## 0.2.1 — Stability and recovery
 
 - Hardened character and Warden repositories against malformed persisted records and stale update IDs.

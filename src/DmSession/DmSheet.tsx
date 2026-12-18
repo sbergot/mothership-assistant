@@ -1,7 +1,5 @@
-import { ReactNode, useState } from "react";
+import { useState } from "react";
 import { Character } from "Rules/types";
-import { CharacterShort } from "UI/Organisms/CharacterShort";
-import { ContractorShort } from "UI/Organisms/ContractorShort";
 import { Monsters } from "./Monsters";
 import { NPCs } from "./NPCs";
 import { ReadWriteGame, SetDmMode } from "./types";
@@ -13,129 +11,79 @@ interface Props extends ReadWriteGame, SetDmMode, Log {
   setCharacter(id: string, setter: (character: Character) => Character): boolean;
 }
 
-type CrewView = "crew" | "threats" | "custom";
-
-interface PanelProps {
-  title: string;
-  count?: number;
-  children: ReactNode;
-}
-
-function WardenPanel({ title, count, children }: PanelProps) {
-  return (
-    <section className="min-w-0 rounded-xl border border-mother-3 bg-white p-3 shadow-sm sm:p-4">
-      <header className="mb-3 flex min-h-8 items-center justify-between gap-3 border-b border-mother-3 pb-2">
-        <h2 className="text-sm font-bold text-mother-6">{title}</h2>
-        {count !== undefined && (
-          <span className="shrink-0 rounded-full bg-mother-2 px-2 py-0.5 text-[11px] font-semibold text-mother-5">
-            {count}
-          </span>
-        )}
-      </header>
-      {children}
-    </section>
-  );
-}
-
+type CrewView = "players" | "contractors" | "monsters" | "npcs" | "custom";
 const views: { id: CrewView; label: string }[] = [
-  { id: "crew", label: "Crew" },
-  { id: "threats", label: "Threats" },
-  { id: "custom", label: "Custom Entries" },
+  { id: "players", label: "Players" }, { id: "contractors", label: "Contractors" },
+  { id: "monsters", label: "Monsters" }, { id: "npcs", label: "NPCs" }, { id: "custom", label: "Custom entries" },
 ];
 
-export function DmSheet({
-  game,
-  setGame,
-  characters,
-  setCharacter,
-  setMode,
-  log,
-}: Props) {
-  const [activeView, setActiveView] = useState<CrewView>("crew");
-  const contractors = characters.flatMap((character) => character.contractors ?? []);
+function Metric({ label, value, warning }: { label: string; value: string | number; warning?: boolean }) {
+  return <div className={`warden-metric ${warning ? "is-warning" : ""}`}><span>{label}</span><strong>{value}</strong></div>;
+}
+
+export function DmSheet({ game, setGame, characters, setCharacter, setMode, log }: Props) {
+  const [activeView, setActiveView] = useState<CrewView>("players");
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const matches = (name: string) => name.toLowerCase().includes(query);
+  const contractors = characters.flatMap((owner) => (owner.contractors ?? []).map((contractor) => ({ owner, contractor })));
   const counts: Record<CrewView, number> = {
-    crew: characters.length + contractors.length,
-    threats: game.monsters.length + game.npcs.length,
-    custom: game.customEntries.length,
+    players: characters.length, contractors: contractors.length, monsters: game.monsters.length,
+    npcs: game.npcs.length, custom: game.customEntries.length,
   };
+  const filteredPlayers = characters.filter((character) => matches(character.name));
+  const filteredContractors = contractors.filter(({ owner, contractor }) => matches(contractor.name) || matches(owner.name));
 
-  return (
-    <div className="min-w-0 space-y-3">
-      <nav
-        className="warden-subnav flex flex-wrap items-center gap-1.5 rounded-xl border border-mother-3 bg-white p-1.5 shadow-sm"
-        aria-label="Crew workspace sections"
-      >
-        {views.map((view) => {
-          const selected = activeView === view.id;
-          return (
-            <button
-              key={view.id}
-              type="button"
-              aria-current={selected ? "page" : undefined}
-              onClick={() => setActiveView(view.id)}
-              className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-mother-4 ${
-                selected
-                  ? "bg-mother-5 text-white shadow-sm"
-                  : "text-mother-5 hover:bg-mother-2"
-              }`}
-            >
-              {view.label}
-              <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${selected ? "bg-white/15 text-white" : "bg-mother-2 text-mother-4"}`}>
-                {counts[view.id]}
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {activeView === "crew" && (
-        <div className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-2">
-          <WardenPanel title="Player Characters" count={characters.length}>
-            {characters.length > 0 ? (
-              <div className="grid min-w-0 grid-cols-1 gap-2 2xl:grid-cols-2">
-                {characters.map((character) => (
-                  <CharacterShort key={character.id} character={character} onTitleClick={() => {}} />
-                ))}
+  return <div className="warden-command">
+    <nav className="warden-command-tabs" aria-label="Crew workspace sections">
+      {views.map((view) => <button key={view.id} type="button" aria-current={activeView === view.id ? "page" : undefined}
+        onClick={() => { setActiveView(view.id); setSearch(""); }}>
+        {view.id === "custom" ? "Custom" : view.label} <span>{counts[view.id]}</span>
+      </button>)}
+    </nav>
+    <section className="warden-command-panel" aria-label={views.find((view) => view.id === activeView)?.label}>
+      <div className="warden-command-toolbar">
+        <h2>{views.find((view) => view.id === activeView)?.label}</h2>
+        <input aria-label="Filter roster" className="input" type="search" placeholder="Search by name…" value={search} onChange={(event) => setSearch(event.target.value)} />
+      </div>
+      {activeView === "players" && (
+        filteredPlayers.length ? <div className="warden-roster">
+          {filteredPlayers.map((character) => <details className="warden-roster-entry" key={character.id}>
+            <summary>
+              <div className="warden-roster-name"><strong>{character.name || "Unnamed character"}</strong><span>{character.characterClass} · {character.contractors.length} contractor{character.contractors.length === 1 ? "" : "s"}</span></div>
+              <div className="warden-roster-metrics">
+                <Metric label="HP" value={`${character.health}/${character.maxHealth}`} warning={character.health <= Math.max(1, character.maxHealth / 3)} />
+                <Metric label="Wounds" value={`${character.wounds}/${character.maxWounds}`} warning={character.wounds > 0} />
+                <Metric label="Stress" value={character.stress} warning={character.stress >= 10} />
               </div>
-            ) : (
-              <p className="rounded-lg bg-mother-2 px-3 py-4 text-xs text-mother-4">
-                No player characters are connected yet. Share the session code from Connections to invite players.
-              </p>
-            )}
-          </WardenPanel>
-
-          <WardenPanel title="Contractors" count={contractors.length}>
-            {contractors.length > 0 ? (
-              <div className="grid min-w-0 grid-cols-1 gap-2 2xl:grid-cols-2">
-                {contractors.map((contractor) => (
-                  <ContractorShort key={contractor.id} contractor={contractor} onTitleClick={() => {}} />
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-lg bg-mother-2 px-3 py-4 text-xs text-mother-4">
-                Contractors attached to connected characters will appear here. You can promote an NPC to contractor from Threats.
-              </p>
-            )}
-          </WardenPanel>
-        </div>
+              <span className="warden-roster-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <div className="warden-roster-details">
+              {(["strength", "speed", "intellect", "combat", "sanity", "fear", "body"] as const).map((stat) => <Metric key={stat} label={stat} value={character[stat]} />)}
+              <Metric label="Bleeding" value={character.bleeding} warning={character.bleeding > 0} />
+              <Metric label="Credits" value={character.credits} />
+            </div>
+          </details>)}
+        </div> : <p className="sheet-empty-state">{query ? "No players match this search." : "No players connected. Open Connections to share the session code."}</p>
       )}
-
-      {activeView === "threats" && (
-        <div className="grid min-w-0 grid-cols-1 items-start gap-3 xl:grid-cols-2">
-          <WardenPanel title="Monsters" count={game.monsters.length}>
-            <Monsters game={game} setGame={setGame} setMode={setMode} log={log} />
-          </WardenPanel>
-          <WardenPanel title="NPCs" count={game.npcs.length}>
-            <NPCs game={game} setGame={setGame} characters={characters} setCharacter={setCharacter} />
-          </WardenPanel>
-        </div>
+      {activeView === "contractors" && (
+        filteredContractors.length ? <div className="warden-roster">
+          {filteredContractors.map(({ owner, contractor }) => <details className="warden-roster-entry" key={`${owner.id}:${contractor.id}`}>
+            <summary>
+              <div className="warden-roster-name"><strong>{contractor.name || "Unnamed contractor"}</strong><span>{owner.name} · {contractor.occupation || "Contractor"}</span></div>
+              <div className="warden-roster-metrics">
+                <Metric label="Wounds" value={`${contractor.wounds}/${contractor.maxWounds}`} warning={contractor.wounds > 0} />
+                <Metric label="Combat" value={contractor.combat} />
+                <Metric label="Loyalty" value={contractor.loyalty} warning={contractor.unpaid} />
+              </div><span className="warden-roster-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <div className="warden-roster-details"><Metric label="Instinct" value={contractor.instinct} /><Metric label="Salary" value={contractor.salary} /><Metric label="Pay" value={contractor.unpaid ? "Unpaid" : "Current"} warning={contractor.unpaid} /></div>
+          </details>)}
+        </div> : <p className="sheet-empty-state">{query ? "No contractors match this search." : "Contractors attached to connected players appear here."}</p>
       )}
-
-      {activeView === "custom" && (
-        <WardenPanel title="Custom Entries" count={game.customEntries.length}>
-          <CustomEntries game={game} setGame={setGame} />
-        </WardenPanel>
-      )}
-    </div>
-  );
+      {activeView === "monsters" && <Monsters game={game} setGame={setGame} setMode={setMode} log={log} query={query} />}
+      {activeView === "npcs" && <NPCs game={game} setGame={setGame} characters={characters} setCharacter={setCharacter} query={query} />}
+      {activeView === "custom" && <CustomEntries game={game} setGame={setGame} query={query} />}
+    </section>
+  </div>;
 }

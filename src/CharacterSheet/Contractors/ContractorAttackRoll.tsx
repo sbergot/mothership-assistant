@@ -1,22 +1,22 @@
 import { useState } from "react";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { Contractor, RollMode, Weapon } from "Rules/types";
 import { rollStat } from "Services/diceServices";
 import { spendAmmoForWeapon } from "Services/characterServices";
 import { Block, Button, Divider, Title } from "UI/Atoms";
 import { WriteContractor } from "./types";
 
-interface Props extends WriteContractor, Log {
+interface Props extends WriteContractor, RollLog {
   contractor: Contractor;
   weapon: Weapon;
-  onComplete(): void;
   onCancel(): void;
 }
 
-export function ContractorAttackRoll({ contractor, setContractor, weapon, log, onComplete, onCancel }: Props) {
+export function ContractorAttackRoll({ contractor, setContractor, weapon, log, onRollStart, onCancel }: Props) {
   const [rollMode, setRollMode] = useState<RollMode>("normal");
 
   function performAttack() {
+    onRollStart?.();
     const result = rollStat({
       stat: { name: "combat", value: contractor.combat },
       skill: null,
@@ -35,7 +35,6 @@ export function ContractorAttackRoll({ contractor, setContractor, weapon, log, o
     if (weapon.magazineSize !== null) {
       setContractor((current) => spendAmmoForWeapon(current, weapon.id));
     }
-    onComplete();
   }
 
   return (

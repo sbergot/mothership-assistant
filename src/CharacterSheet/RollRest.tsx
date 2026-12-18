@@ -1,5 +1,5 @@
 import { analyseSaveRoll } from "helpers";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { useState } from "react";
 import { allSaves } from "Rules/data";
 import { RollMode, SaveRoll, SaveRollResult, SaveType } from "Rules/types";
@@ -8,7 +8,7 @@ import { Block, Button, Divider } from "UI/Atoms";
 import { SelectableRating } from "UI/Molecules";
 import { ReadWriteCharacter, SetMode } from "./types";
 
-interface Props extends ReadWriteCharacter, Log, SetMode {}
+interface Props extends ReadWriteCharacter, RollLog, SetMode {}
 
 function rollSave(roll: SaveRoll): SaveRollResult {
   const result =
@@ -18,7 +18,7 @@ function rollSave(roll: SaveRoll): SaveRollResult {
   return { ...roll, result };
 }
 
-export function RollRest({ character, setCharacter, log, setMode }: Props) {
+export function RollRest({ character, setCharacter, log, setMode, onRollStart }: Props) {
   let save: SaveType = "body";
   allSaves.forEach((s) => {
     if (character[s] < character[save]) {
@@ -69,6 +69,7 @@ export function RollRest({ character, setCharacter, log, setMode }: Props) {
           dark
           rounded
           onClick={() => {
+            onRollStart?.();
             const results = rollSave({
 	      save: { value: character[save], name: save },
 	      skill: null,
@@ -90,7 +91,6 @@ export function RollRest({ character, setCharacter, log, setMode }: Props) {
             } else {
               setCharacter((c) => ({ ...c, stress: c.stress + 1 }));
             }
-            setMode({ mode: "CharacterSheet" });
           }}
         >
           roll

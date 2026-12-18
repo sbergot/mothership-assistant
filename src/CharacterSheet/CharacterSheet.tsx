@@ -1,6 +1,8 @@
 import { GameMessage, Log, MessageContext } from "Messages/types";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ShowMessage } from "Messages/ShowMessage";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { RollResultPanel } from "Messages/RollResultPanel";
+import { RollDamage } from "./RollDamage";
+import { DeathCheck } from "./DeathCheck";
 import { AddArmor } from "./AddArmor";
 import { AddCondition } from "./AddCondition";
 import { AddContractor } from "./AddContractor";
@@ -45,8 +47,12 @@ export function CharacterSheet({
   setCharacter,
   log,
   mode,
-  setMode,
+  setMode: updateMode,
   connectionStatus,
+  connectionDetail,
+  pendingCount = 0,
+  retryConnection,
+  onSessionChange,
   sessionCode,
   view,
   onViewChange,
@@ -54,11 +60,16 @@ export function CharacterSheet({
 }: ReadWriteCharacter & Log & SetMode & {
   mode: Modes;
   connectionStatus?: "connecting" | "connected" | "error" | "disconnected" | "offline";
+  connectionDetail?: string;
+  pendingCount?: number;
+  retryConnection(): void;
+  onSessionChange(code: string): void;
   sessionCode?: string;
   view: PlayerView;
   onViewChange(view: PlayerView): void;
   onHome(): void;
 }) {
+  const [joinCode, setJoinCode] = useState(sessionCode ?? "");
   const sheetTab = view === "gear" || view === "crew" ? view : "character";
   const onlinePanelOpen = view === "online";
   const rollPanelOpen = view === "roll";
@@ -81,38 +92,21 @@ export function CharacterSheet({
     },
   };
 
-  type ResultSection = "character" | "gear" | "crew";
-  type LocalResult = { id: number; message: GameMessage; section: ResultSection };
-  const [localResults, setLocalResults] = useState<LocalResult[]>([]);
-  const resultSequence = useRef(0);
+  const [results, setResults] = useState<GameMessage[]>([]);
   const actionModalRef = useRef<HTMLElement | null>(null);
-
-  function logForSection(section: ResultSection) {
-    return (message: GameMessage) => {
-      log(message);
-      // A result belongs to the routed section, even when it was triggered
-      // from the session log. The desktop overview already shows Gear.
-      if (sheetTab !== section && !(sheetTab === "character" && section === "gear" && window.matchMedia("(min-width: 761px)").matches)) {
-        onViewChange(section);
-      }
-      resultSequence.current += 1;
-      setLocalResults((current) => [
-        ...current,
-        { id: resultSequence.current, message, section },
-      ].slice(-15));
-    };
+  const onRollStart = useCallback(() => setResults([]), []);
+  const setMode = useCallback((next: Modes) => {
+    setResults([]);
+    updateMode(next);
+  }, [updateMode]);
+  function modalLog(message: GameMessage) {
+    log(message);
+    setResults((current) => [...current, message]);
   }
-
-  const modalSection: ResultSection =
-    mode.mode === "ViewContractor" || mode.mode === "AddContractor"
-      ? "crew"
-      : mode.mode === "RollAttack" || mode.mode === "AddWeapon" || mode.mode === "ViewWeapon" ||
-          mode.mode === "AddArmor" || mode.mode === "ViewArmor" || mode.mode === "AddEquipment" ||
-          mode.mode === "ViewEquipment" || mode.mode === "AddCredits" || mode.mode === "AddCustomItem" ||
-          mode.mode === "ViewTrinket" || mode.mode === "ViewPatch"
-        ? "gear"
-        : "character";
-  const modalLog = logForSection(modalSection);
+  useEffect(() => { setResults([]); }, [mode]);
+  const resultContext: MessageContext = {
+    type: "player", isOwnMessage: true, character, setCharacter, setMode, log: modalLog,
+  };
 
   useEffect(() => {
     if (mode.mode === "CharacterSheet") return;
@@ -164,7 +158,7 @@ export function CharacterSheet({
   } else if (mode.mode === "ViewContractor") {
     const contractor = character.contractors.find((c) => c.id === mode.contractorId);
     actionContent = contractor ? (
-      <ContractorSheet setCharacter={setCharacter} back={back} wallet={wallet} contractor={contractor} log={logForSection("crew")} />
+      <ContractorSheet setCharacter={setCharacter} back={back} wallet={wallet} contractor={contractor} log={modalLog} onRollStart={onRollStart} />
     ) : <p className="p-4 text-center">This contractor is no longer available.</p>;
   } else if (mode.mode === "AddCustomItem") {
     actionContent = <AddCustomItem setCharacter={setCharacter} setMode={setMode} />;
@@ -182,19 +176,26 @@ export function CharacterSheet({
   } else if (mode.mode === "EditStats") {
     actionContent = <EditStats character={character} setCharacter={setCharacter} back={back} />;
   } else if (mode.mode === "RollStat") {
-    actionContent = <RollStat character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+    actionContent = <RollStat character={character} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} setMode={setMode} />;
   } else if (mode.mode === "RollAttack") {
-    actionContent = <RollStat character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} weaponId={mode.weaponId} />;
+    actionContent = <RollStat character={character} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} setMode={setMode} weaponId={mode.weaponId} />;
   } else if (mode.mode === "RollSave") {
-    actionContent = <RollSave character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+    actionContent = <RollSave character={character} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} setMode={setMode} />;
   } else if (mode.mode === "RollRest") {
-    actionContent = <RollRest character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+    actionContent = <RollRest character={character} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} setMode={setMode} />;
   } else if (mode.mode === "PanicCheck") {
-    actionContent = <RollPanic character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+    actionContent = <RollPanic character={character} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} setMode={setMode} />;
   } else if (mode.mode === "TakeDamage") {
-    actionContent = <TakeDamage setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+    actionContent = <TakeDamage character={character} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} setMode={setMode} />;
+  } else if (mode.mode === "RollResults") {
+    actionContent = <></>;
+  } else if (mode.mode === "DeathCheck") {
+    actionContent = <DeathCheck log={modalLog} onRollStart={onRollStart} back={back} />;
+  } else if (mode.mode === "RollDamage") {
+    const weapon = character.weapons.find((item) => item.id === mode.weaponId);
+    actionContent = weapon ? <RollDamage weapon={weapon} strength={character.strength} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} back={back} /> : <p>Weapon no longer available.</p>;
   } else if (mode.mode === "RollWound") {
-    actionContent = <RollWound character={character} setCharacter={setCharacter} log={modalLog} setMode={setMode} />;
+    actionContent = <RollWound character={character} setCharacter={setCharacter} log={modalLog} onRollStart={onRollStart} setMode={setMode} />;
   }
 
   const modalTitle = (() => {
@@ -225,36 +226,13 @@ export function CharacterSheet({
       case "RollRest": return "Rest check";
       case "PanicCheck": return "Panic check";
       case "TakeDamage": return "Take damage";
+      case "RollResults": return "Roll result";
+      case "DeathCheck": return "Death check";
+      case "RollDamage": return "Damage roll";
       case "RollWound": return "Roll wound";
       default: return "Character action";
     }
   })();
-
-  function renderLocalResults(section: ResultSection) {
-    const results = localResults.filter((item) => item.section === section).slice(-3);
-    if (!results.length) return null;
-    const resultContext: MessageContext = {
-      type: "player",
-      isOwnMessage: true,
-      character,
-      setCharacter,
-      setMode,
-      log: logForSection(section),
-    };
-    return (
-      <aside className="sheet-local-results" aria-live="polite" aria-label="Recent roll results">
-        <header className="sheet-local-results-header">
-          <strong>Recent results</strong>
-          <button type="button" onClick={() => setLocalResults((current) => current.filter((item) => item.section !== section))}>Clear</button>
-        </header>
-        {results.map((item) => (
-          <div className="sheet-local-result" key={item.id}>
-            <ShowMessage message={item.message} context={resultContext} />
-          </div>
-        ))}
-      </aside>
-    );
-  }
 
   return (
     <div className="companion-app-shell player-app-shell">
@@ -262,16 +240,16 @@ export function CharacterSheet({
         brandLabel="COMPANION"
         onHome={onHome}
         items={[
-          { id: "character", label: "Character", icon: "character", active: sheetTab === "character", onClick: () => selectSheetTab("character") },
+          { id: "character", label: "Character", icon: "character", active: view === "character", onClick: () => selectSheetTab("character") },
           { id: "roll", label: "Roll", icon: "roll", active: rollPanelOpen, onClick: () => setRollPanelOpen(true) },
-          { id: "online", label: "Online", icon: "online", badge: connectionStatus === "connected" ? "ON" : "OFF", active: onlinePanelOpen, onClick: () => setOnlinePanelOpen(true) },
+          { id: "online", label: "Online", icon: "online", badge: connectionStatus === "connected" ? "ON" : connectionStatus === "connecting" ? "…" : "OFF", active: onlinePanelOpen, onClick: () => setOnlinePanelOpen(true) },
           { id: "gear", label: "Gear", icon: "gear", active: sheetTab === "gear", onClick: () => selectSheetTab("gear") },
           { id: "crew", label: "Crew", icon: "crew", badge: character.contractors.length, active: sheetTab === "crew", onClick: () => selectSheetTab("crew") },
         ]}
         footer={(
           <div className="companion-sidebar-session">
             <span className={`companion-status-dot ${connectionStatus === "connected" ? "is-online" : ""}`} />
-            <span>{statusLabel}</span>
+            <span title={connectionDetail}>{statusLabel}{pendingCount > 0 ? ` · ${pendingCount} pending` : ""}</span>
           </div>
         )}
       />
@@ -285,16 +263,15 @@ export function CharacterSheet({
                 character={character}
                 setCharacter={setCharacter}
                 setMode={setMode}
-                log={logForSection("character")}
               />
               <Stats character={character} setMode={setMode} />
               <Skills character={character} setMode={setMode} />
-              {renderLocalResults("character")}
+
             </section>
 
             <section id="character-sheet-gear-panel" className="sheet-section sheet-gear" aria-label="Weapons and equipment">
-              <Weapons character={character} setMode={setMode} log={logForSection("gear")} setCharacter={setCharacter} strength={character.strength} />
-              {renderLocalResults("gear")}
+              <Weapons character={character} setMode={setMode} log={log} setCharacter={setCharacter} strength={character.strength} />
+
               <Armor character={character} setMode={setMode} />
               <Equipment character={character} setMode={setMode} />
               <Notes character={character} setCharacter={setCharacter} />
@@ -302,7 +279,7 @@ export function CharacterSheet({
 
             <section id="character-sheet-crew-panel" className="sheet-section sheet-crew" aria-label="Contractors">
               <Contractors character={character} setMode={setMode} />
-              {renderLocalResults("crew")}
+
             </section>
           </div>
         </div>
@@ -328,7 +305,7 @@ export function CharacterSheet({
               <h2 id="character-action-modal-title">{modalTitle}</h2>
               <button type="button" aria-label="Close action window" onClick={back}>×</button>
             </header>
-            <div className="companion-action-modal-content">{actionContent}</div>
+            <div className="companion-action-modal-content">{actionContent}<RollResultPanel messages={mode.mode === "RollResults" ? [...mode.messages, ...results] : results} context={resultContext} /></div>
           </section>
         </div>
       )}
@@ -363,12 +340,24 @@ export function CharacterSheet({
               <strong>{statusLabel}</strong>
             </div>
             {sessionCode ? (
-              <p>Your character sheet is configured to connect to the Warden session. The connection status updates as the peer connection changes.</p>
+              <p role="status">{connectionDetail || "Connecting to Warden…"}</p>
             ) : (
-              <p>This is a solo session. Join a Warden session from the main menu to sync your character with the crew.</p>
+              <p>Enter the Warden's session code to join with this character.</p>
             )}
             {sessionCode && <div className="companion-session-code"><small>SESSION CODE</small><strong>{sessionCode}</strong></div>}
-            <button type="button" className="sheet-dark-button" onClick={() => setOnlinePanelOpen(false)}>Close</button>
+            {pendingCount > 0 && <p className="connection-notice">{pendingCount} unsent roll{pendingCount === 1 ? "" : "s or messages"} will sync when connected. Keep this page open until sent.</p>}
+            {sessionCode && connectionStatus !== "connected" && <button type="button" className="sheet-dark-button" onClick={retryConnection}>Retry connection</button>}
+            <form className="flex flex-col gap-2" onSubmit={(event) => {
+              event.preventDefault();
+              if (joinCode.trim() && joinCode.trim() !== sessionCode && (!pendingCount || window.confirm("Changing sessions discards unsent messages. Continue?"))) onSessionChange(joinCode.trim());
+            }}>
+              <label className="flex flex-col gap-1"><span>Warden session code</span><input aria-label="Warden session code" className="input" value={joinCode} onChange={(event) => setJoinCode(event.target.value)} placeholder="Paste session code" /></label>
+              <button type="submit" className="sheet-dark-button" disabled={!joinCode.trim() || joinCode.trim() === sessionCode}>{sessionCode ? "Join different session" : "Join session"}</button>
+            </form>
+            {sessionCode && <button type="button" className="sheet-outline-button" onClick={() => {
+              if (!pendingCount || window.confirm("Leaving the session discards unsent messages. Continue?")) onSessionChange("");
+            }}>Leave session</button>}
+            <button type="button" className="sheet-outline-button" onClick={() => setOnlinePanelOpen(false)}>Close</button>
           </section>
         </div>
       )}

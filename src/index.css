@@ -494,7 +494,8 @@ table td { font-size: 13px; }
 }
 @font-face {
   font-family: "Futura LT Pro";
-  src: url("/fonts/FuturaLTProBlack.otf") format("opentype");
+  /* Futura Black is a stencil display face; use Heavy for 900-weight UI text. */
+  src: url("/fonts/FuturaLTProHeavy.otf") format("opentype");
   font-style: normal;
   font-weight: 900;
   font-display: swap;
@@ -1349,43 +1350,25 @@ table td { font-size: 0.875rem; }
 .companion-action-modal-content .companion-card-plain,
 .companion-action-modal-content .companion-card-dark { max-width: 100%; }
 
-/* Roll outcomes are echoed in the originating sheet section as well as the session log. */
-.sheet-local-results {
-  min-width: 0;
-  border: 1px solid #aaa;
-  border-left: 4px solid #303030;
-  border-radius: 0.3rem;
-  background: #fff;
-  padding: 0.65rem 0.75rem;
-  color: #252525;
+/* Results are embedded only inside the active roll dialogue. */
+.roll-popup-results { display: grid; gap: .65rem; margin-top: .9rem; }
+.roll-popup-result {
+  --roll-color: #3b4148; --roll-bg: #f0f1f3;
+  color: #242424; background: var(--roll-bg); border: 1px solid var(--roll-color);
+  border-left: 5px solid var(--roll-color); border-radius: .35rem; padding: .8rem 1rem;
+  font-family: "Futura LT Pro", Futura, sans-serif; font-size: 1rem; line-height: 1.5;
 }
-.sheet-local-results-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.45rem;
-  color: #303030;
-  font-size: 0.88rem;
-}
-.sheet-local-results-header button {
-  border: 1px solid #aaa;
-  border-radius: 0.2rem;
-  background: #f2f2f2;
-  padding: 0.25rem 0.55rem;
-  color: #333;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.sheet-local-result {
-  border-top: 1px solid #ddd;
-  padding: 0.55rem 0.1rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-.sheet-local-result:first-of-type { border-top: 0; }
-.sheet-local-result .text-sm { font-size: 0.85rem; }
-.sheet-local-result button { margin: 0.35rem 0.3rem 0.1rem 0; }
+.roll-tone-critical-success { --roll-color: #145545; --roll-bg: #d7eee6; }
+.roll-tone-success { --roll-color: #27623c; --roll-bg: #e8f4e9; }
+.roll-tone-failure { --roll-color: #a32025; --roll-bg: #fff0ef; }
+.roll-tone-critical-failure { --roll-color: #7e1721; --roll-bg: #f4d8dc; }
+.roll-tone-warning { --roll-color: #884900; --roll-bg: #fff3dc; }
+.roll-popup-result-heading { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; color: var(--roll-color); }
+.roll-popup-result-heading strong { text-transform: uppercase; font-size: 1rem; letter-spacing: .045em; }
+.roll-popup-value { font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.roll-popup-value small { font-size: 1.05rem; font-weight: 500; }
+.roll-popup-detail { margin-top: .4rem; overflow-wrap: anywhere; }
+.roll-popup-detail button { margin: .45rem .25rem 0 0; }
 @media (max-width: 640px) {
   .companion-action-modal-backdrop { align-items: flex-end; padding: 0.35rem; }
   .companion-action-modal { width: 100%; max-height: 92dvh; border-radius: 0.55rem 0.55rem 0.25rem 0.25rem; }
@@ -1495,3 +1478,64 @@ textarea,
 .error-boundary-detail { overflow-wrap: anywhere; color: #8b3434; font-family: monospace; font-size: 0.8rem !important; }
 button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+/* Live session diagnostics: readable status, not just color. */
+.connection-status-line { display: flex; align-items: center; gap: .55rem; font-size: 1.05rem; }
+.connection-status-indicator { display: inline-block; flex: 0 0 .72rem; width: .72rem; height: .72rem; border-radius: 50%; background: #8c570e; }
+.connection-status-indicator.is-ready { background: #27623c; }
+.connection-player-badge { flex: 0 0 auto; padding: .3rem .6rem; border-radius: .25rem; background: #edeef0; color: #42474c; font-weight: 700; font-size: .85rem; }
+.connection-player-badge.is-ready { background: #dceddf; color: #215830; }
+.connection-notice { color: #884900; background: #fff3dc; padding: .5rem; border-radius: .25rem; }
+
+/* Warden command workspace: one category at a time, expandable compact crew roster. */
+.warden-page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; border-bottom: 2px solid #343434; padding: 0 0 .7rem; margin: 0 auto 1rem; max-width: 90rem; }
+.warden-page-kicker { color: #555; font-size: .78rem; font-weight: 700; letter-spacing: .07em; }
+.warden-page-header h1 { margin: .15rem 0 0; font-size: clamp(1.35rem, 3vw, 2rem) !important; overflow-wrap: anywhere; }
+.warden-live-status { display: inline-flex; gap: .5rem; align-items: center; background: white; border: 1px solid #aaa; border-radius: .25rem; padding: .55rem .75rem; font-weight: 700; }
+.warden-page-body { width: 100%; max-width: 90rem; margin: 0 auto; min-width: 0; }
+.warden-command { display: grid; gap: .8rem; min-width: 0; }
+.warden-command nav.warden-command-tabs[aria-label] { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.6rem, 1fr)); gap: .35rem; padding: .4rem; margin: 0; background: #d7d7da; border-radius: .3rem; }
+.warden-command nav.warden-command-tabs[aria-label] button { flex: 1 1 auto; min-height: 2.5rem; padding: .5rem .65rem !important; font-size: .92rem !important; border: 1px solid transparent; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.warden-command-tabs button span { display: inline-block; font-size: .8em; margin-left: .35rem; opacity: .8; }
+.warden-command-panel { min-width: 0; background: #fff; border: 1px solid #b8b8ba; border-radius: .35rem; padding: clamp(.65rem, 2vw, 1rem); }
+.warden-command-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; justify-content: space-between; padding-bottom: .65rem; margin-bottom: .8rem; border-bottom: 1px solid #d5d5d5; }
+.warden-command-toolbar h2 { font-size: 1.2rem !important; font-weight: 800; }
+.warden-command-toolbar input { width: min(100%, 16rem); min-width: 0; }
+.warden-roster { display: grid; gap: .5rem; }
+.warden-roster-entry { min-width: 0; border: 1px solid #b8b8ba; border-radius: .25rem; overflow: hidden; }
+.warden-roster-entry summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 1.25fr) auto; align-items: center; gap: .6rem; padding: .65rem .8rem; background: #f5f5f5; }
+.warden-roster-entry summary::-webkit-details-marker { display: none; }
+.warden-roster-entry[open] summary { border-bottom: 1px solid #b8b8ba; }
+.warden-roster-name { display: grid; min-width: 0; gap: .15rem; overflow-wrap: anywhere; }
+.warden-roster-name strong { font-size: 1.02rem; }
+.warden-roster-name span { color: #555; font-size: .84rem; text-transform: capitalize; }
+.warden-roster-metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .35rem; }
+.warden-metric { display: flex; flex-direction: column; align-items: center; padding: .35rem .2rem; background: #fff; border: 1px solid #ddd; border-radius: .18rem; min-width: 0; }
+.warden-metric span { font-size: .75rem; text-transform: capitalize; color: #555; text-align: center; overflow-wrap: anywhere; }
+.warden-metric strong { font-size: 1.08rem; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.warden-metric.is-warning { background: #fff3dc; border-color: #b2782b; color: #884900; }
+.warden-roster-chevron { font-size: 1.4rem; transition: transform .15s; }
+.warden-roster-entry[open] .warden-roster-chevron { transform: rotate(180deg); }
+.warden-roster-details { display: grid; grid-template-columns: repeat(auto-fit,minmax(5.5rem,1fr)); gap: .4rem; padding: .7rem; }
+.warden-editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .8rem; align-items: start; margin-bottom: .8rem; min-width: 0; }
+.warden-editor-grid > * { min-width: 0; }
+@media (max-width: 640px) {
+  .warden-roster-entry summary { grid-template-columns: minmax(0,1fr) auto; }
+  .warden-roster-metrics { grid-column: 1 / -1; grid-row: 2; }
+  .warden-roster-chevron { grid-column: 2; grid-row: 1; }
+  .warden-command-toolbar input { width: 100%; }
+}
+
+.companion-sidebar-code, #warden-session-code, .companion-session-code strong { text-transform: none !important; }
+
+/* Size category buttons by their actual labels so counts cannot overlap adjacent tabs. */
+.warden-command nav.warden-command-tabs[aria-label] { display: flex; flex-wrap: wrap; }
+.warden-command nav.warden-command-tabs[aria-label] button { flex: 1 1 auto; min-width: max-content; font-size: .85rem !important; padding: .45rem .55rem !important; }
+@media (max-width: 760px) {
+  .companion-app-shell { grid-template-rows: auto minmax(0, 1fr); align-content: start; }
+  .companion-sidebar { align-self: start; min-height: 0; height: auto; }
+  .warden-app-shell .companion-sidebar-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .15rem; overflow: visible; }
+  .warden-app-shell .companion-sidebar { overflow: visible; }
+  .warden-app-shell .companion-sidebar-item { min-width: 0; width: 100%; padding: .3rem .1rem; gap: .2rem; }
+  .warden-app-shell .companion-sidebar-label { white-space: normal; font-size: .6rem !important; overflow-wrap: anywhere; text-align: center; }
+}

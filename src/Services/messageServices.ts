@@ -1,5 +1,6 @@
 import { GameMessage, StampedMessage } from "Messages/types";
 import { useState } from "react";
+import { uuidv4 } from "./storageServices";
 
 function getNow(): string {
   const now = new Date();
@@ -15,6 +16,7 @@ export function stamp(
     author: character.name,
     authorId: character.id,
     time: getNow(),
+    messageId: uuidv4(),
   };
 }
 

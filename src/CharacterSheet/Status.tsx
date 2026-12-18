@@ -2,15 +2,12 @@ import { allConditionDefinitionsDict, classDefinitionsDict } from "Rules/data";
 import { Block, Button, Title } from "UI/Atoms";
 import { Gauge } from "UI/Molecules";
 import { ReadWriteCharacter, SetMode } from "./types";
-import { GameMessage, Log } from "Messages/types";
-import { roll } from "Services/diceServices";
 
 export function Status({
   character,
   setCharacter,
   setMode,
-  log
-}: ReadWriteCharacter & SetMode & Log) {
+}: ReadWriteCharacter & SetMode) {
   return (
     <Block variant="light" small className="sheet-panel sheet-status-panel">
       <Title>Status report</Title>
@@ -61,13 +58,8 @@ export function Status({
         <Button className="sheet-outline-button" onClick={() => setMode({ mode: "PanicCheck" })}>Panic check</Button>
         <Button className="sheet-outline-button" onClick={() => setMode({ mode: "TakeDamage" })}>Take damage</Button>
         <Button className="sheet-outline-button" onClick={() => setMode({ mode: "RollWound" })}>Roll wound</Button>
-        <Button className="sheet-outline-button" onClick={() => deathCheck(log)}>Death check</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "DeathCheck" })}>Death check</Button>
       </div>
     </Block>
   );
-}
-
-function deathCheck(log: (m: GameMessage) => void) {
-  const rollValue = roll(1, 10);
-  log({ type: "DeathCheckMessage", props: { rollValue } });
 }

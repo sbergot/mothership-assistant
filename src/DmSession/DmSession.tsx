@@ -1,24 +1,24 @@
 import { MessagePanel } from "Messages/MessagePanel";
 import { Character, CustomEntry, Game, RevealedElement } from "Rules/types";
-import { DataConnection, Peer } from "peerjs";
+import { DataConnection } from "peerjs";
 import { useEffect, useRef, useState } from "react";
 import {
   AnyMessage,
-  ConnectionMetadata,
   GameMessage,
   Log,
   RevealedElements,
   StampedMessage,
   SyncMessage,
 } from "Messages/types";
-import { getDebouncer } from "helpers";
 import { Modes, ReadWriteGame } from "./types";
 import { DmSessionRouting } from "./DmSessionRouting";
 import { WardenView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
 import { stamp } from "Services/messageServices";
+import { CrewConnectionState, hostSessionCode, isStampedMessage, mergeSessionMessages, messageIdentity, playerConnectionKey, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
 
 interface Props extends ReadWriteGame {
+  gameId: string;
   view: WardenView;
   onViewChange(view: WardenView): void;
   onHome(): void;
@@ -26,17 +26,12 @@ interface Props extends ReadWriteGame {
 const wardenModes: Record<WardenView, Modes["mode"]> = { crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips" };
 const routeMode = (view: WardenView): Modes => ({ mode: wardenModes[view] } as Modes);
 
-type ConnectionState = "opened" | "closed" | "error";
-
-const MAX_MESSAGE_NBR = 500;
-
-interface ConnectionInfo {
+export interface ConnectionInfo {
   id: string;
   character: Character | null;
-  state: ConnectionState;
+  state: CrewConnectionState;
 }
 
-const gameSyncDebouncer = getDebouncer(500);
 
 function getRevealedElements(elts: CustomEntry[]): RevealedElement[] {
   return elts
@@ -55,218 +50,182 @@ function getAllRevealedElements(game: Game): RevealedElement[] {
   ];
 }
 
-function rotateArray<T>(arr: T[], limit: number): T[] {
-  return arr.slice(Math.max(arr.length - limit, 0));
-}
-
 function useDmConnection(
+  gameId: string,
   messages: StampedMessage[],
   revealedElements: RevealedElement[],
   storeMessage: (m: StampedMessage) => void
 ) {
-  const [sessionCode, setSessionCode] = useState("");
-  const [connectionsState, setConnectionsState] = useState<
-    Record<string, ConnectionInfo>
-  >({});
-  const connectionsStateRef = useRef(connectionsState);
-  connectionsStateRef.current = connectionsState;
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
-  const revealedElementsRef = useRef(revealedElements);
-  revealedElementsRef.current = revealedElements;
-  const debounceRef = useRef(false);
-  const peerRef = useRef<Peer | null>(null);
-  const playerConnectionsRef = useRef<Record<string, DataConnection>>({});
-  const [transientMessages, setTransientMessages] =
-    useState<StampedMessage[]>(messages);
+  const sessionCode = hostSessionCode(gameId);
+  const [status, setStatus] = useState<SessionStatus>("connecting");
+  const [detail, setDetail] = useState("");
+  const [connections, setConnections] = useState<ConnectionInfo[]>([]);
+  const records = useRef(new Map<string, ConnectionInfo>());
+  const channels = useRef(new Map<string, DataConnection>());
+  const history = useRef(messages.filter(isStampedMessage));
+  const [transientMessages, setTransientMessages] = useState(history.current);
+  const revealedRef = useRef(revealedElements);
+  revealedRef.current = revealedElements;
+  const storeRef = useRef(storeMessage);
+  storeRef.current = storeMessage;
+  const lifecycleRef = useRef<ReturnType<typeof startPeerLifecycle> | null>(null);
 
-  function initialize() {
-    if (debounceRef.current) {
+  function publish() { setConnections([...records.current.values()]); }
+  function mark(id: string, state: CrewConnectionState, character?: Character) {
+    records.current.set(id, { id, state, character: character ?? records.current.get(id)?.character ?? null });
+    publish();
+  }
+  function broadcast(message: StampedMessage | SyncMessage) {
+    for (const [id, channel] of channels.current) {
+      if (records.current.get(id)?.state === "opened" && !sendSessionMessage(channel, message)) {
+        channels.current.delete(id);
+        mark(id, "closed");
+        channel.close();
+      }
+    }
+  }
+
+  function sendAll(stamped: StampedMessage, origin?: DataConnection) {
+    const key = messageIdentity(stamped);
+    if (history.current.some((message) => messageIdentity(message) === key)) {
+      // A retry can repeat an unacknowledged message. Acknowledge it without storing/broadcasting twice.
+      if (origin && !stamped.wardenOnly) sendSessionMessage(origin, stamped);
       return;
     }
-    debounceRef.current = true;
-    const peer = new Peer();
-    peerRef.current = peer;
-    playerConnectionsRef.current = {};
-    setConnectionsState({});
-
-    peer.on("open", function (id) {
-      console.log("peer connected with id: " + id);
-      setSessionCode(id);
-    });
-
-    peer.on("connection", function (c) {
-      console.log("Peer connected");
-      ready(c);
-    });
-    peer.on("disconnected", function () {
-      console.log("Connection lost. Please reconnect");
-    });
-    peer.on("close", function () {
-      console.log("Peer destroyed");
-      playerConnectionsRef.current = {};
-      setConnectionsState({});
-    });
-    peer.on("error", function (err) {
-      console.log(err);
-    });
-    function ready(conn: DataConnection) {
-      const metadata: ConnectionMetadata = conn.metadata;
-      playerConnectionsRef.current[metadata.browserId] = conn;
-      setConnectionsState((cs) => ({
-        ...cs,
-        [metadata.browserId]: {
-          character: null,
-          id: metadata.browserId,
-          state: "opened",
-        },
-      }));
-
-      conn.on("data", function (data) {
-        console.debug("Data received", data);
-        const typeData = data as AnyMessage;
-        if (typeData.type === "UpdateChar") {
-          const newChar = typeData.props.character;
-          setConnectionsState((cs) => ({
-            ...cs,
-            [metadata.browserId]: {
-              character: newChar,
-              id: metadata.browserId,
-              state: "opened",
-            },
-          }));
-          return;
-        }
-        if (typeData.type === "MessageHistoryRequest") {
-          const response: SyncMessage = {
-            type: "MessageHistoryResponse",
-            props: {
-              messages: messagesRef.current.filter((m) => !m.wardenOnly),
-            },
-          };
-          conn.send(response);
-          return;
-        }
-        if (typeData.type === "MessageHistoryResponse") {
-          return;
-        }
-        if (typeData.type === "RevealedElementsRequest") {
-          const response: SyncMessage = {
-            type: "RevealedElementsResponse",
-            props: { revealedElements: revealedElementsRef.current },
-          };
-          conn.send(response);
-          return;
-        }
-        if (typeData.type === "RevealedElementsResponse") {
-          return;
-        }
-        sendAll(typeData);
-      });
-
-      conn.on("close", function () {
-        console.log("Connection destroyed");
-        delete playerConnectionsRef.current[metadata.browserId];
-        setConnectionsState((cs) => ({
-          ...cs,
-          [metadata.browserId]: {
-            character: null,
-            id: metadata.browserId,
-            state: "closed",
-          },
-        }));
-      });
-
-      conn.on("error", (e) => {
-        console.error("connexion error", e);
-        setConnectionsState((cs) => ({
-          ...cs,
-          [metadata.browserId]: {
-            ...cs[metadata.browserId],
-            state: "error",
-          },
-        }));
-      });
-    }
+    history.current = mergeSessionMessages(history.current, [stamped]);
+    if (!stamped.transient) storeRef.current(stamped);
+    setTransientMessages(history.current);
+    if (!stamped.wardenOnly) broadcast(stamped);
   }
 
-  function sendAll(stamped: StampedMessage) {
-    if (!stamped.transient) {
-      storeMessage(stamped);
-    }
-    setTransientMessages((tms) =>
-      rotateArray([...tms, stamped], MAX_MESSAGE_NBR)
-    );
-    if (playerConnectionsRef.current && !stamped.wardenOnly) {
-      Object.values(playerConnectionsRef.current).forEach((c) => {
-        c.send(stamped);
-      });
-    }
-  }
-
-  function log(m: GameMessage) {
-    const stamped = stamp({ id: "warden", name: "warden" }, m);
-    sendAll(stamped);
+  function log(message: GameMessage) {
+    sendAll(stamp({ id: "warden", name: "warden" }, message));
   }
 
   function updateConnectedCharacter(characterId: string, setter: (character: Character) => Character): boolean {
-    const match = Object.entries(connectionsStateRef.current).find(([, info]) => info.state === "opened" && info.character?.id === characterId);
-    if (!match) return false;
-    const [browserId, info] = match;
-    const connection = playerConnectionsRef.current[browserId];
-    if (!connection || !info.character) return false;
-    const nextCharacter = setter(info.character);
-    const update: SyncMessage = { type: "UpdateChar", props: { character: nextCharacter } };
-    try {
-      connection.send(update);
-      setConnectionsState((current) => ({ ...current, [browserId]: { ...current[browserId], character: nextCharacter } }));
-      return true;
-    } catch (error) {
-      console.error("Could not update connected character", error);
-      return false;
-    }
+    const match = [...records.current.values()].find((info) => info.state === "opened" && info.character?.id === characterId);
+    if (!match?.character) return false;
+    const connection = channels.current.get(match.id);
+    if (!connection?.open) return false;
+    const next = setter(match.character);
+    if (!sendSessionMessage(connection, { type: "UpdateChar", props: { character: next } })) return false;
+    mark(match.id, "opened", next);
+    return true;
   }
 
-  function updateRevealedElements(c: Game) {
-    const response: SyncMessage = {
-      type: "RevealedElementsResponse",
-      props: { revealedElements: getAllRevealedElements(c) },
-    };
-    if (playerConnectionsRef.current) {
-      Object.values(playerConnectionsRef.current).forEach((c) => {
-        c.send(response);
-      });
-    }
+  function updateRevealedElements(game: Game) {
+    revealedRef.current = getAllRevealedElements(game);
+    broadcast({ type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
   }
 
   useEffect(() => {
-    initialize();
-    return () => {
-      Object.values(playerConnectionsRef.current).forEach((connection) => connection.close());
-      playerConnectionsRef.current = {};
-      debounceRef.current = false;
-      peerRef.current?.destroy();
-      peerRef.current = null;
-    };
-  }, []);
+    const lastSeen = new Map<string, number>();
+    const handshakeTimers = new Map<DataConnection, ReturnType<typeof setTimeout>>();
+    // Each replacement owns its own handlers; delayed close events cannot remove the new player.
+    function attach(channel: DataConnection) {
+      const id = playerConnectionKey(channel.metadata, channel.peer);
+      const old = channels.current.get(id);
+      channels.current.set(id, channel);
+      mark(id, "connecting");
+      old?.close();
+      lastSeen.set(id, Date.now());
+      const isCurrent = () => channels.current.get(id) === channel;
+      const clearHandshake = () => { clearTimeout(handshakeTimers.get(channel)); handshakeTimers.delete(channel); };
+      function close(state: CrewConnectionState) {
+        clearHandshake();
+        if (!isCurrent()) return;
+        channels.current.delete(id);
+        lastSeen.delete(id);
+        mark(id, state);
+        channel.close();
+      }
+      handshakeTimers.set(channel, setTimeout(() => close("error"), 25000));
 
-  return {
-    sessionCode,
-    connections: Object.values(connectionsState),
-    log,
-    updateRevealedElements,
-    updateConnectedCharacter,
-    messages: transientMessages,
-  };
+      channel.on("data", (data) => {
+        if (!isCurrent() || !data || typeof data !== "object") return;
+        const message = data as AnyMessage;
+        lastSeen.set(id, Date.now());
+        if (message.type === "UpdateChar") {
+          const character = message.props?.character;
+          if (!character || typeof character.id !== "string" || typeof character.name !== "string" || !Array.isArray(character.contractors)) return;
+          const previous = records.current.get(id)?.character;
+          if (previous && previous.id !== character.id && records.current.get(id)?.state === "opened") return;
+          clearHandshake();
+          mark(id, "opened", character);
+          return;
+        }
+        // A data channel is not a joined player until a character was received.
+        if (records.current.get(id)?.state !== "opened") return;
+        if (message.type === "MessageHistoryRequest") {
+          sendSessionMessage(channel, { type: "MessageHistoryResponse", props: { sessionVersion: 2, messages: history.current.filter((item) => !item.wardenOnly) } });
+        } else if (message.type === "RevealedElementsRequest") {
+          sendSessionMessage(channel, { type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
+        } else if (message.type === "SessionPing") {
+          sendSessionMessage(channel, { type: "SessionPong", props: {} });
+        } else if (isStampedMessage(message)) {
+          const author = records.current.get(id)?.character;
+          if (author) sendAll({ ...message, author: author.name, authorId: author.id, wardenOnly: false }, channel);
+        }
+      });
+      channel.on("close", () => close("closed"));
+      channel.on("error", () => close("error"));
+      channel.on("iceStateChanged", (state) => { if (state === "failed" || state === "closed") close("closed"); });
+    }
+
+    function reset() {
+      const old = [...channels.current.values()];
+      channels.current.clear();
+      lastSeen.clear();
+      for (const timer of handshakeTimers.values()) clearTimeout(timer);
+      handshakeTimers.clear();
+      for (const [id, record] of records.current) records.current.set(id, { ...record, state: "closed" });
+      publish();
+      old.forEach((channel) => channel.close());
+    }
+
+    const lifecycle = startPeerLifecycle(sessionCode, {
+      onStatus(next, reason) { setStatus(next); setDetail(reason); },
+      onOpen(_peer, ready) { ready(); },
+      onReset: reset,
+      onConnection: attach,
+    });
+    lifecycleRef.current = lifecycle;
+    const heartbeat = setInterval(() => {
+      for (const [id, channel] of channels.current) {
+        // Only modern clients send heartbeats; older versions still use ICE/close events.
+        if (channel.metadata?.characterId && Date.now() - (lastSeen.get(id) ?? 0) > 65000) {
+          channels.current.delete(id);
+          lastSeen.delete(id);
+          mark(id, "closed");
+          channel.close();
+        }
+      }
+    }, 10000);
+    const onOnline = () => lifecycle.retry();
+    window.addEventListener("online", onOnline);
+    return () => {
+      clearInterval(heartbeat);
+      window.removeEventListener("online", onOnline);
+      const old = [...channels.current.values()];
+      channels.current.clear();
+      for (const timer of handshakeTimers.values()) clearTimeout(timer);
+      handshakeTimers.clear();
+      lifecycleRef.current = null;
+      lifecycle.stop();
+      old.forEach((channel) => channel.close());
+    };
+  }, [sessionCode]);
+
+  return { sessionCode, connections, status, detail, retryConnection: () => lifecycleRef.current?.retry(), log, updateRevealedElements, updateConnectedCharacter, messages: transientMessages };
 }
 
-export function DmSession({ game, setGame, view, onViewChange, onHome }: Props) {
+export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }: Props) {
   const revealedElements: RevealedElement[] = getAllRevealedElements(game);
-  const { sessionCode, connections, log, messages, updateRevealedElements, updateConnectedCharacter } =
-    useDmConnection(game.messages, revealedElements, (m) => {
+  const { sessionCode, connections, status, detail, retryConnection, log, messages, updateRevealedElements, updateConnectedCharacter } =
+    useDmConnection(gameId, game.messages, revealedElements, (m) => {
       setGame((g) => ({
         ...g,
-        messages: rotateArray([...g.messages, m], MAX_MESSAGE_NBR),
+        messages: mergeSessionMessages(g.messages, [m]),
       }));
     });
   const [action, setAction] = useState<{ view: WardenView; mode: Modes } | null>(null);
@@ -280,14 +239,9 @@ export function DmSession({ game, setGame, view, onViewChange, onHome }: Props) 
   const timerRef = useRef(game.timers);
   timerRef.current = game.timers;
 
-  function setGameAndUpdate(setter: (c: Game) => Game) {
-    function newSetter(c: Game): Game {
-      const newGame = setter(c);
-      gameSyncDebouncer(() => updateRevealedElements(newGame));
-      return newGame;
-    }
-    setGame(newSetter);
-  }
+  const revealedKey = JSON.stringify(revealedElements);
+  useEffect(() => { updateRevealedElements(game); }, [revealedKey]);
+  const setGameAndUpdate = setGame;
 
   useEffect(() => {
     if (game.timers.some((t) => !t.isPaused)) {
@@ -348,6 +302,7 @@ export function DmSession({ game, setGame, view, onViewChange, onHome }: Props) 
       const delta = nextTick.getTime() - previousTick.getTime();
       previousTick = nextTick;
 
+      if (!timersToUpdate.length) return;
       setGame((g) => {
         return {
           ...g,
@@ -377,6 +332,9 @@ export function DmSession({ game, setGame, view, onViewChange, onHome }: Props) 
       characters={characters}
       setCharacter={updateConnectedCharacter}
       sessionCode={sessionCode}
+      connectionStatus={status}
+      connectionDetail={detail}
+      retryConnection={retryConnection}
       onHome={onHome}
       connections={connections}
       mode={mode}

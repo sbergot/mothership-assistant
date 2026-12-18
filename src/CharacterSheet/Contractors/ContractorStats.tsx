@@ -2,11 +2,11 @@ import { SetMode } from "CharacterSheet/types";
 import { Block, Button, Title } from "UI/Atoms";
 import { Rating } from "UI/Molecules";
 import { ReadWriteContractor } from "./types";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { simpleRoll } from "Services/diceServices";
 import { useState } from "react";
 
-export function ContractorStats({ contractor, setContractor, setMode, log }: ReadWriteContractor & SetMode & Log) {
+export function ContractorStats({ contractor, setContractor, setMode, log, onRollStart }: ReadWriteContractor & SetMode & RollLog) {
   const [motivationConflict, setMotivationConflict] = useState(false);
   function rollLoyalty(disadvantage = false) {
     const atDisadvantage = disadvantage || !!contractor.unpaid;
@@ -15,7 +15,8 @@ export function ContractorStats({ contractor, setContractor, setMode, log }: Rea
     const success = !motivationConflict && result < contractor.loyalty && result < 90;
     const conflict = motivationConflict ? " Motivation overrides Loyalty; the contractor follows their own agenda." : "";
     const payment = contractor.unpaid ? " Unpaid: Disadvantage applies." : "";
-    log({ type: "SimpleMessage", props: { content: `${contractor.name} Loyalty Save${atDisadvantage ? " [-]" : ""}: ${rolls.map((value) => value + 1).join(" / ")} vs ${contractor.loyalty} — ${success ? "SUCCESS: they help the crew." : "FAILURE: they act in their own interest."}${payment}${conflict}` } });
+    onRollStart?.();
+    log({ type: "SimpleMessage", props: { outcome: success ? "success" : "failure", content: `${contractor.name} Loyalty Save${atDisadvantage ? " [-]" : ""}: ${rolls.map((value) => value + 1).join(" / ")} vs ${contractor.loyalty} — ${success ? "SUCCESS: they help the crew." : "FAILURE: they act in their own interest."}${payment}${conflict}` } });
   }
   return (
     <Block variant="light">

@@ -1,5 +1,5 @@
 import { analyseStatRoll, updateInList } from "helpers";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { useState } from "react";
 import { allStats } from "Rules/data";
 import { CharacterSkill, RollMode, StatType } from "Rules/types";
@@ -10,7 +10,7 @@ import { ReadWriteCharacter, SetMode } from "./types";
 import { allSkillsDict } from "Rules/Data/skills";
 import { spendAmmoForWeapon } from "Services/characterServices";
 
-interface Props extends ReadWriteCharacter, Log, SetMode {
+interface Props extends ReadWriteCharacter, RollLog, SetMode {
   weaponId?: string;
 }
 
@@ -18,12 +18,16 @@ export function RollStat({
   character,
   setCharacter,
   log,
+  onRollStart,
   setMode,
   weaponId,
 }: Props) {
   const [stat, setStat] = useState<StatType>("combat");
   const [skill, setSkill] = useState<CharacterSkill | null>(null);
   const [rollMode, setRollMode] = useState<RollMode>("normal");
+
+  const weapon = character.weapons.find((item) => item.id === weaponId);
+  const canRoll = weaponId === undefined || (!!weapon && (weapon.magazineSize === null || (weapon.shots ?? 0) > 0));
 
   return (
     <Block variant="light">
@@ -79,7 +83,9 @@ export function RollStat({
         <Button
           dark
           rounded
+          disabled={!canRoll}
           onClick={() => {
+            onRollStart?.();
             const results = rollStat({
               stat: { value: character[stat], name: stat },
               skill,
@@ -111,7 +117,6 @@ export function RollStat({
             if (weaponId !== undefined) {
               setCharacter((c) => spendAmmoForWeapon(c, weaponId));
             }
-            setMode({ mode: "CharacterSheet" });
           }}
         >
           roll

@@ -1,5 +1,5 @@
 import { analyseSaveRoll } from "helpers";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { useState } from "react";
 import { allSaves } from "Rules/data";
 import { CharacterSkill, RollMode, SaveType } from "Rules/types";
@@ -9,9 +9,9 @@ import { SelectableRating, Skill } from "UI/Molecules";
 import { ReadWriteCharacter, SetMode } from "./types";
 import { allSkillsDict } from "Rules/Data/skills";
 
-interface Props extends ReadWriteCharacter, Log, SetMode {}
+interface Props extends ReadWriteCharacter, RollLog, SetMode {}
 
-export function RollSave({ character, setCharacter, log, setMode }: Props) {
+export function RollSave({ character, setCharacter, log, setMode, onRollStart }: Props) {
   const [save, setSave] = useState<SaveType>("body");
   const [skill, setSkill] = useState<CharacterSkill | null>(null);
   const [rollMode, setRollMode] = useState<RollMode>("normal");
@@ -71,6 +71,7 @@ export function RollSave({ character, setCharacter, log, setMode }: Props) {
           dark
           rounded
           onClick={() => {
+            onRollStart?.();
             const results = rollSave({
 	      save: { value: character[save], name: save },
 	      skill,
@@ -84,7 +85,6 @@ export function RollSave({ character, setCharacter, log, setMode }: Props) {
             if (!analysis.isSuccess) {
               setCharacter((c) => ({ ...c, stress: c.stress + 1 }));
             }
-            setMode({ mode: "CharacterSheet" });
           }}
         >
           roll

@@ -8,11 +8,12 @@ import { NpcShort } from "UI/Organisms/NpcShort";
 import { roll } from "Services/diceServices";
 
 interface Props extends ReadWriteGame {
+  query?: string;
   characters: Character[];
   setCharacter(id: string, setter: (character: Character) => Character): boolean;
 }
 
-export function NPCs({ game, setGame, characters, setCharacter }: Props) {
+export function NPCs({ game, setGame, characters, setCharacter, query = "" }: Props) {
   const [newNpcName, setNewNpcName] = useState("");
   const [transferringNpcId, setTransferringNpcId] = useState("");
   const [targetCharacterId, setTargetCharacterId] = useState("");
@@ -78,8 +79,24 @@ export function NPCs({ game, setGame, characters, setCharacter }: Props) {
 
   return (
     <>
-      <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-        {game.npcs.map((npc) => (
+      <form
+        className="mb-3 grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!newNpcName.trim()) return;
+          setGame((current) => ({ ...current, npcs: [...current.npcs, newNpc(newNpcName.trim())] }));
+          setNewNpcName("");
+        }}
+      >
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-semibold">New NPC</span>
+          <input className="input" placeholder="Name" value={newNpcName} onChange={(event) => setNewNpcName(event.target.value)} />
+        </label>
+        <Button submit dark disabled={!newNpcName.trim()} onClick={() => {}}>Create NPC</Button>
+      </form>
+      {!game.npcs.some((entry) => entry.name.toLowerCase().includes(query)) && <p className="sheet-empty-state mb-3">{query ? "No entries match this search." : "No entries yet. Create one above."}</p>}
+      <div className="warden-editor-grid">
+        {game.npcs.filter((entry) => entry.name.toLowerCase().includes(query)).map((npc) => (
           <NpcShort
             key={npc.id}
             npc={npc}
@@ -110,21 +127,7 @@ export function NPCs({ game, setGame, characters, setCharacter }: Props) {
           {transferError && <p className="mt-2 text-xs text-red-200" role="alert">{transferError}</p>}
         </Block>
       )}
-      <form
-        className="mt-3 grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!newNpcName.trim()) return;
-          setGame((current) => ({ ...current, npcs: [...current.npcs, newNpc(newNpcName.trim())] }));
-          setNewNpcName("");
-        }}
-      >
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11px] font-semibold">New NPC</span>
-          <input className="input" placeholder="Name" value={newNpcName} onChange={(event) => setNewNpcName(event.target.value)} />
-        </label>
-        <Button submit dark disabled={!newNpcName.trim()} onClick={() => {}}>Create NPC</Button>
-      </form>
+
     </>
   );
 }

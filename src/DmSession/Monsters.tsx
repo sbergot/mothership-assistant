@@ -12,7 +12,8 @@ export function Monsters({
   setGame,
   setMode,
   log,
-}: ReadWriteGame & SetDmMode & Log) {
+  query = "",
+}: ReadWriteGame & SetDmMode & Log & { query?: string }) {
   const [newMonsterName, setNewMonsterName] = useState("");
   const { monsters } = game;
 
@@ -36,8 +37,24 @@ export function Monsters({
   return (
     <>
       <p className="mb-2 text-[11px] text-mother-4">Hold Shift for advantage · Ctrl for disadvantage</p>
-      <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
-        {monsters.map((c) => (
+      <form
+        className="mb-3 grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!newMonsterName.trim()) return;
+          setGame((g) => ({ ...g, monsters: [...g.monsters, newMonster(newMonsterName.trim())] }));
+          setNewMonsterName("");
+        }}
+      >
+        <label className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-semibold">New monster</span>
+          <input className="input" placeholder="Name" value={newMonsterName} onChange={(e) => setNewMonsterName(e.target.value)} />
+        </label>
+        <Button submit dark disabled={!newMonsterName.trim()} onClick={() => {}}>Create monster</Button>
+      </form>
+      {!monsters.some((entry) => entry.name.toLowerCase().includes(query)) && <p className="sheet-empty-state mb-3">{query ? "No entries match this search." : "No entries yet. Create one above."}</p>}
+      <div className="warden-editor-grid">
+        {monsters.filter((entry) => entry.name.toLowerCase().includes(query)).map((c) => (
           <MonsterShort
             key={c.id}
             monster={c}
@@ -58,21 +75,7 @@ export function Monsters({
           />
         ))}
       </div>
-      <form
-        className="mt-3 grid min-w-0 grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!newMonsterName.trim()) return;
-          setGame((g) => ({ ...g, monsters: [...g.monsters, newMonster(newMonsterName.trim())] }));
-          setNewMonsterName("");
-        }}
-      >
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11px] font-semibold">New monster</span>
-          <input className="input" placeholder="Name" value={newMonsterName} onChange={(e) => setNewMonsterName(e.target.value)} />
-        </label>
-        <Button submit dark disabled={!newMonsterName.trim()} onClick={() => {}}>Create monster</Button>
-      </form>
+
     </>
   );
 }

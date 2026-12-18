@@ -53,12 +53,13 @@ export function Root() {
     if (!entry) return unavailable("This character is not saved in this browser. Import its backup or choose another character from the main menu.");
     return <PlayerSession key={`${route.characterId}:${route.sessionCode}`} character={entry.value}
       setCharacter={(setter) => characterRepo.update(route.characterId, setter)} sessionCode={route.sessionCode}
-      view={route.view} onViewChange={(view) => navigate({ ...route, view })} onHome={goHome} />;
+      view={route.view} onViewChange={(view) => navigate({ ...route, view })} onHome={goHome}
+      onSessionChange={(sessionCode) => navigate({ ...route, sessionCode: sessionCode.trim(), view: "online" })} />;
   }
   if (route.mode === "DmSession") {
     const entry = gamesRepo.getEntries().find((item) => item.id === route.gameId);
     if (!entry) return unavailable("This Warden game is not saved in this browser. Import its backup or choose another game from the main menu.");
-    return <DmSession key={route.gameId} game={entry.value} setGame={(setter) => gamesRepo.update(route.gameId, setter)}
+    return <DmSession key={route.gameId} gameId={route.gameId} game={entry.value} setGame={(setter) => gamesRepo.update(route.gameId, setter)}
       view={route.view} onViewChange={(view) => navigate({ ...route, view })} onHome={goHome} />;
   }
   return <div className="main-menu-shell route-unavailable"><h1>Page not found</h1><p>This address does not match a Mothership Assistant page. Your saved data is unchanged.</p><button className="sheet-dark-button" onClick={goHome}>Back to main menu</button></div>;

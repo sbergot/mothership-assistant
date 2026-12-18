@@ -2,6 +2,24 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.2.2 — Roll dialogs and online sessions
+
+- Roll results appear directly inside the open action dialog. Green indicates success, red failure, stronger colors critical outcomes, amber damage/panic/wound effects, and gray neutral totals. The collapsible chat remains the roll history.
+- The Warden's Crew workspace has separate searchable Players, Contractors, Monsters, NPCs and Custom tabs; expand roster rows to see additional stats.
+
+### Joining an online game
+1. Warden: open a saved game, then **Connections**. Wait for **Ready to host**, then copy the session code.
+2. Players: open their own saved character and choose **Online**, paste the code, and choose **Join session**. Alternatively use the main menu's Join session action.
+3. The Warden sees synced players on **Crew** and **Connections**. Open the floating chat control on either device to see rolls.
+4. Keep the Warden page open. The code survives route navigation and host refresh; players retry automatically. Both sides can retry manually when needed. Rolls created during a temporary disconnect remain visible locally and queue for delivery in that open workspace; leaving/reloading a disconnected workspace can discard unsent rolls. A session code grants joining access, not authenticated user accounts.
+
+### Connection troubleshooting
+- Upgrade every player and the Warden to v0.2.2; use the **new** stable Warden code, not an earlier version's temporary code.
+- If the host is not Ready, check that it can reach the signaling server and is not hosting the same saved game in another tab/device.
+- If signaling succeeds but the connection times out, WebRTC may be blocked by a firewall, VPN, restrictive NAT, or corporate network. Both sides should allow WebRTC, use HTTPS for public deployment, and try another network.
+- The default is PeerJS cloud signaling and the library's default ICE settings. For a managed deployment, copy the example variables from `.env.example` into `.env.local`, configure your own PeerServer and TURN service if necessary, and rebuild. Both Warden and players must use the same signaling configuration. ICE credentials are client-visible: use appropriately scoped, short-lived credentials. The app does not bundle a hosted signaling or TURN server.
+- Run `npm test -- --run` and `npm run build` for regression/build checks. Validate connectivity on the actual deployment and networks before a game: local/mocked transport tests cannot certify public WebRTC or TURN availability.
+
 ## Implemented features
 
 - Character creation, solo play, PeerJS multiplayer sessions and Warden tools.
@@ -63,7 +81,7 @@ All application data is stored locally in the browser. Export character, game an
 
 ## Quick acceptance checks
 
-1. Start a Warden session and open **Connections**. Confirm the session code is visible and a joining player appears with an `opened` status.
+1. Start a Warden session and open **Connections**. Confirm the session code is visible and a joining player appears with a Connected status.
 2. Add an NPC, choose **Transfer to contractor**, assign a connected character, and confirm the contractor appears on that player's sheet while the NPC disappears from the Warden list.
 3. Open **Library**. Edit a weapon or contractor, export its table, import it again, then use the main-menu library backup to export/import all tables.
 4. Import the bundled Companion-style JSON sample or a mobile-app character export. Export the imported character again and confirm the JSON retains the Companion field layout.
@@ -93,7 +111,7 @@ This version uses browser History API routes rather than a single in-memory menu
 | `/warden/<game-id>/library` | Library |
 | `/warden/<game-id>/ships` | Ships |
 
-Player multiplayer URLs retain the connection code as `?session=...`. Navigation between sections does not recreate the session component. Refresh restores the selected saved record and section; contextual action dialogs intentionally do not restore after reload. Local storage remains browser/origin-specific. A Warden reload recreates the PeerJS host, which may issue a new session code; uninterrupted reconnect is a later networking milestone. Solo message history and inline results remain session-local. The creator saves confirmed steps, not edits that have not yet been confirmed. Use the Main menu button to leave either workspace. Browser Back/Forward works between routes.
+Player multiplayer URLs retain the connection code as `?session=...`. Navigation between sections does not recreate the session component. Refresh restores the selected saved record and section; contextual action dialogs intentionally do not restore after reload. Local storage remains browser/origin-specific. A Warden reload recreates the PeerJS host with the same stable session code; players retry and resync automatically. Solo message history is session-local and roll outcomes are scoped to their open dialog. The creator saves confirmed steps, not edits that have not yet been confirmed. Use the Main menu button to leave either workspace. Browser Back/Forward works between routes.
 
 ### Run and deploy
 
@@ -109,5 +127,5 @@ The release archive does not redistribute typeface binaries. Retain the `public/
 - Open an existing character, switch to Gear/Crew, refresh each route, and use browser Back/Forward. Use Main menu to exit.
 - Create and resume a Warden game, navigate each Warden tool, reload and verify the same saved game and view appear.
 - Try a missing character/game URL; the application should show a recovery screen, not crash.
-- Open a weapon action modal, roll, and verify the inline result and log. Check that the modal does not navigate away from its workspace.
+- Open a weapon action modal, roll, and verify the result in the dialog and the optional chat history. Check that the modal does not navigate away from its workspace.
 - Join a live Warden session, navigate between player views and verify the connection is not recreated. Refresh the player URL and verify the join attempt uses the same session code. Leave through Main menu and verify peer cleanup.

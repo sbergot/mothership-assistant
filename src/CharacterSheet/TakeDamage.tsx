@@ -1,5 +1,5 @@
-import { Log } from "Messages/types";
-import { SetMode, WriteCharacter } from "./types";
+import { RollLog } from "Messages/types";
+import { SetMode, ReadWriteCharacter } from "./types";
 import { useState } from "react";
 import { Block, Button, Divider, Title } from "UI/Atoms";
 import { InflictedDamage, InflictedDamageType } from "Rules/types";
@@ -14,7 +14,9 @@ export function TakeDamage({
   setCharacter,
   setMode,
   log,
-}: WriteCharacter & SetMode & Log) {
+  onRollStart,
+  character,
+}: ReadWriteCharacter & SetMode & RollLog) {
   const [damage, setDamage] = useState<InflictedDamage>({
     amount: { result: 0, rolls: [0] },
     inflicted: "health",
@@ -86,8 +88,9 @@ export function TakeDamage({
             dark
             rounded
             onClick={() => {
-              setCharacter((c) => applyDamage(c, log, damage));
-              setMode({ mode: "CharacterSheet" });
+              onRollStart?.();
+              const next = applyDamage(character, log, damage);
+              setCharacter(() => next);
             }}
           >
             take damage

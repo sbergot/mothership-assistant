@@ -28,9 +28,11 @@ export interface Message<T extends string, P> {
 
 export interface SimpleMessage {
   content: string;
+  outcome?: "success" | "failure";
 }
 
 export interface MessageHistory {
+  sessionVersion?: number;
   messages: StampedMessage[];
 }
 
@@ -43,7 +45,9 @@ export type SyncMessage =
   | Message<"RevealedElementsRequest", {}>
   | Message<"RevealedElementsResponse", RevealedElements>
   | Message<"MessageHistoryRequest", {}>
-  | Message<"MessageHistoryResponse", MessageHistory>;
+  | Message<"MessageHistoryResponse", MessageHistory>
+  | Message<"SessionPing", {}>
+  | Message<"SessionPong", {}>;
 
 export type GameMessage =
   | Message<"GenericRollMessage", GenericRollResult>
@@ -79,6 +83,7 @@ export type StampedMessage = GameMessage & {
   authorId: string;
   author: string;
   time: string;
+  messageId?: string;
 };
 
 export type AnyMessage = StampedMessage | SyncMessage;
@@ -87,6 +92,11 @@ export interface Log {
   log(m: GameMessage): void;
 }
 
+export interface RollLog extends Log {
+  onRollStart?(): void;
+}
+
 export interface ConnectionMetadata {
   browserId: string;
+  characterId?: string;
 }

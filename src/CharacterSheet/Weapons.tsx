@@ -1,9 +1,7 @@
 import { Block, Button, Title } from "UI/Atoms";
 import { Weapon as WeaponType } from "Rules/types";
 import { ReadWriteBaseChar, SetMode, WriteBaseChar } from "./types";
-import { spendAmmoForWeapon } from "Services/characterServices";
 import { Log } from "Messages/types";
-import { rollDamages } from "Services/damageServices";
 
 export function Weapons({
   character,
@@ -50,14 +48,6 @@ function Weapon({ weapon, setCharacter, setMode, log, strength = 0 }: WeaponProp
   const magazineSize = weapon.magazineSize ?? 0;
   const reloads = weapon.magazines ?? 0;
 
-  function dealDamage() {
-    if (hasAmmo && currentShots <= 0) return;
-    if (hasAmmo) setCharacter((character) => spendAmmoForWeapon(character, weapon.id));
-    log({
-      type: "DamageMessage",
-      props: { ...rollDamages(weapon.damage[0], weapon.critical, false, "", strength) },
-    });
-  }
 
   return (
     <article className="sheet-weapon-card">
@@ -105,7 +95,7 @@ function Weapon({ weapon, setCharacter, setMode, log, strength = 0 }: WeaponProp
         >
           Attack
         </Button>
-        <Button className="sheet-dark-button" onClick={dealDamage} disabled={hasAmmo && currentShots === 0}>
+        <Button className="sheet-dark-button" onClick={() => setMode({ mode: "RollDamage", weaponId: weapon.id })} disabled={hasAmmo && currentShots === 0}>
           Damage
         </Button>
       </div>

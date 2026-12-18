@@ -9,7 +9,7 @@ import { ViewArmor } from "CharacterSheet/ViewArmor";
 import { ViewEquipment } from "CharacterSheet/ViewEquipment";
 import { ViewWeapon } from "CharacterSheet/ViewWeapon";
 import { Weapons } from "CharacterSheet/Weapons";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { useState } from "react";
 import { Contractor } from "Rules/types";
 import { Button } from "UI/Atoms";
@@ -17,9 +17,10 @@ import { ContractorIdentity } from "./ContractorIdentity";
 import { ContractorStats } from "./ContractorStats";
 import { ContractorStatus } from "./ContractorStatus";
 import { EditContractorStats } from "./EditContractorStats";
+import { RollDamage } from "../RollDamage";
 import { ContractorAttackRoll } from "./ContractorAttackRoll";
 
-interface Props extends WriteCharacter, Log {
+interface Props extends WriteCharacter, RollLog {
   contractor: Contractor;
   wallet: Wallet;
   back(): void;
@@ -31,8 +32,11 @@ export function ContractorSheet({
   back,
   wallet,
   log,
+  onRollStart,
 }: Props) {
-  const [mode, setMode] = useState<Modes>({ mode: "CharacterSheet" });
+  const [mode, updateMode] = useState<Modes>({ mode: "CharacterSheet" });
+
+  function setMode(next: Modes) { onRollStart?.(); updateMode(next); }
 
   function setContractor(setter: (c: Contractor) => Contractor) {
     setCharacter((char) => {
@@ -115,6 +119,11 @@ export function ContractorSheet({
     );
   }
 
+  if (mode.mode === "RollDamage") {
+    const weapon = contractor.weapons.find((item) => item.id === mode.weaponId);
+    return weapon ? <RollDamage weapon={weapon} setCharacter={setContractor} log={log} onRollStart={onRollStart} back={() => setMode({ mode: "CharacterSheet" })} /> : <p>Weapon no longer available.</p>;
+  }
+
   if (mode.mode === "RollAttack") {
     const weapon = contractor.weapons.find((item) => item.id === mode.weaponId);
     if (!weapon) {
@@ -126,7 +135,7 @@ export function ContractorSheet({
         setContractor={setContractor}
         weapon={weapon}
         log={log}
-        onComplete={back}
+        onRollStart={onRollStart}
         onCancel={() => setMode({ mode: "CharacterSheet" })}
       />
     );
@@ -153,7 +162,7 @@ export function ContractorSheet({
         setContractor={setContractor}
         setMode={setMode}
       />
-      <ContractorStats contractor={contractor} setContractor={setContractor} setMode={setMode} log={log} />
+      <ContractorStats contractor={contractor} setContractor={setContractor} setMode={setMode} log={log} onRollStart={onRollStart} />
       <Weapons character={contractor} setMode={setMode} setCharacter={setContractor} log={log} />
       <Armor character={contractor} setMode={setMode} />
       <Equipment character={contractor} setMode={setMode} />
