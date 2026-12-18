@@ -1,42 +1,131 @@
-# mothership-assistant
+# Mothership Assistant
 
-Mothership assistant is a micro vtt for the Mothership tabletop RPG game by Tuesday Knight Games - www.tuesdayknightgames.com
+A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
-Features included:
+## v0.2.2 — Roll dialogs and online sessions
 
-- character creation
-- solo & multiplayer sessions
-- warden view
-- tracking of various elements: health, equipment, contractors, ammo
+- Roll results appear directly inside the open action dialog. Green indicates success, red failure, stronger colors critical outcomes, amber damage/panic/wound effects, and gray neutral totals. The collapsible chat remains the roll history.
+- The Warden's Crew workspace has separate searchable Players, Contractors, Monsters, NPCs and Custom tabs; expand roster rows to see additional stats.
 
-Please note that all your data is stored locally on your device.
+### Joining an online game
+1. Warden: open a saved game, then **Connections**. Wait for **Ready to host**, then copy the session code.
+2. Players: open their own saved character and choose **Online**, paste the code, and choose **Join session**. Alternatively use the main menu's Join session action.
+3. The Warden sees synced players on **Crew** and **Connections**. Open the floating chat control on either device to see rolls.
+4. Keep the Warden page open. The code survives route navigation and host refresh; players retry automatically. Both sides can retry manually when needed. Rolls created during a temporary disconnect remain visible locally and queue for delivery in that open workspace; leaving/reloading a disconnected workspace can discard unsent rolls. A session code grants joining access, not authenticated user accounts.
 
-Mothership assistant is currently in beta and available at https://mothership-assistant-canary.wandering-mushroom.com/. It should be useable as is. The plan is to improve the UI and review the various data tables before publishing a stable branch to a new url. The canary url will remain available and will track a more up to date & unstable version of the code.
+### Connection troubleshooting
+- Upgrade every player and the Warden to v0.2.2; use the **new** stable Warden code, not an earlier version's temporary code.
+- If the host is not Ready, check that it can reach the signaling server and is not hosting the same saved game in another tab/device.
+- If signaling succeeds but the connection times out, WebRTC may be blocked by a firewall, VPN, restrictive NAT, or corporate network. Both sides should allow WebRTC, use HTTPS for public deployment, and try another network.
+- The default is PeerJS cloud signaling and the library's default ICE settings. For a managed deployment, copy the example variables from `.env.example` into `.env.local`, configure your own PeerServer and TURN service if necessary, and rebuild. Both Warden and players must use the same signaling configuration. ICE credentials are client-visible: use appropriately scoped, short-lived credentials. The app does not bundle a hosted signaling or TURN server.
+- Run `npm test -- --run` and `npm run build` for regression/build checks. Validate connectivity on the actual deployment and networks before a game: local/mocked transport tests cannot certify public WebRTC or TURN availability.
 
-Feel free to submit any feedback here: https://github.com/sbergot/mothership-assistant/issues
+## Implemented features
 
-# roadmap
+- Character creation, solo play, PeerJS multiplayer sessions and Warden tools.
+- Warden **Connections** tab for the session code and live player connection state.
+- Warden **Library** tab for editing, adding, duplicating, deleting, importing and exporting weapon, armor, equipment and contractor tables.
+- Local library persistence through browser `localStorage` (`mothership-library`), plus full library backup/restore from the main menu.
+- Character-level customization of owned weapons, armor, equipment and contractors.
+- Warden NPC-to-contractor transfer. The Warden chooses the player character who receives the contractor; the app rolls the contractor's initial Loyalty Save (2d10+10), transfers the NPC's Combat, Instinct and Wounds, and removes the NPC from the NPC list. The updated character is synchronized to the connected player's browser.
+- Companion-style mobile character JSON import/export. The adapter is tested against the repository's bundled `src/Rules/exportedChar.ts` export sample and supports wrapped or unwrapped character records.
+- Local portrait library for player characters, contractors and NPCs. Import an entire folder once, browse/search the collection inside the editor, and assign a portrait without selecting a file for every character. The optimized portrait library is stored in IndexedDB; each assigned character portrait is embedded in that character record for export and multiplayer sync.
+- Warden ship management: vessel registry, campaign-defined hull/fuel tracks, systems, crew manifest, cargo, upkeep, debt and life-support oxygen tracking.
+- Companion-inspired compact two-column character dashboard, responsive Character / Gear / Crew tabs, collapsible application sidebar, collapsible session message panel, denser controls and a reusable styled select component.
 
+## Visual language and character-sheet layout
 
-## in development
+The character dashboard follows the information architecture of the official Mothership Companion's desktop character screen:
 
-- allow warden to rename Monster/NPC/Custom
-- take armor into account
+- **Wide workspaces:** a compact two-column sheet. Character identity, status, stats, saves and skills stay in the left column; weapons, armor, equipment, notes and contractors stay in the right column.
+- **Narrow workspaces:** container-aware **Character / Gear / Crew** tabs replace the long single-column page. The tabs appear based on the actual character-sheet width, including when the session message panel is open.
+- **Identity:** portrait on the left with name, pronouns, class and High Score alongside it.
+- **Status:** compact Health, Wounds and Stress gauges; trauma response and conditions remain visible, while less-frequent Panic, Damage, Wound and Death actions are grouped under **More actions**.
+- **Session messages:** hidden by default so the character sheet can use the full workspace. The message log can be opened as a separate side column on wide screens or below the workspace on narrow screens; it never overlays the sheet.
+- **Controls:** compact cards, circular stat/save values, clear labels and a restrained black, white and grey palette inspired by the official Companion.
+- **Typography:** the supplied Argon PERSONAL typeface is used for the Mothership wordmark and M lettermark. The supplied Futura LT Pro family is used throughout the interface, with Book for body copy and Medium/Bold/Heavy/Black for hierarchy. Font files are served locally from `public/fonts`.
+- **Readability:** navigation, labels, buttons, gauges and secondary Warden text use larger minimum sizes than the earlier compact pass; density comes from layout rather than tiny typography.
+- **Character creator:** all nine creation steps now use the same black sidebar, step progress, grey Companion panels, Futura controls and responsive layout as the rest of the app.
 
-## being considered
+This is a responsive adaptation of the Companion's layout rather than a pixel-for-pixel copy. The app remains an independent community project.
 
-- allow warden to transfert an NPC into a contractor
-- put session code and player connections in separate warden tab
-- "library"
-  - stored in local storage
-  - warden tab to allow export/import tables from library
-  - can export/import library from main menu
-- armor/weapons/equipment/contractors customization
-- UI review:
-  - better font hierarchy
-  - reduce various font sizes
-  - make the UI denser
-  - design a better "select" component instead of using buttons
-- check for the possibility to integrate with portraits from ashen-victor.itch.io
-- import/export characters from the mobile app
-- ship management 
+## Mothership rules handling
+
+The supplied Player's Survival Guide and Warden's Operations Manual are used as the rules reference:
+
+- Armor damage resolution follows the Player's Survival Guide, p. 28: Damage Reduction is applied first; AP blocks damage below its threshold and is destroyed when the threshold is met; Anti-Armor (AA) destroys and ignores armor.
+- Contractor stats, Loyalty, monthly salary and hazard pay follow the Player's Survival Guide, pp. 40–41.
+- Emergency oxygen tracking follows the Player's Survival Guide, p. 33: when Life Support is offline, roll 1d10 multiplied by maximum crew capacity; subtract breathing crewmembers every 24 hours and a further 2 per crewmember engaging in strenuous activity. Androids and crew in cryosleep do not consume oxygen. The low-oxygen Disadvantage and critical Body/Death Save thresholds are shown in the ship manager.
+- Ship encounter guidance follows the Warden's Operations Manual, p. 39. The manager is deliberately a Warden tracker: the supplied manuals do not define a universal ship stat block or fixed hull/fuel economy, so hull, fuel, capacity, upkeep and system tracks are campaign-defined fields rather than presented as official rules.
+
+## Portrait packs
+
+The app does not bundle or hotlink third-party portrait assets. Download a portrait collection such as [Ashen-Victor's sci-fi character portrait pack](https://ashen-victor.itch.io/sci-fi-character-portraits-poject), extract it, then open **Browse portrait library → Import portrait folder** from a character, NPC or contractor editor. The app scans supported image files, optimizes them in-browser, skips already-imported files, and stores them in IndexedDB on that device. After the initial import, select portraits from the in-app searchable gallery; the native file picker is not needed for each character. The free Ashen-Victor pack is marked **CC BY-NC 4.0**; provide attribution and use it only in accordance with the non-commercial license. The portrait library itself is device-local and is not included in character exports, but each selected portrait is embedded in its character record.
+
+## Development
+
+```bash
+npm install
+npm run dev
+npm test -- --run
+npm run build
+```
+
+All application data is stored locally in the browser. Export character, game and library backups before clearing browser data or moving to another device. Multiplayer sessions use PeerJS.
+
+## Project
+
+- Repository: https://github.com/sbergot/mothership-assistant
+- Issues: https://github.com/sbergot/mothership-assistant/issues
+- Tuesday Knight Games: https://www.tuesdayknightgames.com/
+
+## Quick acceptance checks
+
+1. Start a Warden session and open **Connections**. Confirm the session code is visible and a joining player appears with a Connected status.
+2. Add an NPC, choose **Transfer to contractor**, assign a connected character, and confirm the contractor appears on that player's sheet while the NPC disappears from the Warden list.
+3. Open **Library**. Edit a weapon or contractor, export its table, import it again, then use the main-menu library backup to export/import all tables.
+4. Import the bundled Companion-style JSON sample or a mobile-app character export. Export the imported character again and confirm the JSON retains the Companion field layout.
+5. Open **Ships**, add crew, take Life Support offline, roll emergency oxygen, then advance 24 hours. Confirm Androids and cryosleep crew are excluded from oxygen consumption.
+6. Apply damage to a player wearing armor. Check that Damage Reduction is applied first, AP blocks sub-threshold damage, and an AA hit destroys armor and bypasses AP.
+7. Open any Portrait picker, import a folder containing several JPG/PNG/WebP portraits, search by filename, select one, reload the app and confirm the portrait remains available in the gallery.
+8. Collapse and expand the player/Warden sidebar; confirm the selected navigation item, tooltips and badges remain usable in both states.
+
+## v0.2.0 — Companion milestone and navigation
+
+This version uses browser History API routes rather than a single in-memory menu state. No new routing dependency is needed.
+
+| URL | Workspace |
+| --- | --- |
+| `/` | Main menu |
+| `/characters/new` | Character creator (confirmed steps are saved as a local draft) |
+| `/player/<character-id>/character` | Character overview |
+| `/player/<character-id>/gear` | Gear |
+| `/player/<character-id>/crew` | Contractors |
+| `/player/<character-id>/roll` | Roll chooser |
+| `/player/<character-id>/online` | Online session information |
+| `/warden/<game-id>/crew` | Warden crew |
+| `/warden/<game-id>/tables` | Tables |
+| `/warden/<game-id>/roll` | Dice |
+| `/warden/<game-id>/timers` | Timers |
+| `/warden/<game-id>/connections` | Connections |
+| `/warden/<game-id>/library` | Library |
+| `/warden/<game-id>/ships` | Ships |
+
+Player multiplayer URLs retain the connection code as `?session=...`. Navigation between sections does not recreate the session component. Refresh restores the selected saved record and section; contextual action dialogs intentionally do not restore after reload. Local storage remains browser/origin-specific. A Warden reload recreates the PeerJS host with the same stable session code; players retry and resync automatically. Solo message history is session-local and roll outcomes are scoped to their open dialog. The creator saves confirmed steps, not edits that have not yet been confirmed. Use the Main menu button to leave either workspace. Browser Back/Forward works between routes.
+
+### Run and deploy
+
+`npm ci`, then `npm run dev`. Vite serves deep links through its SPA fallback. Production hosts must serve `index.html` for client-side paths that do not match an existing asset (HTTP 200). `public/_redirects` supplies the rule for compatible hosts. For nginx, use `location / { try_files $uri $uri/ /index.html; }`. Deploy at the root of an origin; a subdirectory deployment needs a base-path adaptation. Keep the existing origin to retain local saves.
+
+### Fonts
+
+The release archive does not redistribute typeface binaries. Retain the `public/fonts` folder from your previous local project, or extract your supplied licensed Argon and Futura files there before building. Required names are `ArgonPERSONAL-Regular.otf`, `FuturaLTProBook.otf`, `FuturaLTProMedium.otf`, `FuturaLTProBold.otf`, `FuturaLTProHeavy.otf`, and `FuturaLTProBlack.otf`. The UI uses fallbacks when these files are absent. Review font licenses before public deployment.
+
+### v0.2.0 acceptance checks
+
+- Create a character, confirm a few steps, refresh and check that the confirmed draft resumes. Return to an earlier step and verify class modifiers do not stack.
+- Open an existing character, switch to Gear/Crew, refresh each route, and use browser Back/Forward. Use Main menu to exit.
+- Create and resume a Warden game, navigate each Warden tool, reload and verify the same saved game and view appear.
+- Try a missing character/game URL; the application should show a recovery screen, not crash.
+- Open a weapon action modal, roll, and verify the result in the dialog and the optional chat history. Check that the modal does not navigate away from its workspace.
+- Join a live Warden session, navigate between player views and verify the connection is not recreated. Refresh the player URL and verify the join attempt uses the same session code. Leave through Main menu and verify peer cleanup.

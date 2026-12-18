@@ -1,5 +1,5 @@
 import { analyseStatRoll, updateInList } from "helpers";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { useState } from "react";
 import { allStats } from "Rules/data";
 import { CharacterSkill, RollMode, StatType } from "Rules/types";
@@ -10,7 +10,7 @@ import { ReadWriteCharacter, SetMode } from "./types";
 import { allSkillsDict } from "Rules/Data/skills";
 import { spendAmmoForWeapon } from "Services/characterServices";
 
-interface Props extends ReadWriteCharacter, Log, SetMode {
+interface Props extends ReadWriteCharacter, RollLog, SetMode {
   weaponId?: string;
 }
 
@@ -18,6 +18,7 @@ export function RollStat({
   character,
   setCharacter,
   log,
+  onRollStart,
   setMode,
   weaponId,
 }: Props) {
@@ -25,9 +26,12 @@ export function RollStat({
   const [skill, setSkill] = useState<CharacterSkill | null>(null);
   const [rollMode, setRollMode] = useState<RollMode>("normal");
 
+  const weapon = character.weapons.find((item) => item.id === weaponId);
+  const canRoll = weaponId === undefined || (!!weapon && (weapon.magazineSize === null || (weapon.shots ?? 0) > 0));
+
   return (
     <Block variant="light">
-      <div className="flex flex-wrap justify-center gap-8">
+      <div className="flex flex-wrap justify-center gap-4">
         {allStats.map((s) => (
           <SelectableRating
             key={s}
@@ -79,12 +83,17 @@ export function RollStat({
         <Button
           dark
           rounded
+          disabled={!canRoll}
           onClick={() => {
+            onRollStart?.();
             const results = rollStat({
               stat: { value: character[stat], name: stat },
               skill,
               rollMode,
             });
+            const attackWeapon = weaponId === undefined
+              ? undefined
+              : character.weapons.find((weapon) => weapon.id === weaponId);
             log(
               weaponId === undefined
                 ? {
@@ -93,7 +102,12 @@ export function RollStat({
                   }
                 : {
                     type: "AttackRollMessage",
-                    props: { weaponId, roll: results },
+                    props: {
+                      weaponId,
+                      roll: results,
+                      weapon: attackWeapon,
+                      strength: character.strength,
+                    },
                   }
             );
             const analysis = analyseStatRoll(results);
@@ -103,7 +117,6 @@ export function RollStat({
             if (weaponId !== undefined) {
               setCharacter((c) => spendAmmoForWeapon(c, weaponId));
             }
-            setMode({ mode: "CharacterSheet" });
           }}
         >
           roll

@@ -75,17 +75,11 @@ export interface SkillDefinitionExtended extends SkillDefinition {
   unlocks: SkillType[];
 }
 
-export type ArmorType =
-  | "standardCrewAttire"
-  | "advancedBattleDress"
-  | "standardBattleDress"
-  | "hazardSuit"
-  | "vaccsuit"
-  | "fatigues";
+export type ArmorType = string;
 
 export type ArmorSpeedType = RollMode;
 
-export type WeaponRangeType = "adjacent" | "close" | "long";
+export type WeaponRangeType = "adjacent" | "close" | "long" | "extreme";
 
 export type WoundType = "blunt" | "bleeding" | "gunshot" | "fire" | "gore";
 
@@ -123,7 +117,8 @@ export type DamageType =
   | "xd20"
   | "d5MinusOneWounds"
   | "d10x10"
-  | "d100";
+  | "d100"
+  | "strengthDiv10";
 
 export type RollMode = "advantage" | "normal" | "disadvantage";
 
@@ -143,27 +138,7 @@ export type ConditionType =
   | "spiraling"
   | "heartAttack";
 
-export type ContractorType =
-  | "archaeologist"
-  | "asteroidMiner"
-  | "android"
-  | "bodyguard"
-  | "captain"
-  | "chaplain"
-  | "corporateFixer"
-  | "doctor"
-  | "engineer"
-  | "gunner"
-  | "marineGrunt"
-  | "marineOfficer"
-  | "pilot"
-  | "pioneer"
-  | "scientist"
-  | "survivalGuide"
-  | "surgeon"
-  | "teamster"
-  | "therapist"
-  | "voidUrchin";
+export type ContractorType = string;
 
 export interface Probability {
   min: number;
@@ -219,6 +194,8 @@ export interface Damage {
   damageType: DamageType;
   amount: number;
   rollMode: RollMode;
+  modifier?: number;
+  antiArmor?: boolean;
 }
 
 export type InflictedDamageType = "health" | "wounds";
@@ -228,6 +205,7 @@ export interface InflictedDamage {
   amount: RollWithMode;
   criticalType: CriticalType;
   inflicted: InflictedDamageType;
+  antiArmor?: boolean;
 }
 
 export interface Wound {
@@ -239,6 +217,7 @@ export interface Armor extends WithId {
   armorType: ArmorType;
   name: string;
   equipped: boolean;
+  destroyed?: boolean;
   armorPoints: number;
   damageReduction: number;
   cost: number;
@@ -298,6 +277,11 @@ export interface BaseCharacter extends WithId, WithWound {
 
 export interface Contractor extends BaseCharacter {
   type: ContractorType;
+  templateId?: string;
+  unpaid?: boolean;
+  description?: string;
+  beneficiary?: string;
+  hazardPayMonths?: number;
   occupation: string;
   salary: number;
   combat: number;
@@ -380,6 +364,10 @@ export interface StatRollAnalysis extends StatRollResult {
 export interface AttackRollResult {
   roll: StatRollResult;
   weaponId: string;
+  /** Optional snapshot keeps damage options available for contractor attacks and after equipment changes. */
+  weapon?: Weapon;
+  strength?: number;
+  attackerName?: string;
 }
 
 export interface RollWithMode {
@@ -438,6 +426,7 @@ export interface WoundEffectEntry {
 
 export interface CustomEntry extends WithId {
   name: string;
+  thumbnailPath?: string;
   category?: string;
   description: string;
   visibleToAll: boolean;
@@ -463,6 +452,7 @@ export interface Monster extends Npc, WithHealth {
 
 export interface Game {
   title: string;
+  ships?: Ship[];
   npcs: Npc[];
   customEntries: CustomEntry[];
   monsters: Monster[];
@@ -473,6 +463,61 @@ export interface Game {
 export interface RevealedElement {
   name: string;
   description: string;
+}
+
+export type ShipSystemStatus = "operational" | "damaged" | "offline";
+
+export interface ShipSystem extends WithId {
+  name: string;
+  status: ShipSystemStatus;
+  notes: string;
+}
+
+export interface ShipCrewMember extends WithId {
+  name: string;
+  role: string;
+  notes: string;
+  /** Androids do not consume oxygen; defaults to true for ordinary crew. */
+  usesOxygen?: boolean;
+  /** Crew in cryosleep do not consume oxygen. */
+  inCryosleep?: boolean;
+}
+
+export interface ShipCargoItem extends WithId {
+  name: string;
+  quantity: number;
+  description: string;
+}
+
+/**
+ * Ship management is intentionally a flexible Warden tracker. The supplied
+ * Mothership 1E manuals establish ship/space procedures and life-support
+ * oxygen rules, but do not define a universal ship stat block in these PDFs.
+ * Hull, fuel and system tracks are therefore campaign-defined values.
+ */
+export interface Ship extends WithId {
+  name: string;
+  registry: string;
+  model: string;
+  manufacturer: string;
+  shipClass: string;
+  status: string;
+  currentLocation: string;
+  destination: string;
+  hullPoints: number;
+  maxHullPoints: number;
+  fuel: number;
+  maxFuel: number;
+  maxCrew: number;
+  crew: ShipCrewMember[];
+  cargoCapacity: number;
+  cargo: ShipCargoItem[];
+  lifeSupportOnline: boolean;
+  oxygenReserve: number | null;
+  systems: ShipSystem[];
+  monthlyUpkeep: number;
+  debt: number;
+  notes: string;
 }
 
 export interface Timer extends WithId {

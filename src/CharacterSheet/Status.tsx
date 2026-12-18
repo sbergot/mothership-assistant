@@ -1,20 +1,17 @@
 import { allConditionDefinitionsDict, classDefinitionsDict } from "Rules/data";
-import { Block, Button, Divider, Title } from "UI/Atoms";
+import { Block, Button, Title } from "UI/Atoms";
 import { Gauge } from "UI/Molecules";
 import { ReadWriteCharacter, SetMode } from "./types";
-import { GameMessage, Log } from "Messages/types";
-import { roll } from "Services/diceServices";
 
 export function Status({
   character,
   setCharacter,
   setMode,
-  log
-}: ReadWriteCharacter & SetMode & Log) {
+}: ReadWriteCharacter & SetMode) {
   return (
-    <Block variant="light">
+    <Block variant="light" small className="sheet-panel sheet-status-panel">
       <Title>Status report</Title>
-      <div className="flex flex-wrap justify-around">
+      <div className="sheet-status-gauges">
         <Gauge
           title="Health"
           onChange={(n) => setCharacter((char) => ({ ...char, health: n }))}
@@ -37,56 +34,32 @@ export function Status({
           limit={character.minStress}
         />
       </div>
-      <Divider />
-      <div className="text-center">
-        {classDefinitionsDict[character.characterClass].traumaResponse}
-      </div>
-      <Divider />
-      {character.conditions.length > 0 && <Title>Warning!</Title>}
-      <div className="flex flex-wrap justify-center gap-2">
+      <details className="sheet-trauma-response">
+        <summary>Trauma response</summary>
+        <span>{classDefinitionsDict[character.characterClass].traumaResponse}</span>
+      </details>
+      <div className="sheet-status-actions flex flex-wrap items-center gap-1.5">
         {character.conditions.map((c) => (
           <Button
             key={c.conditionType}
             dark
-            onClick={() =>
-              setMode({ mode: "ViewCondition", condition: c.conditionType })
-            }
+            className="sheet-dark-button"
+            onClick={() => setMode({ mode: "ViewCondition", condition: c.conditionType })}
           >
             {allConditionDefinitionsDict[c.conditionType].name}
           </Button>
         ))}
         {character.bleeding > 0 && (
-          <Button
-            key="bleeding"
-            dark
-            onClick={() => {
-              setMode({ mode: "ViewBleeding" });
-            }}
-          >
+          <Button dark className="sheet-dark-button" onClick={() => setMode({ mode: "ViewBleeding" })}>
             Bleeding ({character.bleeding})
           </Button>
         )}
-        <Button onClick={() => setMode({ mode: "AddCondition" })}>
-          Add condition
-        </Button>
-        <Button onClick={() => setMode({ mode: "PanicCheck" })}>
-          Panic check
-        </Button>
-        <Button onClick={() => setMode({ mode: "TakeDamage" })}>
-          Take damages
-        </Button>
-        <Button onClick={() => setMode({ mode: "RollWound" })}>
-          Roll wound
-        </Button>
-        <Button onClick={() => deathCheck(log)}>
-          Death check
-        </Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "AddCondition" })}>Add condition</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "PanicCheck" })}>Panic check</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "TakeDamage" })}>Take damage</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "RollWound" })}>Roll wound</Button>
+        <Button className="sheet-outline-button" onClick={() => setMode({ mode: "DeathCheck" })}>Death check</Button>
       </div>
     </Block>
   );
-}
-
-function deathCheck(log: (m: GameMessage) => void) {
-  const rollValue = roll(1, 10);
-  log({ type: "DeathCheckMessage", props: { rollValue } });
 }

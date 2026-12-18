@@ -1,46 +1,24 @@
-import { RoundButton } from "UI/Atoms";
+import { Button } from "UI/Atoms";
 import { Modes, SetDmMode } from "./types";
-import { ClockIcon, DiceIcon, GroupIcon, TableIcon } from "UI/Icons";
 
-interface Props extends SetDmMode {
-  mode: Modes;
-}
+interface Props extends SetDmMode { mode: Modes; }
+
+const tabs: { mode: Modes["mode"]; label: string }[] = [
+  { mode: "DmSheet", label: "Crew" },
+  { mode: "DmTables", label: "Tables" },
+  { mode: "DmRoll", label: "Roll" },
+  { mode: "DmTimers", label: "Timers" },
+  { mode: "DmConnections", label: "Connections" },
+  { mode: "DmLibrary", label: "Library" },
+  { mode: "DmShips", label: "Ships" },
+];
 
 export function DmSessionTabs({ mode, setMode }: Props) {
   return (
-    <div className="flex justify-end gap-2 mb-2">
-      <RoundButton
-        light={mode.mode !== "DmSheet"}
-        onClick={() => {
-          setMode({ mode: "DmSheet" });
-        }}
-      >
-        <GroupIcon />
-      </RoundButton>
-      <RoundButton
-        light={mode.mode !== "DmTables"}
-        onClick={() => {
-          setMode({ mode: "DmTables" });
-        }}
-      >
-        <TableIcon />
-      </RoundButton>
-      <RoundButton
-        light={mode.mode !== "DmRoll"}
-        onClick={() => {
-          setMode({ mode: "DmRoll" });
-        }}
-      >
-        <DiceIcon />
-      </RoundButton>
-      <RoundButton
-        light={mode.mode !== "DmTimers"}
-        onClick={() => {
-          setMode({ mode: "DmTimers" });
-        }}
-      >
-        <ClockIcon />
-      </RoundButton>
-    </div>
+    <nav className="mb-4 flex flex-wrap gap-1.5 rounded-2xl border border-mother-3 bg-white p-2 shadow-sm" aria-label="Warden tools">
+      {tabs.map((tab) => (
+        <Button key={tab.mode} dark={mode.mode === tab.mode} light={mode.mode !== tab.mode} onClick={() => setMode({ mode: tab.mode } as Modes)}>{tab.label}</Button>
+      ))}
+    </nav>
   );
 }

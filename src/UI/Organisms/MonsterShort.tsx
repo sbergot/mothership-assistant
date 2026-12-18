@@ -56,7 +56,7 @@ export function MonsterShort({
     });
   }
   return (
-    <BlockWithTitle light title={header} className="max-w-md w-full">
+    <BlockWithTitle light title={header} className="w-full min-w-0">
       <div className="flex flex-col gap-2">
         <div className="flex justify-center gap-4">
           <Rating
@@ -99,7 +99,7 @@ export function MonsterShort({
           <textarea
             value={monster.description}
             placeholder="description"
-            className="input resize-none h-32"
+            className="input h-24 resize-y"
             onChange={(e) =>
               setMonster((m) => ({ ...m, description: e.target.value }))
             }

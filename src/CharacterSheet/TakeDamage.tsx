@@ -1,5 +1,5 @@
-import { Log } from "Messages/types";
-import { SetMode, WriteCharacter } from "./types";
+import { RollLog } from "Messages/types";
+import { SetMode, ReadWriteCharacter } from "./types";
 import { useState } from "react";
 import { Block, Button, Divider, Title } from "UI/Atoms";
 import { InflictedDamage, InflictedDamageType } from "Rules/types";
@@ -14,11 +14,14 @@ export function TakeDamage({
   setCharacter,
   setMode,
   log,
-}: WriteCharacter & SetMode & Log) {
+  onRollStart,
+  character,
+}: ReadWriteCharacter & SetMode & RollLog) {
   const [damage, setDamage] = useState<InflictedDamage>({
     amount: { result: 0, rolls: [0] },
     inflicted: "health",
     criticalType: "Bleeding",
+    antiArmor: false,
   });
   const normalizedWoundType = normalizeCriticalType(damage.criticalType)[0]
     .woundType;
@@ -57,6 +60,8 @@ export function TakeDamage({
           ))}
         </div>
         <Divider />
+        <label className="flex items-center justify-center gap-2 text-xs"><input type="checkbox" checked={!!damage.antiArmor} onChange={(event) => setDamage((d) => ({ ...d, antiArmor: event.target.checked }))} /> Anti-Armor (AA)</label>
+        <Divider />
         <div className="flex justify-center gap-2">
           <Button
             light={damage.inflicted !== "health"}
@@ -83,8 +88,9 @@ export function TakeDamage({
             dark
             rounded
             onClick={() => {
-              setCharacter((c) => applyDamage(c, log, damage));
-              setMode({ mode: "CharacterSheet" });
+              onRollStart?.();
+              const next = applyDamage(character, log, damage);
+              setCharacter(() => next);
             }}
           >
             take damage

@@ -52,8 +52,8 @@ export function MessagePanel({
   }, [messages]);
 
   return (
-    <div className="h-full">
-      <div className="flex justify-end gap-2 mb-2">
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="mb-0 flex shrink-0 justify-end gap-2">
         <RoundButton
           light={tab !== "data"}
           onClick={() => {
@@ -71,7 +71,7 @@ export function MessagePanel({
           <ChatIcon />
         </RoundButton>
       </div>
-      <div className="overflow-auto flex flex-col gap-2 h-full border-2 rounded-3xl p-4 mb-2 border-mother-5 bg-white">
+      <div className="flex min-h-[18rem] max-h-[70vh] min-w-0 flex-col gap-2 overflow-y-auto rounded-2xl border-2 border-mother-5 bg-white p-4">
         {tab === "messages" && (
           <>
             {messages

@@ -1,3 +1,4 @@
+import type { GameMessage } from "Messages/types";
 import {
   BaseCharacter,
   Character,
@@ -67,7 +68,10 @@ export type Modes =
   | (PlayerSessionMode<"RollAttack"> & { weaponId: string })
   | PlayerSessionMode<"PanicCheck">
   | PlayerSessionMode<"TakeDamage">
-  | PlayerSessionMode<"RollWound">;
+  | PlayerSessionMode<"RollWound">
+  | (PlayerSessionMode<"RollResults"> & { messages: GameMessage[] })
+  | PlayerSessionMode<"DeathCheck">
+  | (PlayerSessionMode<"RollDamage"> & { weaponId: string });
 
 export interface SetMode {
   setMode(mode: Modes): void;

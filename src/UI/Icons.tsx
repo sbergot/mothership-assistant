@@ -1,30 +1,35 @@
 import { Children } from "./types";
 
 interface ButtonIconProps extends Children {
-  onClick: React.MouseEventHandler<HTMLSpanElement>;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
   light?: boolean;
+  ariaLabel?: string;
 }
 
 export function ButtonIcon({
   onClick,
   disabled,
   light,
+  ariaLabel,
   children,
 }: ButtonIconProps) {
   const cursor = disabled ? "cursor-not-allowed" : "cursor-pointer";
   const color = disabled
-    ? "text-mother-4 border-mother-4"
+    ? "bg-mother-2 text-mother-4 border-mother-3"
     : light
-    ? "text-mother-1 border-mother-1"
-    : "text-mother-6 border-mother-6";
+    ? "bg-white/10 text-white border-white/15 hover:bg-white/20"
+    : "bg-mother-2 text-mother-5 border-mother-3 hover:bg-mother-3";
   return (
-    <span
-      onClick={disabled ? undefined : onClick}
-      className={`${cursor} ${color} inline-block active:scale-90`}
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={onClick}
+      className={`${cursor} ${color} inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors active:scale-95 [&_svg]:h-4 [&_svg]:w-4`}
     >
       {children}
-    </span>
+    </button>
   );
 }
 

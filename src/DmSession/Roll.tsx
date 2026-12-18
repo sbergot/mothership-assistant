@@ -1,14 +1,18 @@
-import { Log } from "Messages/types";
+import { GameMessage, Log } from "Messages/types";
 import { InflictedDamageType, RollMode, WoundType } from "Rules/types";
 import { applyRollMode, roll } from "Services/diceServices";
 import { Block, Button, Divider } from "UI/Atoms";
 import { useState } from "react";
+import { RollResultPanel } from "Messages/RollResultPanel";
+import { SetDmMode } from "./types";
 import { allWoundTables } from "Rules/Data/wounds";
 import { woundTypeToCriticalType } from "Services/damageServices";
 
 const allDiceTypes = [5, 10, 20, 100];
 
-export function Roll({ log }: Log) {
+export function Roll({ log, setMode }: Log & SetDmMode) {
+  const [resultMessage, setResultMessage] = useState<GameMessage | null>(null);
+  function record(message: GameMessage) { log(message); setResultMessage(message); }
   const [rollMode, setRollMode] = useState<RollMode>("normal");
   const [diceType, setDiceType] = useState<number>(5);
   const [diceNbr, setDiceNbr] = useState<number>(1);
@@ -20,7 +24,7 @@ export function Roll({ log }: Log) {
   function rollDices() {
     const result = applyRollMode(rollMode, () => roll(diceNbr, diceType));
     if (dealDamage) {
-      log({
+      record({
         type: "DamageMessage",
         props: {
           amount: result,
@@ -29,7 +33,7 @@ export function Roll({ log }: Log) {
         },
       });
     } else {
-      log({
+      record({
         type: "GenericRollMessage",
         props: { diceNbr, diceType, rollMode, result },
       });
@@ -37,7 +41,7 @@ export function Roll({ log }: Log) {
   }
 
   return (
-    <Block variant="light">
+    <div><Block variant="light">
       <div className="flex flex-col gap-2">
         <div className="flex justify-center gap-2">
           {allDiceTypes.map((n) => (
@@ -129,11 +133,11 @@ export function Roll({ log }: Log) {
         </div>
         <Divider />
         <div className="flex justify-center gap-2">
-          <Button dark rounded onClick={rollDices}>
+          <Button dark rounded onClick={rollDices} disabled={!Number.isInteger(diceNbr) || diceNbr < 1 || diceNbr > 100}>
             roll
           </Button>
         </div>
       </div>
-    </Block>
+    </Block><RollResultPanel messages={resultMessage ? [resultMessage] : []} context={{type: "warden", isOwnMessage: true, log: record, setMode}} /></div>
   );
 }

@@ -2,7 +2,7 @@ import { analyseSaveRoll } from "helpers";
 import { SaveRollResult } from "Rules/types";
 
 export function ShowRestRoll(rollResult: SaveRollResult) {
-  const { rollDescritpion, rollValue, target, isSuccess, result } =
+  const { rollDescritpion, rollValue, target, isSuccess, result, isCritical } =
     analyseSaveRoll(rollResult);
   return (
     <div>
@@ -16,7 +16,7 @@ export function ShowRestRoll(rollResult: SaveRollResult) {
             {r}
           </span>
         ))}
-        vs {target} - <span>{isSuccess ? "Success" : "Failure"}!</span>
+        vs {target} - <span>{isCritical ? "Critical " : ""}{isSuccess ? "Success" : "Failure"}!</span>
       </div>
       {isSuccess && <div>
         relieve {rollValue % 10} stress

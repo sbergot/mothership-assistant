@@ -428,7 +428,7 @@ export const allArmors: Armor[] = [
     damageReduction: 0,
     cost: 100,
     oxygenSupply: 0,
-    notes: "",
+    notes: "Basic clothing.",
     armorSpeed: "normal",
   },
   {
@@ -441,7 +441,7 @@ export const allArmors: Armor[] = [
     cost: 12000,
     oxygenSupply: 1,
     notes:
-      "Includes short-range comms, body cam, headlamp, HUD, exoskeleton weave ([+] on Strength Checks), and radiation shielding. Ignores the first Wound you suffer.",
+      "Includes short-range comms, body cam, headlamp, HUD, exoskeletal weave ([+] on Strength Checks), and radiation shielding. Damage Reduction: 3.",
     armorSpeed: "disadvantage",
   },
   {
@@ -453,7 +453,7 @@ export const allArmors: Armor[] = [
     damageReduction: 0,
     cost: 2000,
     oxygenSupply: 0,
-    notes: "Includes short-range comms.",
+    notes: "Lightly-plated armor worn by most marines. Includes short-range comms.",
     armorSpeed: "normal",
   },
   {
@@ -466,7 +466,7 @@ export const allArmors: Armor[] = [
     cost: 4000,
     oxygenSupply: 1,
     notes:
-      "Includes air filter, extreme heat/cold protection, hydration reclamation (1L of water lasts 4 days), short-range comms, headlamp, and radiation shielding.",
+      "Environmental protection while exploring unknown planets. Includes air filter, extreme heat/cold protection, hydration reclamation (1L of water lasts 4 days), short-range comms, headlamp, and radiation shielding.",
     armorSpeed: "normal",
   },
   {
@@ -479,14 +479,14 @@ export const allArmors: Armor[] = [
     cost: 10000,
     oxygenSupply: 12,
     notes:
-      "Includes short-range comms, headlamp, and radiation shielding. Decompression within 1d5 rounds if punctured.",
+      "Designed for outer space operations. Includes short-range comms, headlamp, and radiation shielding. Decompression within 1d5 rounds if punctured.",
     armorSpeed: "disadvantage",
   },
 ];
 
 export const allMotivations: Motivation[] = [
   {
-    motivation: "Secretely investigating a Corporate cover-up.",
+    motivation: "Secretly investigating a Corporate cover-up.",
     probability: { min: 0, max: 0 },
   },
   {
@@ -494,7 +494,7 @@ export const allMotivations: Motivation[] = [
     probability: { min: 1, max: 9 },
   },
   {
-    motivation: "Needs to pay off a loan shark badly.",
+    motivation: "Badly needs to pay off a loan shark.",
     probability: { min: 10, max: 19 },
   },
   {
@@ -511,7 +511,7 @@ export const allMotivations: Motivation[] = [
   },
   { motivation: "Revenge.", probability: { min: 35, max: 39 } },
   {
-    motivation: "Secretely a con artist with no other expertise.",
+    motivation: "Secretly a con artist with no other expertise.",
     probability: { min: 40, max: 44 },
   },
   {
@@ -519,7 +519,7 @@ export const allMotivations: Motivation[] = [
     probability: { min: 45, max: 49 },
   },
   {
-    motivation: "Secretely a spy for a rival corporation.",
+    motivation: "Secretly a spy for a rival corporation.",
     probability: { min: 50, max: 54 },
   },
   {
@@ -559,7 +559,7 @@ export const allMotivations: Motivation[] = [
     probability: { min: 95, max: 98 },
   },
   {
-    motivation: "Secretely a wanted serial killer in hiding.",
+    motivation: "Secretly a wanted serial killer in hiding.",
     probability: { min: 99, max: 99 },
   },
 ];

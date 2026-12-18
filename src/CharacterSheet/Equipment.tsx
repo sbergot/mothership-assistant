@@ -10,13 +10,13 @@ function isCharacter(c: BaseCharacter): c is Character {
 
 export function Equipment({ character, setMode }: ReadBaseChar & SetMode) {
   return (
-    <Block variant="light">
+    <Block variant="light" small className="sheet-panel sheet-equipment-panel">
       <Title>Equipment</Title>
-      <Divider />
-      <div className="flex flex-wrap justify-center items-center gap-4">
+      <div className="sheet-chip-list flex flex-wrap items-center gap-2">
         {isCharacter(character) && (
           <Button
             dark
+            className="sheet-dark-button sheet-chip"
             onClick={() => {
               setMode({ mode: "AddCredits" });
             }}
@@ -28,6 +28,7 @@ export function Equipment({ character, setMode }: ReadBaseChar & SetMode) {
           <Button
             key={e.id}
             dark
+            className="sheet-dark-button sheet-chip"
             onClick={() =>
               setMode({ mode: "ViewEquipment", equipmentId: e.id })
             }
@@ -36,20 +37,20 @@ export function Equipment({ character, setMode }: ReadBaseChar & SetMode) {
             {e.quantity > 1 ? ` x${e.quantity}` : ""}
           </Button>
         ))}
-        <Button dark onClick={() => setMode({ mode: "ViewTrinket" })}>
+        <Button dark className="sheet-dark-button sheet-chip" onClick={() => setMode({ mode: "ViewTrinket" })}>
           Trinket
         </Button>
-        <Button dark onClick={() => setMode({ mode: "ViewPatch" })}>
+        <Button dark className="sheet-dark-button sheet-chip" onClick={() => setMode({ mode: "ViewPatch" })}>
           Patch
         </Button>
-        <Button
+        <Button className="sheet-outline-button"
           onClick={() => {
             setMode({ mode: "AddEquipment" });
           }}
         >
           Add equipment
         </Button>
-        <Button
+        <Button className="sheet-outline-button"
           onClick={() => {
             setMode({ mode: "AddCustomItem" });
           }}

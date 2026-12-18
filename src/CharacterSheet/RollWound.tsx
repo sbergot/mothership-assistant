@@ -1,14 +1,14 @@
 import { NormalizedCriticalType, WoundType } from "Rules/types";
 import { Block, Button, Divider } from "UI/Atoms";
 import { useState } from "react";
-import { ReadWriteCharacter, SetMode, WriteCharacter } from "./types";
-import { Log } from "Messages/types";
+import { ReadWriteCharacter, SetMode } from "./types";
+import { RollLog } from "Messages/types";
 import { allWoundTables } from "Rules/Data/wounds";
 import { rollWound } from "Services/damageServices";
 
-interface Props extends ReadWriteCharacter, SetMode, Log {}
+interface Props extends ReadWriteCharacter, SetMode, RollLog {}
 
-export function RollWound({ character, setCharacter, setMode, log }: Props) {
+export function RollWound({ character, setCharacter, setMode, log, onRollStart }: Props) {
   const [woundRoll, setWoundRoll] = useState<NormalizedCriticalType>({
     rollMode: "normal",
     woundType: "bleeding",
@@ -68,9 +68,9 @@ export function RollWound({ character, setCharacter, setMode, log }: Props) {
       <div className="flex justify-center gap-2">
         <Button dark rounded onClick={() => {
           // we don't use setter function because we have side effects and it is run twice
+          onRollStart?.();
           const newChar = rollWound(character, log, [woundRoll]);
           setCharacter(c => newChar);
-          setMode({ mode: "CharacterSheet" });
         }}>
           roll
         </Button>

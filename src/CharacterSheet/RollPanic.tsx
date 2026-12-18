@@ -1,12 +1,12 @@
 import { analysePanicRoll, applyPanic } from "helpers";
-import { Log } from "Messages/types";
+import { RollLog } from "Messages/types";
 import { useState } from "react";
 import { PanicRoll, PanicRollResult, RollMode } from "Rules/types";
 import { simpleRoll } from "Services/diceServices";
 import { Block, Button, Divider } from "UI/Atoms";
 import { ReadWriteCharacter, SetMode } from "./types";
 
-interface Props extends ReadWriteCharacter, Log, SetMode {}
+interface Props extends ReadWriteCharacter, RollLog, SetMode {}
 
 function rollPanic(roll: PanicRoll): PanicRollResult {
   const result =
@@ -16,7 +16,7 @@ function rollPanic(roll: PanicRoll): PanicRollResult {
   return { ...roll, result };
 }
 
-export function RollPanic({ character, setCharacter, log, setMode }: Props) {
+export function RollPanic({ character, setCharacter, log, setMode, onRollStart }: Props) {
   const [rollMode, setRollMode] = useState<RollMode>("normal");
 
   return (
@@ -49,6 +49,7 @@ export function RollPanic({ character, setCharacter, log, setMode }: Props) {
           dark
           rounded
           onClick={() => {
+            onRollStart?.();
             const results = rollPanic({
               stress: character.stress,
               rollMode,
@@ -59,9 +60,9 @@ export function RollPanic({ character, setCharacter, log, setMode }: Props) {
             });
             const analysis = analysePanicRoll(results);
             if (!analysis.isSuccess) {
-              setCharacter(c => applyPanic(c, log, analysis.rollValue));
+              const next = applyPanic(character, log, analysis.rollValue);
+              setCharacter(() => next);
             }
-            setMode({ mode: "CharacterSheet" });
           }}
         >
           roll

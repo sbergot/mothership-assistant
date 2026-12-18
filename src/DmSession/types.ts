@@ -9,6 +9,9 @@ export type Modes =
   | DmSessionMode<"DmRoll">
   | DmSessionMode<"DmTables">
   | DmSessionMode<"DmTimers">
+  | DmSessionMode<"DmConnections">
+  | DmSessionMode<"DmLibrary">
+  | DmSessionMode<"DmShips">
   | DmSessionMode<"DealDamage"> & { damage: InflictedDamage }
   | DmSessionMode<"AddAttack"> & { monsterId: string, attackId?: string }
   | DmSessionMode<"ListAttacks"> & { monsterId: string };

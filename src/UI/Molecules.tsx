@@ -20,16 +20,16 @@ interface RatingProps {
   title: string;
   value: number;
   onUpdate?(value: number): void;
-  onRoll?: React.MouseEventHandler<HTMLSpanElement>;
+  onRoll?: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
   return (
-    <div className="flex flex-col items-center">
-      <div className="bg-mother-1 circle text-3xl border-4 border-mother-6 flex items-center justify-center">
+    <div className="sheet-rating flex flex-col items-center">
+      <div className="sheet-rating-value bg-white circle flex items-center justify-center rounded-full border-2 border-mother-3 text-2xl font-bold shadow-sm">
         <input
           type="number"
-          className="text-center outline-none w-9 bg-mother-1"
+          className="w-10 bg-transparent text-center text-xl font-bold outline-none"
           value={value}
           disabled={!onUpdate}
           onChange={
@@ -37,7 +37,7 @@ export function Rating({ value, title, onUpdate, onRoll }: RatingProps) {
           }
         />
       </div>
-      <div>
+      <div className="sheet-rating-label mt-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">
         {title}
         {onRoll && (
           <ButtonIcon onClick={onRoll}>
@@ -62,15 +62,15 @@ export function SelectableRating({
   selected,
   onClick,
 }: SelectableRatingProps) {
-  const color = selected ? "bg-mother-3" : "bg-mother-1";
+  const color = selected ? "bg-mother-2" : "bg-white";
   return (
     <div className="flex flex-col items-center" onClick={onClick}>
       <div
-        className={`${color} hover:bg-mother-3 circle text-3xl border-4 border-mother-6 flex items-center justify-center cursor-pointer`}
+        className={`${color} hover:bg-mother-2 circle flex cursor-pointer items-center justify-center rounded-full border-2 border-mother-3 text-xl font-bold shadow-sm`}
       >
         {value}
       </div>
-      <div>{title}</div>
+      <div className="mt-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">{title}</div>
     </div>
   );
 }
@@ -125,26 +125,26 @@ export function GaugeBase({
   onChangeRight,
 }: GaugeBaseProps) {
   return (
-    <div className="flex flex-col items-center">
-      <div className="text-center">{title}</div>
-      <div className="bg-mother-1 rounded-3xl text-3xl border-4 border-mother-6 flex items-center">
+    <div className="sheet-gauge flex flex-col items-center">
+      <div className="sheet-gauge-title mb-2 text-center text-xs font-semibold normal-case tracking-normal text-mother-5">{title}</div>
+      <div className="sheet-gauge-values flex items-center rounded-full border border-mother-3 bg-white text-xl font-bold shadow-sm">
         <input
           type="number"
           disabled={onChangeLeft === undefined}
-          className="w-12 ml-5 mr-1 outline-none text-center bg-mother-1"
+          className="ml-3 mr-1 w-10 bg-transparent text-center text-xl font-bold outline-none"
           value={valueLeft}
           onChange={(e) => onChangeLeft?.(parseInt(e.target.value))}
         />
-        <div className="h-10 w-1 bg-mother-6 mx-3 diagonalRising" />
+        <div className="mx-2 h-7 w-0.5 bg-mother-6 diagonalRising" />
         <input
           type="number"
           disabled={onChangeRight === undefined}
-          className="w-12 ml-2 mr-3 outline-none text-center bg-mother-1"
+          className="ml-2 mr-3 w-10 bg-transparent text-center text-xl font-bold outline-none"
           value={valueRight}
           onChange={(e) => onChangeRight?.(parseInt(e.target.value))}
         />
       </div>
-      <div className="flex text-mother-4 gap-8">
+      <div className="sheet-gauge-captions flex gap-4 text-[10px] font-medium normal-case tracking-normal text-mother-4">
         <div>{titleLeft}</div>
         <div>{titleRight}</div>
       </div>
@@ -165,12 +165,12 @@ export function Skill({ skill, selected, onClick }: SkillProps) {
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-lg ${cursor}`}
+      className={`sheet-skill-chip inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
     >
-      <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5 w-10 text-center">
+      <span className="inline-flex min-w-10 items-center justify-center rounded-full bg-mother-5 px-2 py-1 text-white text-[11px]">
         {leftPart}
       </span>
-      <span className="px-2">{skill.name}</span>
+      <span className="px-3 py-1">{skill.name}</span>
     </span>
   );
 }
@@ -184,13 +184,13 @@ export function SkillInTraining({
   return (
     <span
       onClick={onClick ?? (() => {})}
-      className={`rounded-lg border-2 bg-mother-5 text-mother-1 border-mother-5 text-lg ${cursor}`}
+      className={`sheet-skill-chip inline-flex items-center rounded-full border border-mother-3 bg-mother-2 text-xs font-semibold normal-case tracking-normal text-mother-6 ${cursor}`}
     >
-      <span className="inline-block px-1 rounded-md bg-mother-1 text-mother-5">
+      <span className="inline-flex items-center rounded-full bg-mother-5 px-2 py-1 text-white text-[11px]">
         {character.skillTrainingYearsRemaining}Y:
         {character.skillTrainingMonthsRemaining}M
       </span>
-      <span className="px-2">{definition.name}</span>
+      <span className="px-3 py-1">{definition.name}</span>
     </span>
   );
 }
@@ -206,16 +206,14 @@ export function BlockWithTitle({
   children,
   className
 }: BlockWithTitleProps) {
-  const colors = light
-    ? "bg-mother-2 text-mother-6"
-    : "bg-mother-4 text-mother-1";
+  const colors = light ? "bg-mother-2" : "bg-white";
   return (
-    <div className={`rounded-xl ${colors} flex flex-col gap-2 pb-2 ${className}`}>
-      <div className="rounded-3xl bg-mother-6 text-mother-1 text-center relative px-2 pt-1">
+    <div className={`companion-subcard ${colors} flex flex-col gap-2 ${className}`}>
+      <div className="border-b border-mother-3 pb-2 text-sm font-bold normal-case tracking-normal text-mother-6">
         {title}
       </div>
-      <div className="px-4 text-base">
-        <div className="flex flex-col gap-1">{children}</div>
+      <div className="text-sm">
+        <div className="flex flex-col gap-2">{children}</div>
       </div>
     </div>
   );
@@ -234,9 +232,9 @@ export function SelectableBlockWithTitle({
 }: SelectableBlockWithTitleProps) {
   const classes = selected ? "bg-mother-6" : "bg-mother-1";
   const header = (
-    <div className="cursor-pointer" onClick={onClick}>
+    <div className="relative flex cursor-pointer items-center gap-2 pl-5" onClick={onClick}>
       <div
-        className={`circle-small ${classes} absolute left-0.5 top-0.5 border-2 border-mother-1`}
+        className={`circle-small ${classes} absolute left-0 top-1/2 -translate-y-1/2 border-2 border-mother-1`}
       />
       {title}
     </div>
@@ -261,17 +259,18 @@ export function EntryHeader({
 }: EntryHeaderProps) {
   const [nameEditable, setNameEditable] = useState(false);
   return (
-    <div className="flex justify-between">
+    <div className="flex min-w-0 items-center justify-between gap-2">
       {nameEditable ? (
         <input
-          className="text-mother-5 text-sm mb-1 w-full"
+          className="input min-w-0 flex-1 py-1 text-sm"
+          aria-label="Edit entry name"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
       ) : (
-        <div className="truncate whitespace-nowrap">{title}</div>
+        <div className="min-w-0 flex-1 truncate whitespace-nowrap">{title}</div>
       )}
-      <div className="flex">
+      <div className="flex shrink-0 items-center">
         <ButtonIcon light onClick={() => setNameEditable((e) => !e)}>
           {nameEditable ? <CheckIcon /> : <EditIcon />}
         </ButtonIcon>
@@ -293,20 +292,23 @@ interface FoldableSectionProps extends Children {
 export function FoldableSection({ title, children }: FoldableSectionProps) {
   const [opened, setOpened] = useState(true);
   return (
-    <div className="flex flex-col gap-2">
-      <div className="text-center relative">
-        <div className="absolute left-2 top-0">
-          <ButtonIcon onClick={() => setOpened((o) => !o)}>
-            {opened ? <ChevronDownIcon /> : <ChevronRightIcon />}
-          </ButtonIcon>
+    <section className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-h-9 items-center gap-2 text-left text-sm font-bold normal-case tracking-normal">
+        <ButtonIcon
+          onClick={() => setOpened((current) => !current)}
+          aria-label={`${opened ? "Collapse" : "Expand"} ${title}`}
+        >
+          {opened ? <ChevronDownIcon /> : <ChevronRightIcon />}
+        </ButtonIcon>
+        <div className="min-w-0 flex-1 [&>.companion-section-title]:mb-0">
+          <Title>{title}</Title>
         </div>
-        <Title>{title}</Title>
       </div>
       {opened && (
-        <div className="px-4 text-base">
-          <div className="flex flex-col gap-1">{children}</div>
+        <div className="min-w-0 px-1 text-sm">
+          <div className="flex min-w-0 flex-col gap-2">{children}</div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

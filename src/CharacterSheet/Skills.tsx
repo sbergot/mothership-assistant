@@ -5,10 +5,10 @@ import { allSkillsDict } from "Rules/Data/skills";
 
 export function Skills({ character, setMode }: ReadCharacter & SetMode) {
   return (
-    <Block variant="light">
+    <Block variant="light" small className="sheet-panel sheet-skills-panel">
       <Title>Skills</Title>
-      <Divider />
-      <div className="flex flex-wrap justify-center items-center gap-4">
+      
+      <div className="sheet-skill-list flex flex-wrap items-center gap-2">
         {character.skills.map((s) => (
           <Skill
             key={s.type}
@@ -17,7 +17,7 @@ export function Skills({ character, setMode }: ReadCharacter & SetMode) {
           />
         ))}
         {character.skillInProgress === null && (
-          <Button
+          <Button className="sheet-outline-button"
             onClick={() => {
               setMode({ mode: "SelectSkill" });
             }}

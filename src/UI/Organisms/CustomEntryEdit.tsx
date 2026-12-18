@@ -24,7 +24,7 @@ export function CustomEntryEdit({
     />
   );
   return (
-    <BlockWithTitle light title={header} className="w-64">
+    <BlockWithTitle light title={header} className="w-full min-w-0">
       <input
         className="input"
         placeholder="category"
@@ -37,7 +37,7 @@ export function CustomEntryEdit({
         <textarea
           placeholder="description"
           value={customEntry.description}
-          className="input resize-none h-32"
+          className="input h-24 resize-y"
           onChange={(e) =>
             setCustomEntry((m) => ({ ...m, description: e.target.value }))
           }

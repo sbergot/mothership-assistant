@@ -7,18 +7,24 @@ import { getDamageDescription, rollDamages } from "Services/damageServices";
 export function ShowAttackRoll({
   roll,
   weaponId,
+  weapon: weaponSnapshot,
+  strength: strengthSnapshot,
+  attackerName,
   context,
 }: AttackRollResult & { context: MessageContext }) {
   const { rollDescritpion, rollValue, target, isSuccess, result, isCritical } =
     analyseStatRoll(roll);
-  const weapon =
+  const weapon = weaponSnapshot ?? (
     context.type === "player"
       ? context.character.weapons.find((w) => w.id === weaponId)
-      : undefined;
+      : undefined
+  );
   const damages = weapon !== undefined ? weapon.damage : [];
+  const strength = strengthSnapshot ?? (context.type === "player" ? context.character.strength : 0);
+  const weaponLabel = [attackerName, weapon ? (weapon.name || weapon.weaponType) : "Weapon"].filter(Boolean).join(" · ");
   return (
     <div>
-      <div>Stat roll: {rollDescritpion}</div>
+      <div><strong>{weaponLabel} attack:</strong> {rollDescritpion}</div>
       {result.map((r, i) => (
         <span
           key={i}
@@ -40,7 +46,7 @@ export function ShowAttackRoll({
               onClick={() => {
                 context.log({
                   type: "DamageMessage",
-                  props: { ...rollDamages(d, weapon!.critical, isCritical) },
+                  props: { ...rollDamages(d, weapon!.critical, isCritical, "", strength) },
                 });
               }}
             >

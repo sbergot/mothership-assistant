@@ -1,152 +1,52 @@
 import { useState } from "react";
-import { allWeaponDict, allWeapons } from "Rules/Data/weapons";
-import { Weapon, WeaponType } from "Rules/types";
+import { Weapon, WeaponExt } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
 import { clone, formatCredits } from "helpers";
 import { Column, Counter, Table } from "UI/Organisms/Table";
 import { SetMode, Wallet, WriteBaseChar } from "./types";
+import { useLibrary } from "Services/libraryServices";
 
-function getDefaultSelection(): Record<WeaponType, number> {
-  const res = {} as Record<WeaponType, number>;
-  allWeapons.forEach((w) => {
-    res[w.baseType] = 0;
-  });
-  return res;
+function getDefaultSelection(weapons: WeaponExt[]): Record<string, number> {
+  return Object.fromEntries(weapons.map((weapon) => [weapon.id, 0]));
 }
 
-export function AddWeapon({
-  setCharacter,
-  setMode,
-  wallet
-}: WriteBaseChar & SetMode & { wallet: Wallet }) {
-  const [selected, setSelected] = useState<Record<WeaponType, number>>(
-    getDefaultSelection()
-  );
+export function AddWeapon({ setCharacter, setMode, wallet, strength }: WriteBaseChar & SetMode & { wallet: Wallet; strength?: number }) {
+  const { library } = useLibrary();
+  const allWeapons = library.weapons.filter((weapon) => weapon.baseType !== "unarmed" || strength !== undefined);
+  const [selected, setSelected] = useState<Record<string, number>>(() => getDefaultSelection(allWeapons));
 
-  const columns: Column<Weapon>[] = [
+  const columns: Column<WeaponExt>[] = [
     {
-      name: "Item",
+      name: "Weapon",
       cell({ elt }) {
-        return (
-          <div className="py-1">
-            <div className="leading-none">{elt.weaponType}</div>
-            <div className="text-sm leading-none">{elt.damageString}</div>
-          </div>
-        );
+        return <div className="py-1"><div className="font-semibold leading-tight">{elt.weaponType}</div><div className="text-[11px] leading-tight text-mother-4">{elt.name ? `${elt.name} · ` : ""}{elt.damageString}</div></div>;
       },
     },
-    {
-      name: "Credits",
-      className: "w-24",
-      cell({ elt }) {
-        return <div className="text-center">{formatCredits(elt.cost)}</div>;
-      },
-    },
-    {
-      name: "Buy",
-      className: "w-24",
-      cell({ elt }) {
-        return (
-          <div className="mx-auto">
-            <Counter
-              amount={selected[elt.baseType]}
-              onDeselect={() =>
-                setSelected((s) => ({
-                  ...s,
-                  [elt.baseType]: s[elt.baseType] - 1,
-                }))
-              }
-              onSelect={() =>
-                setSelected((s) => ({
-                  ...s,
-                  [elt.baseType]: s[elt.baseType] + 1,
-                }))
-              }
-            />
-          </div>
-        );
-      },
-    },
+    { name: "Credits", className: "w-20", cell({ elt }) { return <div className="text-center">{formatCredits(elt.cost)}</div>; } },
+    { name: "Add", className: "w-20", cell({ elt }) {
+      return <Counter amount={selected[elt.id] ?? 0} onDeselect={() => setSelected((s) => ({ ...s, [elt.id]: Math.max(0, (s[elt.id] ?? 0) - 1) }))} onSelect={() => setSelected((s) => ({ ...s, [elt.id]: (s[elt.id] ?? 0) + 1 }))} />;
+    } },
   ];
 
-  const firearms = allWeapons.filter((w) => w.type === "Firearm");
-  const industrial = allWeapons.filter((w) => w.type === "Industrial");
-  const melee = allWeapons.filter((w) => w.type === "Melee");
-
-  const totalCost = allWeapons
-    .map((w) => w.cost * selected[w.baseType])
-    .reduce((a, b) => a + b, 0);
-
-  function getNewWeapons() {
-    const res: Weapon[] = [];
-    Object.entries(selected).forEach(([key, value]) => {
-      for (let i = 0; i < value; i++) {
-        res.push(clone(allWeaponDict[key]));
-      }
-    });
-    return res;
-  }
+  const firearms = allWeapons.filter((weapon) => weapon.type === "Firearm");
+  const industrial = allWeapons.filter((weapon) => weapon.type === "Industrial");
+  const melee = allWeapons.filter((weapon) => weapon.type === "Melee");
+  const totalCost = allWeapons.reduce((total, weapon) => total + weapon.cost * (selected[weapon.id] ?? 0), 0);
+  const newWeapons: Weapon[] = allWeapons.flatMap((weapon) => Array.from({ length: selected[weapon.id] ?? 0 }, () => clone(weapon)));
 
   return (
-    <div className="flex flex-col gap-2 items-center">
-      <Block variant="light">
-        <Title>Firearms</Title>
-        <Table columns={columns} rows={firearms} />
-      </Block>
-      <Block variant="light">
-        <Title>Industrial</Title>
-        <Table columns={columns} rows={industrial} />
-      </Block>
-      <Block variant="light">
-        <Title>Melee</Title>
-        <Table columns={columns} rows={melee} />
-      </Block>
-      <div className="max-w-md">
-        <Block variant="dark">
-          <div className="flex flex-col items-center">
-            <div>{formatCredits(totalCost)}</div>
-            <div>Current credits: {formatCredits(wallet.credits)}</div>
-            <div className="flex gap-2">
-              <Button
-                light
-                rounded
-                onClick={() => {
-                  setCharacter((char) => ({
-                    ...char,
-                    weapons: [...char.weapons, ...getNewWeapons()],
-                  }));
-                  wallet.pay(totalCost);
-                  setMode({ mode: "CharacterSheet" });
-                }}
-              >
-                Purchase
-              </Button>
-              <Button
-                dark
-                rounded
-                onClick={() => {
-                  setCharacter((char) => ({
-                    ...char,
-                    weapons: [...char.weapons, ...getNewWeapons()],
-                  }));
-                  setMode({ mode: "CharacterSheet" });
-                }}
-              >
-                Acquire
-              </Button>
-            </div>
-          </div>
-        </Block>
-        <div className="flex justify-center pt-2">
-          <Button
-            onClick={() => {
-              setMode({ mode: "CharacterSheet" });
-            }}
-          >
-            Back
-          </Button>
+    <div className="flex flex-col items-center gap-2">
+      {firearms.length > 0 && <Block variant="light"><Title>Firearms</Title><Table columns={columns} rows={firearms} /></Block>}
+      {industrial.length > 0 && <Block variant="light"><Title>Industrial</Title><Table columns={columns} rows={industrial} /></Block>}
+      {melee.length > 0 && <Block variant="light"><Title>Melee</Title><Table columns={columns} rows={melee} /></Block>}
+      <div className="w-full max-w-md"><Block variant="dark">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Selected items: {newWeapons.length}</span><span>Total: {formatCredits(totalCost)}</span><span>Credits: {formatCredits(wallet.credits)}</span></div>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Button light disabled={!newWeapons.length || totalCost > wallet.credits} rounded onClick={() => { setCharacter((char) => ({ ...char, weapons: [...char.weapons, ...newWeapons] })); wallet.pay(totalCost); setMode({ mode: "CharacterSheet" }); }}>Purchase</Button>
+          <Button dark disabled={!newWeapons.length} rounded onClick={() => { setCharacter((char) => ({ ...char, weapons: [...char.weapons, ...newWeapons] })); setMode({ mode: "CharacterSheet" }); }}>Acquire</Button>
+          <Button light rounded onClick={() => setMode({ mode: "CharacterSheet" })}>Back</Button>
         </div>
-      </div>
+      </Block></div>
     </div>
   );
 }

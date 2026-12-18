@@ -8,15 +8,15 @@ interface Props {
 
 export function ContractorShort({ contractor, onTitleClick }: Props) {
   return (
-    <div className="rounded-xl bg-mother-2 flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-2 overflow-hidden rounded-lg bg-mother-2">
       <div
-        className="rounded-3xl bg-mother-6 text-mother-1 text-center cursor-pointer hover:bg-mother-5"
+        className="cursor-pointer truncate rounded-md bg-mother-6 px-2 py-2 text-center text-xs font-bold text-mother-1 hover:bg-mother-5"
         onClick={onTitleClick}
       >
         {contractor.name}
       </div>
-      <div className="p-4">
-        <div className="flex justify-center gap-8">
+      <div className="p-2">
+        <div className="flex justify-center gap-4">
           <Rating title="Combat" value={contractor.combat} />
           <Rating title="Instinct" value={contractor.instinct} />
           <Rating title="Loyalty" value={contractor.loyalty} />

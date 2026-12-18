@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Block, Button, Title } from "UI/Atoms";
 import { StepProps } from "./types";
+import { PortraitPicker } from "UI/Organisms/PortraitPicker";
 
 export function PersonalDetails({ character, onConfirm }: StepProps) {
   const [newCharacter, setCharacter] = useState({ ...character });
@@ -29,6 +30,10 @@ export function PersonalDetails({ character, onConfirm }: StepProps) {
               setCharacter((c) => ({ ...c, pronouns: e.target.value }))
             }
           />
+        </div>
+        <div>
+          <label>Portrait</label>
+          <PortraitPicker value={newCharacter.thumbnailPath} onChange={(thumbnailPath) => setCharacter((c) => ({ ...c, thumbnailPath }))} />
         </div>
         <div>
           <label>Personal notes</label>
