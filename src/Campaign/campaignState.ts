@@ -1,3 +1,4 @@
+import { normalizeMaps } from "Maps/mapState";
 import type { Campaign, CampaignSession, Encounter, EncounterParticipant, JournalEntry, Mission, Objective, WorldEntry, WorldKind } from "./types";
 import type { Game, RevealedElement } from "Rules/types";
 import { uuidv4 } from "Services/storageServices";
@@ -16,7 +17,7 @@ function records<T extends {id: string}>(value: unknown, parse: (row: Record<str
   return [...result.values()];
 }
 export function emptyCampaign(): Campaign {
-  return {version:1, status:"active", briefing:"", notes:"", shared:false, currentLocationId:"", missions:[], world:[], journal:[], sessions:[], encounters:[]};
+  return {version:1, status:"active", briefing:"", notes:"", shared:false, currentLocationId:"", missions:[], world:[], journal:[], sessions:[], encounters:[], maps:[]};
 }
 function onlyOneActive<T extends {phase: CampaignSession["phase"]}>(items: T[]): T[] {
   let found = false;
@@ -30,6 +31,7 @@ function onlyOneActive<T extends {phase: CampaignSession["phase"]}>(items: T[]):
 export function normalizeCampaign(value: unknown): Campaign {
   const c = obj(value);
   return {
+    maps:normalizeMaps(c.maps),
     version:1, status:oneOf(c.status,["active","paused","completed"],"active"),
     briefing:str(c.briefing), notes:str(c.notes), shared:c.shared === true, currentLocationId:str(c.currentLocationId),
     missions:records<Mission>(c.missions,(r,id)=>({id,title:str(r.title),status:oneOf(r.status,["planned","active","completed","failed"],"planned"),briefing:str(r.briefing),notes:str(r.notes),locationId:str(r.locationId),reward:str(r.reward),shared:r.shared===true,

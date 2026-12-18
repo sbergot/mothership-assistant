@@ -1,3 +1,4 @@
+import type { MapRecord } from "Maps/mapState";
 /** Campaign records are saved with the existing Warden game. All records default to private. */
 export type CampaignStatus = "active" | "paused" | "completed";
 export type MissionStatus = "planned" | "active" | "completed" | "failed";
@@ -36,6 +37,6 @@ export interface Campaign {
   version: 1;
   status: CampaignStatus; briefing: string; notes: string; shared: boolean;
   currentLocationId: string; missions: Mission[]; world: WorldEntry[]; journal: JournalEntry[];
-  sessions: CampaignSession[]; encounters: Encounter[];
+  sessions: CampaignSession[]; encounters: Encounter[]; maps: MapRecord[];
 }
 export type CampaignGroup = "Briefing" | "Missions" | "World" | "Journal" | "Recaps";

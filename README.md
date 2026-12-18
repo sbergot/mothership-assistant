@@ -2,6 +2,24 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.4.0 — Interactive Maps
+
+Open **Maps** from the Warden sidebar or Command Center. Players have a separate Maps tab at `/player/:characterId/maps?session=...`. Wardens use `/warden/:gameId/maps`. Refreshing retains the workspace route.
+
+### Running a map
+1. Create a named map. Choose deck, tactical, location or system as its category. Start with a blank grid or import your own PNG, JPEG or WebP file.
+2. Set the grid dimensions (2–40 columns and rows), grid visibility and snapping. Pan, zoom, fit and measure distances in grid cells; no particular game-unit scale is imposed.
+3. Place pins or tokens using the toolbar. Select or drag any marker; edit its type, name, position, player details and Warden-only notes in the inspector. Crew tokens can be linked to a connected character and optionally allow that character to move their own token. Use the marker list for crowded maps.
+4. Enable fog of war **before** publishing a secret map. Use Reveal/Hide to brush individual cells or use Reveal all/Hide all. Grid resizing or replacing the background resets revealed cells.
+5. Check **Publish map to players**. Markers must also be explicitly shared, and markers in hidden cells remain private. Players receive the latest published maps when connecting/reconnecting. Player moves are authoritative on the Warden: only assigned, permitted, visible crew tokens may move to visible positions.
+6. Export a campaign backup from the Command Center. Maps, compressed backgrounds, fog and markers are included with the campaign.
+
+### Map storage and visibility
+- Images remain in the Warden's browser and are compressed to WebP (up to 1600 pixels on the longest side, up to 400,000 data URL characters each and a 1,600,000-character image budget per campaign). Original files are not changed. Browser storage is shared across campaigns; keep backups and remove unused images if storage becomes limited.
+- The player snapshot omits private maps, unshared or fogged markers, private notes and original hidden image pixels. When fog is enabled, the Warden renders a masked background before transmission. Content once published or revealed may have been copied by players and cannot be recalled.
+- Map movement is live only. Fog, markers, zoom and panning are not a full physics/line-of-sight engine; no automatic collision, dynamic lighting, map walls or external cloud image storage is included.
+- For real network sessions, use the existing session settings and connection troubleshooting below. Map synchronization has been exercised with simulated multi-browser connections; deployment across separate internet networks still requires a real WebRTC connectivity check.
+
 ## v0.3.0 — Campaign Management and Warden Command Center
 
 Open a saved campaign (including a v0.2.x game), or create one from the main menu. The Warden now lands on the **Command Center** by default. Existing explicit Warden routes and the original character/gear/crew workspaces still work.

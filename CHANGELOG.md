@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — Interactive Maps
+
+- Added campaign map library and dedicated Warden/player routes with a Command Center shortcut.
+- Added user-imported image backgrounds and blank grids, responsive board, pan, zoom, fit, grid options, distance measurement and drag-and-drop pins and tokens.
+- Added private/public map and marker visibility, Warden-only notes, fog-of-war brush, reveal/hide all and redacted image projection (unrevealed source pixels never enter the player snapshot).
+- Added live player map snapshots on join/reconnect, token assignment and Warden-side validation of player movement.
+- Persisted map records, images, markers and fog in existing campaign backups; older campaigns migrate automatically.
+- Added map-state and simulated multi-browser smoke tests; preserved the previous campaign and multiplayer functionality.
+
 ## 0.3.0 — Campaign Management and Warden Command Center
 
 - Added a default Warden Command Center with live crew status, campaign metrics, active missions/objectives, session desk, current location, encounter state, short links to existing tools, private quick journal capture and campaign backup.

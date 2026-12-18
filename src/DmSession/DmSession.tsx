@@ -1,3 +1,4 @@
+import { movePlayerToken, projectMaps, publicMapMetadata, type PublicMap } from "Maps/mapState";
 import { normalizeCampaign, publicCampaign, replaceRecord, updateCampaign } from "Campaign/campaignState";
 import { MessagePanel } from "Messages/MessagePanel";
 import { Character, CustomEntry, Game, RevealedElement } from "Rules/types";
@@ -25,7 +26,7 @@ interface Props extends ReadWriteGame {
   onViewChange(view: WardenView): void;
   onHome(): void;
 }
-const wardenModes: Record<WardenView, Modes["mode"]> = { command: "DmCommand", missions: "DmMissions", world: "DmWorld", journal: "DmJournal", sessions: "DmCampaignSessions", campaign: "DmCampaignSettings", encounters: "DmEncounters", crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips" };
+const wardenModes: Record<WardenView, Modes["mode"]> = { command: "DmCommand", missions: "DmMissions", world: "DmWorld", journal: "DmJournal", sessions: "DmCampaignSessions", campaign: "DmCampaignSettings", encounters: "DmEncounters", crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips", maps: "DmMaps" };
 const routeMode = (view: WardenView): Modes => ({ mode: wardenModes[view] } as Modes);
 
 export interface ConnectionInfo {
@@ -69,6 +70,7 @@ function useDmConnection(
   const channels = useRef(new Map<string, DataConnection>());
   const history = useRef(game.messages.filter(isStampedMessage));
   const [transientMessages, setTransientMessages] = useState(history.current);
+  const publicMapsRef = useRef<PublicMap[]>([]);
   const revealedRef = useRef(revealedElements);
   revealedRef.current = revealedElements;
   const setGameRef = useRef(setGame);
@@ -154,6 +156,11 @@ function useDmConnection(
     return true;
   }
 
+  function setPublicMaps(maps:PublicMap[],publish=true) {
+    publicMapsRef.current=maps;
+    if(publish)broadcast({type:"CampaignMapsResponse",props:{maps}});
+  }
+
   function updateRevealedElements(game: Game) {
     revealedRef.current = getAllRevealedElements(game);
     broadcast({ type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
@@ -224,6 +231,11 @@ function useDmConnection(
           sendSessionMessage(channel, { type: "MessageHistoryResponse", props: { sessionVersion: 3, messages: history.current.filter((item) => !item.wardenOnly) } });
         } else if (message.type === "RevealedElementsRequest") {
           sendSessionMessage(channel, { type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
+        } else if (message.type === "CampaignMapsRequest") {
+          sendSessionMessage(channel,{type:"CampaignMapsResponse",props:{maps:publicMapsRef.current}});
+        } else if (message.type === "CampaignMapMove") {
+          const characterId=records.current.get(id)?.character?.id;
+          if(characterId)setGameRef.current(g=>{const c=normalizeCampaign(g.campaign),maps=movePlayerToken(c.maps,characterId,message.props);return maps===c.maps?g:{...g,campaign:{...c,maps}};});
         } else if (message.type === "SessionPing") {
           sendSessionMessage(channel, { type: "SessionPong", props: {} });
         } else if (isStampedMessage(message)) {
@@ -280,12 +292,12 @@ function useDmConnection(
     };
   }, [sessionCode]);
 
-  return { sessionCode, connections, status, detail, setSession, blockPlayer, retryConnection: () => lifecycleRef.current?.retry(), log, updateRevealedElements, updateConnectedCharacter, messages: transientMessages };
+  return { sessionCode, connections, status, detail, setSession, blockPlayer, retryConnection: () => lifecycleRef.current?.retry(), log, updateRevealedElements, setPublicMaps, updateConnectedCharacter, messages: transientMessages };
 }
 
 export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }: Props) {
   const revealedElements: RevealedElement[] = getAllRevealedElements(game);
-  const { sessionCode, connections, status, detail, retryConnection, log, messages, updateRevealedElements, updateConnectedCharacter, setSession, blockPlayer } =
+  const { sessionCode, connections, status, detail, retryConnection, log, messages, updateRevealedElements, setPublicMaps, updateConnectedCharacter, setSession, blockPlayer } =
     useDmConnection(gameId, game, revealedElements, setGame);
   const [action, setAction] = useState<{ view: WardenView; mode: Modes } | null>(null);
   const mode = action?.view === view ? action.mode : routeMode(view);
@@ -300,6 +312,14 @@ export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }:
 
   const revealedKey = JSON.stringify(revealedElements);
   useEffect(() => { updateRevealedElements(game); }, [revealedKey]);
+  const mapKey=JSON.stringify(game.campaign?.maps??[]);
+  useEffect(()=>{
+    let current=true;
+    const maps=normalizeCampaign(game.campaign).maps;
+    setPublicMaps(publicMapMetadata(maps),false);
+    void projectMaps(maps).then(result=>{if(current)setPublicMaps(result);});
+    return()=>{current=false;};
+  },[mapKey]);
   const setGameAndUpdate = setGame;
 
   useEffect(() => {

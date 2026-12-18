@@ -1,3 +1,4 @@
+import type { PublicMap, MapMove } from "Maps/mapState";
 import {
   ReadCharacter,
   ReadWriteCharacter,
@@ -45,6 +46,9 @@ export type SyncMessage =
   | Message<"UpdateChar", ReadCharacter>
   | Message<"RevealedElementsRequest", {}>
   | Message<"RevealedElementsResponse", RevealedElements>
+  | Message<"CampaignMapsRequest", {}>
+  | Message<"CampaignMapsResponse", { maps: PublicMap[] }>
+  | Message<"CampaignMapMove", MapMove>
   | Message<"MessageHistoryRequest", {}>
   | Message<"MessageHistoryResponse", MessageHistory>
   | Message<"SessionPing", {}>

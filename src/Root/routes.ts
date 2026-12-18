@@ -1,7 +1,7 @@
 import type { RootModes } from "./types";
 
-export const playerViews = ["character", "gear", "crew", "roll", "online", "campaign"] as const;
-export const wardenViews = ["command", "missions", "world", "journal", "sessions", "campaign", "encounters", "crew", "tables", "roll", "timers", "connections", "library", "ships"] as const;
+export const playerViews = ["character", "gear", "crew", "roll", "online", "campaign", "maps"] as const;
+export const wardenViews = ["command", "missions", "world", "journal", "sessions", "campaign", "encounters", "crew", "tables", "roll", "timers", "connections", "library", "ships", "maps"] as const;
 export type PlayerView = typeof playerViews[number];
 export type WardenView = typeof wardenViews[number];
 export type AppRoute =
