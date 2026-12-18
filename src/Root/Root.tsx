@@ -61,5 +61,5 @@ export function Root() {
     return <DmSession key={route.gameId} game={entry.value} setGame={(setter) => gamesRepo.update(route.gameId, setter)}
       view={route.view} onViewChange={(view) => navigate({ ...route, view })} onHome={goHome} />;
   }
-  return unavailable("This route does not exist.");
+  return <div className="main-menu-shell route-unavailable"><h1>Page not found</h1><p>This address does not match a Mothership Assistant page. Your saved data is unchanged.</p><button className="sheet-dark-button" onClick={goHome}>Back to main menu</button></div>;
 }

@@ -1486,3 +1486,12 @@ textarea,
 .route-unavailable { max-width: 44rem; margin: 3rem auto; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; }
 .route-unavailable h1 { font-size: 1.5rem; font-weight: 700; }
 .route-unavailable button { align-self: flex-start; }
+
+
+/* v0.2.1 recovery and accessibility polish */
+.route-unavailable { max-width: 46rem; margin: 3rem auto; padding: 2rem; }
+.route-unavailable h1 { margin: 0 0 0.75rem; font-size: 1.65rem; font-weight: 800; }
+.route-unavailable p { max-width: 62ch; font-size: 1rem; line-height: 1.6; }
+.error-boundary-detail { overflow-wrap: anywhere; color: #8b3434; font-family: monospace; font-size: 0.8rem !important; }
+button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

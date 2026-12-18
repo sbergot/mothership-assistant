@@ -10,7 +10,7 @@ export interface Repository<T> {
   update(id: string, setter: (c: T) => T): void;
   deleteEntry(entry: Entry<T>): void;
   getEntries(): Entry<T>[];
-  getEntry(id: string): T;
+  getEntry(id: string): T | undefined;
   reload(): void;
 }
 
