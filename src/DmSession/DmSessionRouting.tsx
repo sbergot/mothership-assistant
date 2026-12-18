@@ -16,9 +16,13 @@ import { SessionStatus } from "Services/sessionTransport";
 import type { SessionSettings } from "Services/sessionState";
 import type { ConnectionInfo } from "./DmSession";
 import { RollResultPanel } from "Messages/RollResultPanel";
+import { CommandCenter } from "Campaign/CommandCenter";
+import { CampaignWorkspace } from "Campaign/CampaignWorkspace";
+import { EncounterTracker } from "Campaign/EncounterTracker";
 import { CompanionSidebar } from "UI/CompanionSidebar";
 
 interface Props extends ReadWriteGame, Log {
+  gameId: string;
   characters: Character[];
   setCharacter(id: string, setter: (character: Character) => Character): boolean;
   sessionCode: string;
@@ -34,6 +38,7 @@ interface Props extends ReadWriteGame, Log {
 }
 
 export function DmSessionRouting({
+  gameId,
   game,
   setGame,
   mode,
@@ -62,7 +67,14 @@ export function DmSessionRouting({
   let content: ReactNode;
   const isCrewMode = mode.mode === "DmSheet" || mode.mode === "DealDamage" || mode.mode === "ListAttacks" || mode.mode === "AddAttack";
 
-  if (mode.mode === "DmSheet") {
+  const isCampaignMode = mode.mode === "DmMissions" || mode.mode === "DmWorld" || mode.mode === "DmJournal" || mode.mode === "DmCampaignSessions" || mode.mode === "DmCampaignSettings";
+  if (mode.mode === "DmCommand") {
+    content = <CommandCenter gameId={gameId} game={game} setGame={setGame} setMode={setMode} connections={connections} connectionStatus={connectionStatus} />;
+  } else if (mode.mode === "DmMissions" || mode.mode === "DmWorld" || mode.mode === "DmJournal" || mode.mode === "DmCampaignSessions" || mode.mode === "DmCampaignSettings") {
+    content = <CampaignWorkspace gameId={gameId} game={game} setGame={setGame} setMode={setMode} mode={mode.mode} connections={connections} />;
+  } else if (mode.mode === "DmEncounters") {
+    content = <EncounterTracker game={game} setGame={setGame} setMode={setMode} connections={connections} log={showRoll} />;
+  } else if (mode.mode === "DmSheet") {
     content = (
       <DmSheet
         game={game}
@@ -111,6 +123,9 @@ export function DmSessionRouting({
         brandLabel="WARDEN"
         onHome={onHome}
         items={[
+          { id: "command", label: "Command", icon: "command", active: mode.mode === "DmCommand", onClick: () => setMode({ mode: "DmCommand" }) },
+          { id: "campaign", label: "Campaign", icon: "campaign", active: isCampaignMode, onClick: () => setMode({ mode: "DmMissions" }) },
+          { id: "encounters", label: "Encounters", icon: "encounter", active: mode.mode === "DmEncounters", onClick: () => setMode({ mode: "DmEncounters" }) },
           { id: "crew", label: "Crew", icon: "crew", active: isCrewMode, onClick: () => setMode({ mode: "DmSheet" }) },
           { id: "tables", label: "Tables", icon: "tables", active: mode.mode === "DmTables", onClick: () => setMode({ mode: "DmTables" }) },
           { id: "roll", label: "Roll", icon: "roll", active: mode.mode === "DmRoll", onClick: () => setMode({ mode: "DmRoll" }) },
@@ -129,7 +144,7 @@ export function DmSessionRouting({
       />
       <main className="companion-app-workspace warden-workspace">
         <div className="warden-page-header">
-          <div className="min-w-0"><span className="warden-page-kicker">WARDEN / {mode.mode === "DmSheet" ? "CREW" : mode.mode.replace(/^Dm/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toUpperCase()}</span><h1>{game.title || "Warden session"}</h1></div>
+          <div className="min-w-0"><span className="warden-page-kicker">WARDEN / {mode.mode === "DmCommand" ? "COMMAND CENTER" : mode.mode === "DmCampaignSessions" ? "SESSIONS" : mode.mode === "DmCampaignSettings" ? "CAMPAIGN SETTINGS" : mode.mode === "DmSheet" ? "CREW" : mode.mode.replace(/^Dm/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toUpperCase()}</span><h1>{mode.mode === "DmCommand" ? "Command Center" : game.title || "Warden session"}</h1></div>
           <button type="button" className="warden-live-status" onClick={() => setMode({ mode: "DmConnections" })}><span className={`connection-status-indicator ${connectionStatus === "connected" ? "is-ready" : "is-waiting"}`} />{connectionStatus === "connected" ? `${characters.length} online` : connectionStatus === "connecting" ? "Connecting" : "Reconnect"}</button>
         </div>
         <div className="warden-page-body">{content}</div>

@@ -1,3 +1,5 @@
+import { PlayerCampaign } from "Campaign/PlayerCampaign";
+import type { RevealedElement } from "Rules/types";
 import { GameMessage, Log, MessageContext } from "Messages/types";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RollResultPanel } from "Messages/RollResultPanel";
@@ -52,6 +54,7 @@ export function CharacterSheet({
   connectionDetail,
   pendingCount = 0,
   queueWarning = "",
+  revealedElements = [],
   retryConnection,
   onSessionChange,
   sessionCode,
@@ -64,6 +67,7 @@ export function CharacterSheet({
   connectionDetail?: string;
   pendingCount?: number;
   queueWarning?: string;
+  revealedElements?: RevealedElement[];
   retryConnection(): void;
   onSessionChange(code: string): void;
   sessionCode?: string;
@@ -246,6 +250,7 @@ export function CharacterSheet({
           { id: "roll", label: "Roll", icon: "roll", active: rollPanelOpen, onClick: () => setRollPanelOpen(true) },
           { id: "online", label: "Online", icon: "online", badge: connectionStatus === "connected" ? "ON" : connectionStatus === "connecting" ? "…" : "OFF", active: onlinePanelOpen, onClick: () => setOnlinePanelOpen(true) },
           { id: "gear", label: "Gear", icon: "gear", active: sheetTab === "gear", onClick: () => selectSheetTab("gear") },
+          { id: "campaign", label: "Campaign", icon: "campaign", active: view === "campaign", onClick: () => selectSheetTab("campaign") },
           { id: "crew", label: "Crew", icon: "crew", badge: character.contractors.length, active: sheetTab === "crew", onClick: () => selectSheetTab("crew") },
         ]}
         footer={(
@@ -257,7 +262,7 @@ export function CharacterSheet({
       />
 
       <main className="companion-app-workspace">
-        <div className="character-sheet-container" data-sheet-tab={sheetTab}>
+        {view === "campaign" ? <PlayerCampaign elements={revealedElements} connected={connectionStatus === "connected"} /> : <div className="character-sheet-container" data-sheet-tab={sheetTab}>
           <div className="character-sheet-grid">
             <section id="character-sheet-character-panel" className="sheet-section sheet-character" aria-label="Character overview">
               <Identity character={character} setCharacter={setCharacter} />
@@ -284,7 +289,7 @@ export function CharacterSheet({
 
             </section>
           </div>
-        </div>
+        </div>}
       </main>
 
       {actionContent !== null && mode.mode !== "CharacterSheet" && (

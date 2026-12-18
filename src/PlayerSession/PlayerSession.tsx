@@ -201,6 +201,7 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
       connectionDetail={connectionDetail}
       pendingCount={pendingCount}
       queueWarning={queueWarning}
+      revealedElements={revealedElements}
       retryConnection={retryConnection}
       onSessionChange={onSessionChange}
       sessionCode={sessionCode}

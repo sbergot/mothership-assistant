@@ -1,3 +1,4 @@
+import { normalizeCampaign, publicCampaign, replaceRecord, updateCampaign } from "Campaign/campaignState";
 import { MessagePanel } from "Messages/MessagePanel";
 import { Character, CustomEntry, Game, RevealedElement } from "Rules/types";
 import { DataConnection } from "peerjs";
@@ -24,7 +25,7 @@ interface Props extends ReadWriteGame {
   onViewChange(view: WardenView): void;
   onHome(): void;
 }
-const wardenModes: Record<WardenView, Modes["mode"]> = { crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips" };
+const wardenModes: Record<WardenView, Modes["mode"]> = { command: "DmCommand", missions: "DmMissions", world: "DmWorld", journal: "DmJournal", sessions: "DmCampaignSessions", campaign: "DmCampaignSettings", encounters: "DmEncounters", crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips" };
 const routeMode = (view: WardenView): Modes => ({ mode: wardenModes[view] } as Modes);
 
 export interface ConnectionInfo {
@@ -49,6 +50,7 @@ function getAllRevealedElements(game: Game): RevealedElement[] {
     ...getRevealedElements(game.monsters),
     ...getRevealedElements(game.npcs),
     ...getRevealedElements(game.customEntries),
+    ...publicCampaign(game),
   ];
 }
 
@@ -380,10 +382,19 @@ export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }:
     .map((connection) => connection.character)
     .filter((character): character is Character => character !== null);
 
+  // Record attendance throughout an active campaign session, including mid-session joins.
+  const playing = normalizeCampaign(game.campaign).sessions.find(s => s.phase === "active");
+  const attending = characters.map(c => c.name || "Unnamed character").sort();
+  const attendanceKey = JSON.stringify(attending);
+  useEffect(() => {
+    if (!playing || attending.every(name => playing.attendees.includes(name))) return;
+    setGame(g => updateCampaign(g, c => ({...c,sessions:replaceRecord(c.sessions, playing.id, s => s.phase === "active" ? {...s,attendees:[...new Set([...s.attendees,...attending])]} : s)})));
+  }, [playing?.id, attendanceKey]);
   const commonContext: Log & RevealedElements = { log, revealedElements };
 
   const leftPart = (
     <DmSessionRouting
+      gameId={gameId}
       game={game}
       setGame={setGameAndUpdate}
       characters={characters}

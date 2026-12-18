@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — Campaign Management and Warden Command Center
+
+- Added a default Warden Command Center with live crew status, campaign metrics, active missions/objectives, session desk, current location, encounter state, short links to existing tools, private quick journal capture and campaign backup.
+- Added persistent per-game campaign settings, mission planning and objectives, location/faction dossiers, categorized journal and text handouts, session planning/start/end/attendance/recaps, and manual encounter order/rounds with player/NPC/monster references and archived encounters.
+- Added explicit player publication of campaign briefing, mission objectives, world dossiers, journal and completed-session recaps via the new player Campaign route. Explicit allowlist prevents private notes, unrevealed names and encounter data from being transmitted.
+- Added versioned normalized campaign records, single-campaign JSON backup/restore with overwrite confirmation and legacy compatibility, dedicated routes and searchable record editors.
+- Preserved v0.2.3 session reliability and its Warden card fixes, along with existing Futura/Argon identity. Polished the responsive sidebar and moved the mobile chat control to the top bar.
+- Added campaign regression tests and a repeatable campaign browser smoke test.
+
 ## 0.2.3 — Multiplayer reliability, session management and QA
 
 - Added persistent per-session player outboxes, explicit acknowledgments, periodic delivery retries and a bounded Warden receipt ledger to reduce repeated/missing rolls and chat after connection interruptions.

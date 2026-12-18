@@ -1,3 +1,4 @@
+import { emptyCampaign, normalizeCampaign, parseCampaignBackup } from "Campaign/campaignState";
 import { useMemo, useState } from "react";
 import { Entry } from "BaseTypes";
 import { RootModes } from "Root/types";
@@ -76,7 +77,7 @@ export function MainMenu({
     <div className="main-menu-shell">
       <header className="main-menu-brand">
         <span className="companion-sidebar-mark" aria-hidden="true">M</span>
-        <span><strong>MOTHERSHIP</strong><small>ASSISTANT · v0.2.3</small></span>
+        <span><strong>MOTHERSHIP</strong><small>ASSISTANT · v0.3.0</small></span>
         <nav className="main-menu-links" aria-label="Project links">
           <a href="https://www.tuesdayknightgames.com" target="_blank" rel="noreferrer">Tuesday Knight Games</a>
           <a href="https://github.com/sbergot/mothership-assistant/issues" target="_blank" rel="noreferrer">Report a bug</a>
@@ -149,7 +150,7 @@ export function MainMenu({
       </section>
 
       <section className="flex min-w-0 flex-col gap-2">
-        <Title>Games & sessions</Title>
+        <Title>Campaigns & sessions</Title>
         <Block variant="light">
           <div className="flex flex-col gap-2">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
@@ -162,33 +163,41 @@ export function MainMenu({
             <DividerOr />
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] font-semibold tracking-wide">Create a new game</span>
-                <input className="input" placeholder="Campaign / session name" value={newGameName} onChange={(event) => setNewGameName(event.target.value)} />
+                <span className="text-[11px] font-semibold tracking-wide">Create a new campaign</span>
+                <input className="input" placeholder="Campaign name" value={newGameName} onChange={(event) => setNewGameName(event.target.value)} />
               </label>
               <Button dark disabled={!newGameName.trim()} onClick={() => {
-                const newId = saveNewGame({ title: newGameName.trim(), monsters: [], npcs: [], customEntries: [], messages: [], timers: [], ships: [] });
+                const newId = saveNewGame({ title: newGameName.trim(), monsters: [], npcs: [], customEntries: [], messages: [], timers: [], ships: [], campaign: emptyCampaign() });
                 setMode({ mode: "DmSession", gameId: newId });
-              }}>New game</Button>
+              }}>New campaign</Button>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
               <SelectField
-                label="Saved games"
+                label="Saved campaigns"
                 value={selectedGameId}
                 onChange={setSelectedGameId}
-                placeholder="Choose a saved game"
-                options={gameEntries.map((entry) => ({ value: entry.id, label: entry.value.title }))}
+                placeholder="Choose a campaign"
+                options={gameEntries.map((entry) => ({ value: entry.id, label: entry.value.title || "Untitled campaign" }))}
               />
-              <Button dark disabled={!selectedGame} onClick={() => selectedGame && setMode({ mode: "DmSession", gameId: selectedGameId })}>Resume game</Button>
+              <Button dark disabled={!selectedGame} onClick={() => selectedGame && setMode({ mode: "DmSession", gameId: selectedGameId })}>Open Command Center</Button>
             </div>
+            {selectedGame && <div className="campaign-menu-summary"><strong>{selectedGame.value.title}</strong><span>{normalizeCampaign(selectedGame.value.campaign).status} · {normalizeCampaign(selectedGame.value.campaign).missions.length} missions · {normalizeCampaign(selectedGame.value.campaign).sessions.length} sessions</span><small>{selectedGame.value.monsters.length} threats · {selectedGame.value.npcs.length} NPCs · {selectedGame.value.ships?.length??0} ships</small></div>}
             <div className="flex flex-wrap gap-2 border-t border-mother-4 pt-3">
               <Button light onClick={() => downloadJson("mothership-assistant-games.json", JSON.parse(localStorage.getItem("games") || "{}"))}>Export games</Button>
               <FileImport light label="Import games" onLoad={(body) => {
-                try { importRepositoryData("games", body); reloadGames(); setNotice("Game backup imported."); }
+                try {
+                  const imported = parseCampaignBackup(body);
+                  const local = JSON.parse(localStorage.getItem("games") || "{}") as Record<string,unknown>;
+                  const conflicts = Object.keys(imported).filter(id => Object.prototype.hasOwnProperty.call(local,id));
+                  if (conflicts.length && !window.confirm(`Replace ${conflicts.length} existing campaign(s) with the backup? Export your current games first if needed.`)) return;
+                  localStorage.setItem("games",JSON.stringify({...local,...imported}));
+                  reloadGames(); setNotice(`Imported ${Object.keys(imported).length} campaign(s).`);
+                }
                 catch (error) { setNotice(error instanceof Error ? error.message : "Import failed."); }
               }} />
               <ConfirmationButton
                 key={selectedGameId}
-                label="Delete game"
+                label="Delete campaign"
                 confirmLabel="Confirm deletion"
                 light
                 disabled={!selectedGame}

@@ -1,3 +1,4 @@
+import type { Campaign, CampaignGroup } from "Campaign/types";
 import type { SessionSettings } from "Services/sessionState";
 import { GameMessage, StampedMessage } from "Messages/types";
 
@@ -452,6 +453,7 @@ export interface Monster extends Npc, WithHealth {
 }
 
 export interface Game {
+  campaign?: Campaign;
   session?: SessionSettings;
   title: string;
   ships?: Ship[];
@@ -463,6 +465,8 @@ export interface Game {
 }
 
 export interface RevealedElement {
+  scope?: "campaign";
+  group?: CampaignGroup;
   name: string;
   description: string;
 }

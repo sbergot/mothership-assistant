@@ -2,6 +2,30 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.3.0 — Campaign Management and Warden Command Center
+
+Open a saved campaign (including a v0.2.x game), or create one from the main menu. The Warden now lands on the **Command Center** by default. Existing explicit Warden routes and the original character/gear/crew workspaces still work.
+
+### Campaign workflow
+
+1. **Campaign → Settings:** set the campaign name/status, briefing, private notes and current location.
+2. **World:** build location and faction dossiers, including public descriptions and private Warden notes.
+3. **Missions:** plan missions, add objectives, link a location, set a reward and track progress. Publish a mission and separately reveal individual objectives when appropriate. Unrevealed objective names and unshared location names never enter the player briefing.
+4. **Sessions:** create a planned session, set a date and linked mission, prepare an agenda, start it during play, then end it and write a recap. Only one campaign session can be active; connected characters are recorded as attendees, including mid-session arrivals. A campaign session is a record of play, not a network login session; ending it does not disconnect players.
+5. **Journal:** record events, text handouts, clues and notes; publish an entire entry only when intended. The dashboard's quick capture always creates a private journal entry.
+6. **Encounters:** add characters from the registered/live crew, monsters, NPCs or custom participants. Arrange the manual order, start an encounter, advance/rewind turns and rounds, mark participants out, roll private NPC/monster combat or instinct and archive the encounter. Health/wounds are read from existing records or the last-known player summary, not duplicated. This is a manual tracker; it does not prescribe an initiative rule or automatically apply damage.
+
+### Sharing and storage
+
+- Players have a dedicated **Campaign** route with search and categories for published briefing, missions, world information, journal and completed-session recaps.
+- The Warden explicitly publishes individual records. Separate Warden-only notes, unrevealed objectives, encounter data, preparation and unpublished entries are not transmitted. Unpublishing removes the entry from connected clients' current view; it cannot erase information already seen or copied by a player.
+- Campaign records live in the existing browser-local game repository and are normalized when accessed. Existing game IDs, stable session codes, ships, monsters, NPCs, timers, messages and character data are preserved.
+- Use **Export backup** on Command or **Export campaign JSON** in Settings to download one full campaign (including Warden secrets). Restore it with **Import games** on the main menu; replacing an existing campaign ID requires confirmation. Export on a regular basis. Player character sheets and the standalone library/portrait collection retain their existing separate backup mechanisms.
+- The compact Warden sidebar and campaign tabs use dedicated routes: `/warden/:id/command`, `missions`, `world`, `journal`, `sessions`, `campaign`, and `encounters`. Player briefing: `/player/:id/campaign?session=...`. Routes support refresh and browser navigation.
+- On narrow screens the navigation can collapse and the message panel toggle moves into the top bar to avoid obstructing editor controls.
+
+See [QA-v0.3.0.md](QA-v0.3.0.md) for validation and repeatable browser smoke tests.
+
 ## v0.2.3 — Multiplayer reliability, session management and QA
 
 - Warden **Connections** is now a session-management page: edit the campaign name/description, copy an invitation link or code, lock admission to registered players, search/filter the roster, remove a player, and explicitly allow them to rejoin.
@@ -22,7 +46,7 @@ A lightweight local-first virtual tabletop and character manager for **Mothershi
 4. Keep the Warden page open. The code survives route navigation and host refresh; players retry automatically. Both sides can retry manually when needed. Rolls and chat created during a temporary disconnect queue in local browser storage and retry when you rejoin the same session with the same character. A session code grants joining access, not authenticated user accounts. Lock/remove controls use browser + character identity and are not an authentication or security boundary. Do not share session links publicly.
 
 ### Connection troubleshooting
-- Upgrade every player and the Warden to v0.2.3. Existing v0.2.2 stable game codes and stored character/game records remain usable.
+- Upgrade every player and the Warden to v0.3.0. Existing v0.2.2 stable game codes and stored character/game records remain usable.
 - If the host is not Ready, check that it can reach the signaling server and is not hosting the same saved game in another tab/device.
 - If signaling succeeds but the connection times out, WebRTC may be blocked by a firewall, VPN, restrictive NAT, or corporate network. Both sides should allow WebRTC, use HTTPS for public deployment, and try another network.
 - The default is PeerJS cloud signaling and the library's default ICE settings. For a managed deployment, copy the example variables from `.env.example` into `.env.local`, configure your own PeerServer and TURN service if necessary, and rebuild. Both Warden and players must use the same signaling configuration. ICE credentials are client-visible: use appropriately scoped, short-lived credentials. The app does not bundle a hosted signaling or TURN server.
