@@ -1,3 +1,4 @@
+import { MapStudio } from "Maps/MapStudio";
 import { WardenMaps } from "Maps/MapWorkspace";
 import { ReactNode, useEffect, useState } from "react";
 import { Character, Game } from "Rules/types";
@@ -73,6 +74,8 @@ export function DmSessionRouting({
     content = <CommandCenter gameId={gameId} game={game} setGame={setGame} setMode={setMode} connections={connections} connectionStatus={connectionStatus} />;
   } else if (mode.mode === "DmMissions" || mode.mode === "DmWorld" || mode.mode === "DmJournal" || mode.mode === "DmCampaignSessions" || mode.mode === "DmCampaignSettings") {
     content = <CampaignWorkspace gameId={gameId} game={game} setGame={setGame} setMode={setMode} mode={mode.mode} connections={connections} />;
+  } else if (mode.mode === "DmMapStudio") {
+    content = <MapStudio game={game} setGame={setGame} characters={characters}/>;
   } else if (mode.mode === "DmMaps") {
     content = <WardenMaps game={game} setGame={setGame} characters={characters}/>;
   } else if (mode.mode === "DmEncounters") {
@@ -129,6 +132,7 @@ export function DmSessionRouting({
           { id: "command", label: "Command", icon: "command", active: mode.mode === "DmCommand", onClick: () => setMode({ mode: "DmCommand" }) },
           { id: "campaign", label: "Campaign", icon: "campaign", active: isCampaignMode, onClick: () => setMode({ mode: "DmMissions" }) },
           { id: "maps", label: "Maps", icon: "map", active: mode.mode === "DmMaps", onClick: () => setMode({ mode: "DmMaps" }) },
+          { id: "map-studio", label: "Map Studio", icon: "map", active: mode.mode === "DmMapStudio", onClick: () => setMode({ mode: "DmMapStudio" }) },
           { id: "encounters", label: "Encounters", icon: "encounter", active: mode.mode === "DmEncounters", onClick: () => setMode({ mode: "DmEncounters" }) },
           { id: "crew", label: "Crew", icon: "crew", active: isCrewMode, onClick: () => setMode({ mode: "DmSheet" }) },
           { id: "tables", label: "Tables", icon: "tables", active: mode.mode === "DmTables", onClick: () => setMode({ mode: "DmTables" }) },

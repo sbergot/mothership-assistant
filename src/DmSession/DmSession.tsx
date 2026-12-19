@@ -26,7 +26,7 @@ interface Props extends ReadWriteGame {
   onViewChange(view: WardenView): void;
   onHome(): void;
 }
-const wardenModes: Record<WardenView, Modes["mode"]> = { command: "DmCommand", missions: "DmMissions", world: "DmWorld", journal: "DmJournal", sessions: "DmCampaignSessions", campaign: "DmCampaignSettings", encounters: "DmEncounters", crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips", maps: "DmMaps" };
+const wardenModes: Record<WardenView, Modes["mode"]> = { command: "DmCommand", missions: "DmMissions", world: "DmWorld", journal: "DmJournal", sessions: "DmCampaignSessions", campaign: "DmCampaignSettings", encounters: "DmEncounters", crew: "DmSheet", tables: "DmTables", roll: "DmRoll", timers: "DmTimers", connections: "DmConnections", library: "DmLibrary", ships: "DmShips", maps: "DmMaps", "map-studio": "DmMapStudio" };
 const routeMode = (view: WardenView): Modes => ({ mode: wardenModes[view] } as Modes);
 
 export interface ConnectionInfo {

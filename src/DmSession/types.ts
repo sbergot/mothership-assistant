@@ -13,6 +13,7 @@ export type Modes =
   | DmSessionMode<"DmCampaignSettings">
   | DmSessionMode<"DmEncounters">
   | DmSessionMode<"DmMaps">
+  | DmSessionMode<"DmMapStudio">
   | DmSessionMode<"DmSheet">
   | DmSessionMode<"DmRoll">
   | DmSessionMode<"DmTables">

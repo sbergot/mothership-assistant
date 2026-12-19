@@ -38,7 +38,7 @@ export function CommandCenter({game,gameId,setGame,setMode,connections,connectio
         <div className="command-divider"/>
         <div className="campaign-row"><strong>Encounter</strong><CStatus value={activeEncounter?"active":"standby"}/></div>
         {activeEncounter?<div><strong>{activeEncounter.title}</strong><p className="campaign-help">Round {activeEncounter.round} · {activeEncounter.participants.find(p=>p.id===activeEncounter.activeId)?.name||"No active participant"}</p></div>:<p className="campaign-help">No active encounter.</p>}
-        <CButton onClick={()=>go("DmMaps")}>Interactive maps ({c.maps.length})</CButton>
+        <CButton onClick={()=>go("DmMapStudio")}>Map Studio</CButton><CButton onClick={()=>go("DmMaps")}>Interactive maps ({c.maps.length})</CButton>
         <CButton onClick={()=>go("DmEncounters")}>{activeEncounter?"Resume encounter":"Encounter tracker"}</CButton>
       </CampaignPanel>
       <CampaignPanel title="Crew status" action={<CButton onClick={()=>go("DmSheet")}>Crew workspace</CButton>}>

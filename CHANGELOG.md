@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.2 — Professional Map and Token Importer
+
+- Added IndexedDB asset library with bulk folder/ZIP import, thumbnail grid, search, categories, tags, duplicate detection, entity links, rename and delete.
+- Added PNG/JPEG/WebP, sanitized SVG rasterization, local PDF.js page selection, transparent token images and reusable drag-and-drop artwork with background and replacement actions.
+- Added token size, rotation, labels, colors, border, health and status, sharing, ownership and movement locking.
+- Added independent asset-library JSON backup/restore; placed artwork and geometry remain in campaign backups.
+- Preserved v0.4.1 editor, previous maps, compatibility and Warden-authoritative multiplayer. Build and automated/browser regression coverage.
+
+## 0.4.1 — Advanced 2D Map Editor
+
+- Added dedicated Map Studio route, responsive toolbar, canvas, properties and layers, undo/redo and player preview.
+- Added freehand, walls, rectangular/polygon rooms, toggling doors, grid configuration, measure, text, terrain brush, eraser, fog, stamps and visual light markers.
+- Added square/hex/gridless modes, grid dimensions, color, opacity, snapping and measurement scale.
+- Added nine independently lockable, visible/hidden and opacity-controlled layers. GM annotations and hidden layers excluded from player projection; obscured geometry withheld conservatively.
+- Preserved the live Maps route and prior campaign and session features.
+
 ## 0.4.0 — Interactive Maps
 
 - Added campaign map library and dedicated Warden/player routes with a Command Center shortcut.

@@ -2,6 +2,32 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.4.2 — Map Studio and Asset Importer (includes v0.4.1)
+
+**Maps** remains the live gameplay workspace. **Map Studio** is a separate Warden editor at `/warden/:gameId/map-studio`, sharing the same campaign map records. The existing player Maps endpoint is unchanged. This combined release includes the advanced 2D editor and professional image/token importer milestones.
+
+### Create and edit maps
+
+1. Open **Map Studio** from the Warden sidebar or Command Center and create/select a map. Existing v0.4.0 maps open automatically with default layers and token appearance.
+2. Select a tool from the left toolbar. Drag to create a wall, rectangular room, door, paint stroke or freehand path; click individual vertices and **Finish polygon** for polygon rooms. Click to place text, stamps, pins, tokens or visual light markers. Select an object on the active layer and drag it to move; use Eraser to delete it. Doors toggle open/closed in Properties or the live Maps door controls. Map and token properties remain editable without leaving the canvas.
+3. **Layers** has nine independent visibility, lock and opacity controls. Select a layer to edit it; selecting a creation tool activates its normal target layer. Draw/Text default to GM annotations, but their drawing-layer selector also allows public terrain or object annotations. GM annotation geometry is never published. Locked/hidden layers cannot be edited; the Warden's fog overlay visibility and opacity do not bypass actual player fog.
+4. Choose **Grid** for square, staggered hexagonal or gridless, dimensions, opacity, color, snapping and measurement scale/units. Distance measurement is straight-line in configured cell units (not pathfinding or hex step counts). The existing fog mask uses rectangular reveal cells in all grid modes.
+5. The Properties and Layers tabs, Undo/Redo (20 editor snapshots during the open map), and Player preview provide a compact workflow. Undo restores a previous editor snapshot, including positions, but preserves publication state; use it carefully during live play.
+6. Publish maps and individual public objects/tokens when ready. Fogged backgrounds are masked before transfer. Public geometry intersecting hidden cells is withheld as a whole until its bounding region is revealed; this avoids transmitting hidden geometry. Never publish sensitive information to players prematurely.
+
+### Import and reuse assets
+
+Open **Assets** in Map Studio. Import individual PNG/JPEG/WebP/SVG/PDF files, a folder, a ZIP archive or an asset-library JSON backup. Files are processed locally; library data is stored in IndexedDB and stays in this browser.
+
+- PNG and WebP transparency is preserved. SVGs are reduced to a safe self-contained graphics subset and rasterized; scripts, external references, CSS and unsupported elements are removed. PDFs are rendered by a bundled, lazy-loaded PDF.js worker: choose specific pages (e.g. `1,3-5`) when prompted. ZIP imports preserve folder paths for categorization. File limits: individual input 25 MB, ZIP 50 MB compressed/100 MB expanded, 500 files per batch, 30 PDF pages per selection.
+- Asset categories use folder/file names, including Characters, Monsters, NPCs, Objects, Environments and Maps. Search names, tags and paths; rename, tag or recategorize assets. Exact input fingerprints detect duplicate imports. The library stores reduced map images, thumbnails and transparent token artwork; the source files remain unchanged.
+- Choose **Assign asset to entity** to associate an image with a connected character or saved NPC/monster for token placement. Drag an asset onto the board (or click Place token), choose Use as background, or select a token and Replace token image. Placed copies remain independent, reusable and persistent. This does not overwrite the original character/NPC sheet portrait.
+- Token properties support size, rotation, label visibility, border/color, health bar and status, visibility, owner, movement lock, art replacement, and manual health values (initial values may come from the linked entity). Only the assigned crew player can move an unlocked, shared token into revealed space. Health/status indicators are manual map state, not continuous character-sheet synchronization.
+- The campaign JSON includes placed maps, geometry, fog and token art. Unplaced assets are separate: choose **Export asset library** and restore the resulting JSON through the Assets importer. Original high-resolution art and original PDFs are not embedded. Keep both backups and original sources.
+- Map images retain the v0.4.0 compression budget (up to 1600px, 400,000 data URL characters each, 1,600,000 per campaign); token art up to 256px/32,000 characters, 900,000 total token-image characters per campaign, and a 550,000-character Studio geometry editing budget. Browser storage still has global limits across campaigns. The asset catalog uses IndexedDB rather than localStorage; storage quota depends on the browser.
+
+This release provides 2D geometry and visual lighting markers, not 3D modeling, automatic collision, dynamic shadows, or line-of-sight. Map sync uses the existing Warden-authoritative projected snapshots, not a new server. Test actual internet WebRTC/relay connectivity before live games.
+
 ## v0.4.0 — Interactive Maps
 
 Open **Maps** from the Warden sidebar or Command Center. Players have a separate Maps tab at `/player/:characterId/maps?session=...`. Wardens use `/warden/:gameId/maps`. Refreshing retains the workspace route.
