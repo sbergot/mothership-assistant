@@ -23,6 +23,11 @@ describe("persistent session admission", () => {
     expect(admissionError(settings, known.id, "different")).toMatch(/match/);
     expect(admissionError({locked:false}, "stranger", "other")).toBeUndefined();
   });
+  it("prevents a different browser from claiming a reserved character even when the session is unlocked",()=>{
+    const settings=rememberPlayer({locked:false},known);
+    expect(admissionError(settings,"new-browser",known.characterId)).toMatch(/registered to another browser/);
+    expect(admissionError(settings,known.id,known.characterId)).toBeUndefined();
+  });
   it("removal survives serializing the session, and allowing rejoin restores access", () => {
     let settings = rememberPlayer({locked:true}, {...known, blocked:true});
     settings = JSON.parse(JSON.stringify(settings));

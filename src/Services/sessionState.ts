@@ -45,6 +45,9 @@ export function admissionError(settings: SessionSettings, id: string, characterI
   const known = settings.players?.find(p => p.id === id);
   if (known?.blocked) return "The Warden removed your character from this session. Ask the Warden to allow rejoining, then retry.";
   if (known && known.characterId !== characterId) return "This connection does not match your registered character.";
+  // Per-character fog is private. Do not let a new browser claim an already
+  // registered character ID while that character is offline.
+  if (!known && settings.players?.some(p=>p.characterId===characterId)) return "This character is registered to another browser. Ask the Warden to release its disconnected registration before moving devices.";
   if (settings.locked && !known) return "The Warden has locked this session to previously joined characters. Ask the Warden to unlock it, then retry.";
 }
 

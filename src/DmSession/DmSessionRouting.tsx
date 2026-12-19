@@ -34,6 +34,7 @@ interface Props extends ReadWriteGame, Log {
   retryConnection(): void;
   setSession(update: (value: SessionSettings) => SessionSettings): void;
   blockPlayer(id: string, blocked: boolean): void;
+  releaseRegistration(id:string):void;
   mode: Modes;
   onHome(): void;
   setMode(mode: Modes): void;
@@ -53,6 +54,7 @@ export function DmSessionRouting({
   retryConnection,
   setSession,
   blockPlayer,
+  releaseRegistration,
   setMode,
   log,
   onHome,
@@ -98,7 +100,7 @@ export function DmSessionRouting({
   } else if (mode.mode === "DmTimers") {
     content = <DmTimers game={game} setGame={setGame} />;
   } else if (mode.mode === "DmConnections") {
-    content = <DmConnections game={game} setGame={setGame} setSession={setSession} blockPlayer={blockPlayer} sessionCode={sessionCode} connections={connections} status={connectionStatus} detail={connectionDetail} retry={retryConnection} />;
+    content = <DmConnections game={game} setGame={setGame} setSession={setSession} blockPlayer={blockPlayer} releaseRegistration={releaseRegistration} sessionCode={sessionCode} connections={connections} status={connectionStatus} detail={connectionDetail} retry={retryConnection} />;
   } else if (mode.mode === "DmLibrary") {
     content = <LibraryManager />;
   } else if (mode.mode === "DmShips") {

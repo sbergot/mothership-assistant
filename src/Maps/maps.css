@@ -67,3 +67,7 @@
 .map-library-bar form .campaign-button{white-space:nowrap;flex-shrink:0}
 .map-workspace .map-hint{margin:8px 0}
 .map-move-notice{border-left:3px solid #aa6e20;background:#fff5d8;padding:8px;color:#684314;font-size:14px}
+.map-lighting,.map-fog-mask,.map-edit-preview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-vector-grid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-fog-mask{shape-rendering:crispEdges}
+.tool-calibrate,.tool-fogRect,.tool-fogPoly,.tool-placeLight{cursor:crosshair}

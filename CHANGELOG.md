@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.3 — Grid Calibration, Advanced Fog of War & Lighting
+
+- Added shared image-aligned square/hex grid transforms, two-intersection square calibration, independent horizontal/vertical pitch and origin, pixel nudges and fit-to-bounds. Integrated snapping, structural vertices, grid brush and scaled measurement.
+- Added map-coordinate fog masks with rectangular/polygon, room and token-radius tools, explored history, re-conceal, and independent character profiles with layer restrictions. Legacy fog migrates conservatively.
+- Added colored point lights, cone flashlights, emergency lights, darkness zones, ambient brightness, source intensity/radius and follow-token controls.
+- Added recipient-specific Warden-side projection and stale-redaction protection; hidden artwork, entities, layers, lights and other player profiles omitted before delivery. Added registered-character reservation and explicit disconnected-device transfer.
+- Added audience-aware player preview, independent scrolling inspectors, local Warden display toggles, and disclosure confirmations. Previous map/asset/editor/route functionality preserved.
+
 ## 0.4.2 — Professional Map and Token Importer
 
 - Added IndexedDB asset library with bulk folder/ZIP import, thumbnail grid, search, categories, tags, duplicate detection, entity links, rename and delete.

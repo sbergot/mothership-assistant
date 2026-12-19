@@ -1,5 +1,6 @@
+import {gridMetrics,gridLines,gridHexCenters,hexVertices} from "./gridState";
 import type { MapElement, Layers } from "./studioState";
-import { hexCenters, layerKeys } from "./studioState";
+import { layerKeys } from "./studioState";
 import type { MapRecord, PublicMap, Point } from "./mapState";
 import type { PointerEvent } from "react";
 
@@ -8,9 +9,9 @@ const px=(p:Point)=>({x:p.x*1000,y:p.y*1000});
 export function GridOverlay({map}:{map:BoardMap}){
  if(!map.grid||map.gridMode==="none")return null;
  const stroke=map.gridColor,opacity=map.gridOpacity;
- if(map.gridMode==="square")return <div className="map-grid" style={{opacity,backgroundImage:`linear-gradient(to right,${stroke} 1px,transparent 1px),linear-gradient(to bottom,${stroke} 1px,transparent 1px)`,backgroundSize:`${100/map.cols}% ${100/map.rows}%`}}/>;
- const rx=1000/(map.cols+.5)/2,ry=1000/map.rows*2/3;
- return <svg className="map-vector-grid" viewBox="0 0 1000 1000" preserveAspectRatio="none" style={{opacity}} aria-hidden="true">{hexCenters(map.cols,map.rows).map((p,i)=><polygon key={i} points={[[0,-ry],[rx,-ry/2],[rx,ry/2],[0,ry],[-rx,ry/2],[-rx,-ry/2]].map(([x,y])=>`${p.x*1000+x},${p.y*1000+y}`).join(" ")} fill="none" stroke={stroke} strokeWidth="1" vectorEffect="non-scaling-stroke"/>)}</svg>;
+ const g=gridMetrics(map);
+ if(map.gridMode==="square")return <svg className="map-vector-grid" viewBox="0 0 1000 1000" preserveAspectRatio="none" style={{opacity}} aria-hidden="true"><path d={[...gridLines(g.stepX,g.offsetX).map(x=>`M${x*1000} 0v1000`),...gridLines(g.stepY,g.offsetY).map(y=>`M0 ${y*1000}h1000`)].join(" ")} stroke={stroke} strokeWidth="1" vectorEffect="non-scaling-stroke" fill="none"/></svg>;
+ return <svg className="map-vector-grid" viewBox="0 0 1000 1000" preserveAspectRatio="none" style={{opacity}} aria-hidden="true"><path d={gridHexCenters(map).map(p=>`M${hexVertices(map,p).map(v=>`${v.x*1000} ${v.y*1000}`).join("L")}Z`).join(" ")} fill="none" stroke={stroke} strokeWidth="1" vectorEffect="non-scaling-stroke"/></svg>;
 }
 export function GeometryShape({element:e,selected,onPointerDown}:{element:MapElement;selected?:boolean;onPointerDown?:(ev:PointerEvent<SVGGElement>)=>void}){
  const p=e.points.map(px),a=p[0],b=p[p.length-1],s=e.size,c=e.color;

@@ -2,6 +2,51 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.4.3 — Grid Calibration, Advanced Fog of War & Lighting
+
+This release builds on v0.4.2 and uses the same campaign records, Maps and Map Studio routes. All Warden and player clients should update together, then reload their sessions.
+
+### Align a map to its printed grid
+
+1. Import an image normally (Map Studio → Assets, or Maps → Map settings).
+2. Open **Grid** in Maps or the **Grid** tool / **Grid setup** in Map Studio. Choose square, staggered-row hexagonal or gridless, customize color/opacity and enable snapping.
+3. For square grids, count the cells between two diagonally separated printed intersections (e.g. 5 across and 4 down). Enter those counts and select **Pick two intersections**. Click the first and opposite intersections on the canvas. Zoom in if necessary. Using several cells reduces placement error.
+4. Refine **Cell width / height** and **Origin X / Y** in pixels of the stored raster, or nudge the grid by one pixel with the arrow controls. Both axes may differ. **Fit to bounds** returns to the configured columns/rows. Hex maps use manual pitch and origin; square calibration is axis-aligned and does not rotate or deskew scanned images.
+5. The same saved transform drives the overlay, token snapping, structural vertex snapping, fog brush and measured distances in both routes and the player board. Units per cell multiply straight-line distance; this is not a pathfinding or movement-cost system.
+
+Changing calibration or grid dimensions preserves exploration rather than moving the fog with the grid. Replacing the background resets alignment and fog, so a new map image cannot inherit a previous reveal.
+
+### Exploration
+
+Open **Exploration** in either Warden map workspace. Enable fog *before publishing* a map with private regions. Select **Everyone / default crew** or an individual connected or previously registered character. Global edits update the default and existing personal profiles; an individual edit clones the default on first use. Reset an individual profile to inherit the current default.
+
+- Rectangle: choose Reveal/Conceal mode, choose Rectangle and drag.
+- Polygon: choose Polygon area, click vertices and choose Finish fog polygon.
+- Brush: drag across the square or hex grid, or across the configured cells on a gridless map.
+- Room: select a room drawn in Map Studio (rectangle or polygon) and reveal/conceal its region, including the room border.
+- Token: select a token and a radius measured in grid cells to reveal/conceal around its current position. This is a deliberate Warden action, not automatic token vision through walls.
+- Layer: select a layer and conceal it from the current audience. It is omitted from that audience's network payload even when the map itself is published.
+- Conceal audience retains an explored mask but removes current visibility. Explored-but-concealed tiles show a different shade of darkness, not a copy of the old artwork.
+- Use Map Studio's **Player preview → Preview as** to see a recipient's actual filtered snapshot. Warden-only Lights/Fog camera buttons temporarily disable the local overlays without changing player visibility.
+
+Fog uses a map-coordinate 96 × 96 bit mask, independent of the drawn grid. Region boundaries are quantized to fog tiles; room reveals include a small border. The existing coarse reveal list migrates conservatively when advanced fog is first used. Up to 40 individual profiles per map are supported.
+
+### Lighting
+
+Open **Lighting**. Set ambient brightness or the emergency ambience preset, choose a point light, flashlight, emergency light or darkness zone, then **Place light on map** and click. Select a source to change its name, color, radius, intensity, visibility and enabled state. Flashlights have adjustable direction/cone angle and can follow map tokens. Fixed lights have numeric position controls. A map supports up to 80 light sources.
+
+Lighting is a visual exploration effect. It does not reveal fog, automatically follow line of sight, obstruct movement, simulate physics or cast wall shadows. Hidden or private lights never reach the player snapshot.
+
+### Multiplayer visibility and safety
+
+The Warden owns the unredacted campaign. Each admitted character receives a separately projected map snapshot, containing only that recipient's masks, permitted layer data, revealed shared geometry and tokens, and a raster physically painted over at concealed pixels *before encoding and transmission*. GM annotations, original concealed pixels, hidden token images, private light sources and other characters' profiles are omitted. An asynchronous redaction from an older revision is discarded if the map changes or the player disconnects.
+
+A registered character cannot be claimed by an unrelated new browser just because its player is offline. For legitimate device transfers, release the disconnected registration in **Connections**, temporarily unlock the session and verify the replacement player. Lock the session after the crew joins. This is a peer-to-peer, trusted-table session model, not an account-based authentication service.
+
+Concealing content prevents it from appearing in future snapshots; previously disclosed material may have been saved and cannot be revoked. Publishing with fog off or disabling fog on a published map can disclose the whole visible background and shared content; confirmation is required for these actions. Use the actual player preview to check sharing before publishing.
+
+The production PeerJS connection has not been certified across unrelated internet networks in this release; automated browser QA uses a local mock relay and inspects actual serialized messages and decoded raster pixels. Keep campaign backups before updating.
+
 ## v0.4.2 — Map Studio and Asset Importer (includes v0.4.1)
 
 **Maps** remains the live gameplay workspace. **Map Studio** is a separate Warden editor at `/warden/:gameId/map-studio`, sharing the same campaign map records. The existing player Maps endpoint is unchanged. This combined release includes the advanced 2D editor and professional image/token importer milestones.
@@ -43,7 +88,7 @@ Open **Maps** from the Warden sidebar or Command Center. Players have a separate
 ### Map storage and visibility
 - Images remain in the Warden's browser and are compressed to WebP (up to 1600 pixels on the longest side, up to 400,000 data URL characters each and a 1,600,000-character image budget per campaign). Original files are not changed. Browser storage is shared across campaigns; keep backups and remove unused images if storage becomes limited.
 - The player snapshot omits private maps, unshared or fogged markers, private notes and original hidden image pixels. When fog is enabled, the Warden renders a masked background before transmission. Content once published or revealed may have been copied by players and cannot be recalled.
-- Map movement is live only. Fog, markers, zoom and panning are not a full physics/line-of-sight engine; no automatic collision, dynamic lighting, map walls or external cloud image storage is included.
+- Map movement is live only. Fog, markers, zoom and panning are not a full physics/line-of-sight engine; no automatic collision, dynamic wall shadows or external cloud image storage is included.
 - For real network sessions, use the existing session settings and connection troubleshooting below. Map synchronization has been exercised with simulated multi-browser connections; deployment across separate internet networks still requires a real WebRTC connectivity check.
 
 ## v0.3.0 — Campaign Management and Warden Command Center

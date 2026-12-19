@@ -1,0 +1,30 @@
+.advanced-section{display:flex;flex-direction:column;gap:10px;min-width:0;grid-column:1/-1}
+.advanced-section h3{font-size:15px;line-height:1.3;font-weight:700;margin:5px 0 0;color:#282d31;border-top:1px solid #c5c6bf;padding-top:9px}
+.advanced-section .map-hint{margin:0;line-height:1.42}
+.advanced-number{display:flex;flex-direction:column;min-width:0;gap:5px;font-weight:600;font-size:14px}
+.advanced-number .input{width:100%;min-width:0}
+.advanced-slider{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:14px;font-weight:600;gap:5px}
+.advanced-slider input{grid-column:1/-1;width:100%;accent-color:#7c642a}
+.advanced-button-grid,.advanced-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.advanced-button-grid button{white-space:normal;line-height:1.25}
+.advanced-stats span{background:#e2e2da;padding:9px;display:flex;flex-direction:column;border:1px solid #b9b9b0;font-size:13px}
+.advanced-stats strong{font-size:23px}
+.advanced-nudges{display:flex;gap:4px;flex-wrap:wrap}
+.advanced-nudges button{min-width:32px}
+.studio-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.map-inspector .campaign-tabs{flex-wrap:wrap}
+.map-inspector .campaign-tabs button{min-width:90px}
+/* Keep the board usable while navigating detailed inspectors. */
+@media(min-width:1051px){
+ .map-workbench .map-main,.studio-canvas-column{position:sticky;top:10px}
+ .map-workbench .map-inspector,.studio-inspector{max-height:calc(100vh - 220px);min-height:320px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px}
+ .map-inspector .campaign-tabs,.studio-tabs{position:sticky;top:0;z-index:5;background:#dddcd5;margin-top:0}
+}
+.map-workspace .advanced-section .map-hint{margin:0}
+@media(min-width:1051px){
+ .map-workbench .map-inspector:has(.campaign-tabs),.studio-inspector{display:flex;flex-direction:column;overflow:hidden;padding-right:0}
+ .map-workbench .map-inspector:has(.campaign-tabs)>.campaign-panel,.studio-inspector>.campaign-panel{min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+ .map-inspector .campaign-tabs,.studio-tabs{position:static;flex-shrink:0}
+}
+.map-camera-controls button[aria-pressed=false]{background:#45474b;color:#f4f4eb}
+.studio-canvas-controls label{color:#f4f4eb}

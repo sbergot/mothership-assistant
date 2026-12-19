@@ -1,4 +1,7 @@
-import {defaultLayers,normalizeLayers,normalizeElements,normalizeTokenStyle,elementRevealed,snapHex,color,num,txt,type Layers,type GridMode,type MapElement,type TokenStyle} from "./studioState";
+import {normalizeCalibration,snapGrid,type GridCalibration} from "./gridState";
+import {normalizeFog,fogVisible,elementMaskVisible,fogProfile,maskRuns,EMPTY_MASK,FOG_SIZE,type FogState} from "./fogState";
+import {normalizeLighting,defaultLighting,publicLighting,type Lighting} from "./lightingState";
+import {defaultLayers,normalizeLayers,normalizeElements,normalizeTokenStyle,elementRevealed,color,num,txt,type Layers,type GridMode,type MapElement,type TokenStyle} from "./studioState";
 import { uuidv4 } from "Services/storageServices";
 
 export type MarkerKind = "pin" | "crew" | "npc" | "hostile" | "object";
@@ -9,7 +12,7 @@ export interface MapRecord {
   id:string; name:string; kind:MapKind; description:string; notes:string; shared:boolean;
   image:string; width:number; height:number; cols:number; rows:number; grid:boolean; snap:boolean;
   fog:boolean; revealed:string[]; markers:Marker[];
-  layers:Layers; elements:MapElement[]; gridMode:GridMode; gridColor:string; gridOpacity:number; scale:number; unit:string;
+  layers:Layers; elements:MapElement[]; gridMode:GridMode; gridColor:string; gridOpacity:number; scale:number; unit:string; calibration:GridCalibration|null; fogState:FogState|null; lighting:Lighting;
 }
 export type PublicMarker = Omit<Marker,"notes"|"shared">;
 export type PublicMap = Omit<MapRecord,"notes"|"shared"|"markers"> & {markers:PublicMarker[]};
@@ -22,7 +25,7 @@ const clamp = (v:unknown,min:number,max:number,fallback:number) => typeof v==="n
 const kinds:MarkerKind[]=["pin","crew","npc","hostile","object"];
 const mapKinds:MapKind[]=["deck","tactical","location","system"];
 export function newMap(name:string):MapRecord {
-  return {id:uuidv4(),name,kind:"deck",description:"",notes:"",shared:false,image:"",width:1200,height:800,cols:12,rows:8,grid:true,snap:true,fog:false,revealed:[],markers:[],layers:defaultLayers(),elements:[],gridMode:"square",gridColor:"#c0d0d0",gridOpacity:.47,scale:1,unit:"cells"};
+  return {id:uuidv4(),name,kind:"deck",description:"",notes:"",shared:false,image:"",width:1200,height:800,cols:12,rows:8,grid:true,snap:true,fog:false,revealed:[],markers:[],layers:defaultLayers(),elements:[],gridMode:"square",gridColor:"#c0d0d0",gridOpacity:.47,scale:1,unit:"cells",calibration:null,fogState:null,lighting:defaultLighting()};
 }
 export function newMarker(p:Point,kind:MarkerKind):Marker {
   return {...p,id:uuidv4(),kind,label:kind==="pin"?"New point":kind==="crew"?"Crew token":kind==="hostile"?"Contact":kind==="npc"?"NPC":"Object",details:"",notes:"",shared:false,characterId:"",movable:false,style:normalizeTokenStyle(null)};
@@ -43,20 +46,17 @@ export function normalizeMaps(value:unknown):MapRecord[] {
       return [{id,kind:kinds.includes(m.kind as MarkerKind)?m.kind as MarkerKind:"pin",label:str(m.label),details:str(m.details),notes:str(m.notes),shared:m.shared===true,characterId:str(m.characterId),movable:m.movable===true,x:clamp(m.x,0,1,.5),y:clamp(m.y,0,1,.5),style:normalizeTokenStyle(m.style)}];
     }):[];
     const image=str(r.image);
-    return [{id,name:str(r.name),kind:mapKinds.includes(r.kind as MapKind)?r.kind as MapKind:"deck",description:str(r.description),notes:str(r.notes),shared:r.shared===true,image:image.length<=MAP_IMAGE_LIMIT&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)?image:"",width:Math.floor(clamp(r.width,1,1600,1200)),height:Math.floor(clamp(r.height,1,1600,800)),cols,rows,grid:r.grid!==false,snap:r.snap!==false,fog:r.fog===true,revealed,markers,layers:normalizeLayers(r.layers),elements:normalizeElements(r.elements),gridMode:["square","hex","none"].includes(String(r.gridMode))?r.gridMode as GridMode:r.grid===false?"none":"square",gridColor:color(r.gridColor,"#c0d0d0"),gridOpacity:num(r.gridOpacity,0,1,.47),scale:num(r.scale,.01,100000,1),unit:txt(r.unit,20)||"cells"}];
+    return [{id,name:str(r.name),kind:mapKinds.includes(r.kind as MapKind)?r.kind as MapKind:"deck",description:str(r.description),notes:str(r.notes),shared:r.shared===true,image:image.length<=MAP_IMAGE_LIMIT&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)?image:"",width:Math.floor(clamp(r.width,1,1600,1200)),height:Math.floor(clamp(r.height,1,1600,800)),cols,rows,grid:r.grid!==false,snap:r.snap!==false,fog:r.fog===true,revealed,markers,layers:normalizeLayers(r.layers),elements:normalizeElements(r.elements),gridMode:["square","hex","none"].includes(String(r.gridMode))?r.gridMode as GridMode:r.grid===false?"none":"square",gridColor:color(r.gridColor,"#c0d0d0"),gridOpacity:num(r.gridOpacity,0,1,.47),scale:num(r.scale,.01,100000,1),unit:txt(r.unit,20)||"cells",calibration:normalizeCalibration(r.calibration),fogState:normalizeFog(r.fogState),lighting:normalizeLighting(r.lighting)}];
   });
 }
 export function cellAt(m:Pick<MapRecord,"cols"|"rows">,p:Point):string {
   return `${Math.min(m.cols-1,Math.max(0,Math.floor(p.x*m.cols)))}:${Math.min(m.rows-1,Math.max(0,Math.floor(p.y*m.rows)))}`;
 }
-export function snapPoint(m:Pick<MapRecord,"cols"|"rows"|"snap">&Partial<Pick<MapRecord,"gridMode">>,p:Point):Point {
-  const x=clamp(p.x,0,1,.5),y=clamp(p.y,0,1,.5);
-  if(!m.snap||m.gridMode==="none")return {x,y};
-  if(m.gridMode==="hex")return snapHex(m.cols,m.rows,{x,y});
-  return m.snap?{x:(Math.min(m.cols-1,Math.floor(x*m.cols))+.5)/m.cols,y:(Math.min(m.rows-1,Math.floor(y*m.rows))+.5)/m.rows}:{x,y};
+export function snapPoint(m:Pick<MapRecord,"cols"|"rows"|"snap">&Partial<Pick<MapRecord,"gridMode"|"calibration">>,p:Point):Point {
+  return snapGrid(m,{x:clamp(p.x,0,1,.5),y:clamp(p.y,0,1,.5)});
 }
-export function isVisible(m:Pick<MapRecord,"fog"|"revealed"|"cols"|"rows">,p:Point) {
-  return !m.fog||m.revealed.includes(cellAt(m,p));
+export function isVisible(m:Pick<MapRecord,"fog"|"revealed"|"cols"|"rows">&Partial<Pick<MapRecord,"fogState">>,p:Point,characterId="") {
+  return fogVisible(m,p,characterId);
 }
 export function allCells(m:Pick<MapRecord,"cols"|"rows">):string[] {
   return Array.from({length:m.cols*m.rows},(_,i)=>`${i%m.cols}:${Math.floor(i/m.cols)}`);
@@ -65,9 +65,9 @@ export function movePlayerToken(maps:MapRecord[],characterId:string,move:MapMove
   if(!move||!characterId||!Number.isFinite(move.x)||!Number.isFinite(move.y)||move.x<0||move.x>1||move.y<0||move.y>1)return maps;
   const map=maps.find(m=>m.id===move.mapId&&m.shared);
   const marker=map?.markers.find(m=>m.id===move.markerId&&m.shared&&m.kind==="crew"&&m.characterId===characterId&&m.movable&&!m.style.locked);
-  if(!map||!marker||!map.layers.tokens.visible||map.layers.tokens.locked||map.layers.tokens.opacity===0||!isVisible(map,marker))return maps;
+  if(!map||!marker||map.fogState&&fogProfile(map,characterId).hiddenLayers.includes("tokens")||!map.layers.tokens.visible||map.layers.tokens.locked||map.layers.tokens.opacity===0||!isVisible(map,marker,characterId))return maps;
   const p=snapPoint(map,move);
-  if(!isVisible(map,p))return maps;
+  if(!isVisible(map,p,characterId))return maps;
   return maps.map(m=>m===map?{...m,markers:m.markers.map(t=>t===marker?{...t,...p}:t)}:m);
 }
 function metadata(m:MapRecord,image:string):PublicMap {
@@ -75,21 +75,28 @@ function metadata(m:MapRecord,image:string):PublicMap {
   // GM notes are never sent. A hidden layer has no player geometry or original pixels.
   layers.notes={visible:false,opacity:0,locked:true};
   layers.fog={visible:true,opacity:1,locked:true};
-  return {id:m.id,name:m.name,kind:m.kind,description:m.description,image:layers.background.visible&&layers.background.opacity>0?image:"",width:m.width,height:m.height,cols:m.cols,rows:m.rows,grid:m.grid,snap:m.snap,fog:m.fog,revealed:m.fog?m.revealed:[],layers,gridMode:m.gridMode,gridColor:m.gridColor,gridOpacity:m.gridOpacity,scale:m.scale,unit:m.unit,
-    elements:m.elements.filter(e=>e.shared&&e.layer!=="notes"&&layers[e.layer].visible&&layers[e.layer].opacity>0&&elementRevealed(e,m)).map(e=>({...e})),
+  return {id:m.id,name:m.name,kind:m.kind,description:m.description,image:layers.background.visible&&layers.background.opacity>0?image:"",width:m.width,height:m.height,cols:m.cols,rows:m.rows,grid:m.grid,snap:m.snap,fog:m.fog,revealed:m.fog&&!m.fogState?m.revealed:[],layers,gridMode:m.gridMode,gridColor:m.gridColor,gridOpacity:m.gridOpacity,scale:m.scale,unit:m.unit,calibration:m.calibration,fogState:m.fogState?{base:{...m.fogState.base,hiddenLayers:[]},players:[]}:null,lighting:publicLighting(m),
+    elements:m.elements.filter(e=>e.shared&&e.layer!=="notes"&&layers[e.layer].visible&&layers[e.layer].opacity>0&&(m.fogState?elementMaskVisible(e,m):elementRevealed(e,m))).map(e=>({...e})),
     markers:m.markers.filter(t=>layers.tokens.visible&&layers.tokens.opacity>0&&t.shared&&isVisible(m,t)).map(t=>({id:t.id,x:t.x,y:t.y,kind:t.kind,label:t.label,details:t.details,characterId:t.kind==="crew"?t.characterId:"",movable:t.kind==="crew"&&t.movable&&!t.style.locked&&!layers.tokens.locked,style:{...t.style,assetId:"",sourceId:"",health:t.style.showHealth?t.style.health:0,maxHealth:t.style.showHealth?t.style.maxHealth:1}}))};
 }
-export function publicMapMetadata(maps:MapRecord[]):PublicMap[] {
-  return maps.filter(m=>m.shared).map(m=>metadata(m,m.fog?"":m.image));
+/** Construct a recipient-specific view before encoding any background or serializing objects. */
+export function recipientMap(m:MapRecord,characterId=""):MapRecord {
+  if(!m.fogState)return m;
+  const p=fogProfile(m,characterId),layers=normalizeLayers(m.layers);
+  for(const key of p.hiddenLayers)layers[key]={visible:false,opacity:0,locked:true};
+  return {...m,layers,revealed:[],fogState:{base:p,players:[]}};
 }
-export async function projectMaps(maps:MapRecord[],redact:(map:MapRecord)=>Promise<string>=redactImage):Promise<PublicMap[]> {
-  return Promise.all(maps.filter(m=>m.shared).map(async m=>{
+export function publicMapMetadata(maps:MapRecord[],characterId=""):PublicMap[] {
+  return maps.filter(m=>m.shared).map(m=>recipientMap(m,characterId)).map(m=>metadata(m,m.fog?"":m.image));
+}
+export async function projectMaps(maps:MapRecord[],redact:(map:MapRecord)=>Promise<string>=redactImage,characterId=""):Promise<PublicMap[]> {
+  return Promise.all(maps.filter(m=>m.shared).map(m=>recipientMap(m,characterId)).map(async m=>{
     let image=m.fog?"":m.image;
-    if(m.fog&&m.layers.background.visible&&m.image&&m.revealed.length) {try{image=await redact(m);}catch{image="";}}
+    if(m.fog&&m.layers.background.visible&&m.layers.background.opacity>0&&m.image&&(m.fogState?m.fogState.base.visible!==EMPTY_MASK:m.revealed.length>0)) {try{image=await redact(m);}catch{image="";}}
     return metadata(m,image);
   }));
 }
-const imageCache=new Map<string,{key:string;image:string}>();
+const imageCache=new Map<string,string>();
 function loadImage(src:string):Promise<HTMLImageElement> {
   return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("Cannot decode image"));image.src=src;});
 }
@@ -101,21 +108,25 @@ function encode(canvas:HTMLCanvasElement):string {
   return "";
 }
 async function redactImage(m:MapRecord):Promise<string> {
-  const key=JSON.stringify([m.image,m.cols,m.rows,m.revealed]);
-  const cached=imageCache.get(m.id);if(cached?.key===key)return cached.image;
+  const key=JSON.stringify([m.image,m.width,m.height,m.cols,m.rows,m.fogState?.base.visible??m.revealed]);
+  const cached=imageCache.get(key);if(cached!==undefined)return cached;
   const image=await loadImage(m.image),canvas=document.createElement("canvas");
   canvas.width=m.width;canvas.height=m.height;
   const ctx=canvas.getContext("2d");if(!ctx)return "";
+  // Redact the source raster before encoding. Cover every pixel intersecting a
+  // concealed tile, including fractional boundaries. No hidden RGB/alpha survives.
   ctx.drawImage(image,0,0,m.width,m.height);
   ctx.fillStyle="#101319";
   const visible=new Set(m.revealed);
-  for(let y=0;y<m.rows;y++)for(let x=0;x<m.cols;x++)if(!visible.has(`${x}:${y}`)){
-    const left=Math.floor(x*m.width/m.cols),top=Math.floor(y*m.height/m.rows);
-    ctx.fillRect(left,top,Math.ceil((x+1)*m.width/m.cols)-left,Math.ceil((y+1)*m.height/m.rows)-top);
+  const runs=m.fogState?maskRuns(m.fogState.base.visible,false):allCells(m).filter(c=>!visible.has(c)).map(cell=>{const [x,y]=cell.split(":").map(Number);return {x,y,length:1};});
+  const cols=m.fogState?FOG_SIZE:m.cols,rows=m.fogState?FOG_SIZE:m.rows;
+  for(const r of runs){
+    const l=Math.floor(r.x*m.width/cols),t=Math.floor(r.y*m.height/rows),right=Math.ceil((r.x+r.length)*m.width/cols),bottom=Math.ceil((r.y+1)*m.height/rows);
+    ctx.fillRect(l,t,right-l,bottom-t);
   }
   const result=encode(canvas);
   if(imageCache.size>=10)imageCache.clear();
-  imageCache.set(m.id,{key,image:result});return result;
+  imageCache.set(key,result);return result;
 }
 export async function readMapImage(file:File):Promise<{image:string;width:number;height:number}> {
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>25*1024*1024)throw new Error("Choose a PNG, JPEG or WebP under 25 MB.");
@@ -137,5 +148,5 @@ export async function readMapImage(file:File):Promise<{image:string;width:number
 export function parsePublicMaps(value:unknown):PublicMap[] {
   if(!Array.isArray(value))return [];
   const maps=normalizeMaps(value.map(raw=>{const r=record(raw);return {...r,shared:true,markers:Array.isArray(r.markers)?r.markers.map(m=>({...record(m),shared:true})):[]};}));
-  return maps.map(m=>metadata(m,m.image));
+  return maps.map(m=>recipientMap(m)).map(m=>metadata(m,m.image));
 }

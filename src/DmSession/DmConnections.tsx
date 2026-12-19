@@ -6,10 +6,11 @@ import type { SessionSettings } from "Services/sessionState";
 import type { ConnectionInfo } from "./DmSession";
 import type { ReadWriteGame } from "./types";
 
-export function DmConnections({ sessionCode, connections, status, detail, retry, game, setGame, setSession, blockPlayer }: ReadWriteGame & {
+export function DmConnections({ sessionCode, connections, status, detail, retry, game, setGame, setSession, blockPlayer, releaseRegistration }: ReadWriteGame & {
   sessionCode: string; connections: ConnectionInfo[]; status: SessionStatus; detail: string; retry(): void;
   setSession(update: (value: SessionSettings) => SessionSettings): void;
   blockPlayer(id: string, blocked: boolean): void;
+  releaseRegistration(id:string):void;
 }) {
   const active = connections.filter(c => c.state === "opened");
   const [copyStatus, setCopyStatus] = useState("");
@@ -60,7 +61,7 @@ export function DmConnections({ sessionCode, connections, status, detail, retry,
           <Button dark onClick={() => copy(inviteUrl.toString(), "Invite link")}><CopyIcon /> Copy link</Button>
         </div>
         {copyStatus && <p role="status" className="mt-1 text-sm">{copyStatus}</p>}
-        <p className="mt-2 text-sm text-mother-4">Share the invite with players. Keep the Warden page open; recognized players can reconnect automatically. Update all clients to v0.2.3.</p>
+        <p className="mt-2 text-sm text-mother-4">Share the invite with players. Keep the Warden page open; recognized players can reconnect automatically. Update all clients to v0.4.3. Lock the session after the crew joins to protect individual map visibility.</p>
       </Block>
       <Block variant="light">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -83,6 +84,7 @@ export function DmConnections({ sessionCode, connections, status, detail, retry,
               </div>
               <span className={`connection-player-badge ${connection.state === "opened" ? "is-ready" : ""}`}>{blocked ? "Removed" : connection.state === "opened" ? "Connected" : connection.state === "connecting" ? "Syncing" : connection.state === "error" ? "Error" : "Disconnected"}</span>
               {connection.summary && <button className="session-roster-action" type="button" onClick={() => { if (blocked || window.confirm(`Remove ${c?.name || "this player"} and prevent automatic rejoining?`)) blockPlayer(connection.id, !blocked); }}>{blocked ? "Allow rejoin" : "Remove"}</button>}
+              {connection.summary&&(connection.state==="closed"||connection.state==="error")&&<button className="session-roster-action" type="button" onClick={()=>{if(window.confirm("Release this disconnected registration? Unlock the session and verify the replacement browser belongs to this player. The character retains its map visibility profile."))releaseRegistration(connection.id);}}>Release registration</button>}
             </div>;
           })}</div>}
       </Block>
