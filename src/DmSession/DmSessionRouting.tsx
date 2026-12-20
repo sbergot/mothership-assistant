@@ -1,6 +1,8 @@
+import {RouteBoundary} from "UI/RouteBoundary";
+import {lazy,Suspense} from "react";
 import type {MapSignal,MapSignalRequest} from "Maps/mapSignals";
-import { MapStudio } from "Maps/MapStudio";
-import { WardenMaps } from "Maps/MapWorkspace";
+const MapStudio=lazy(()=>import("Maps/MapStudio").then(m=>({default:m.MapStudio})));
+const WardenMaps=lazy(()=>import("Maps/MapWorkspace").then(m=>({default:m.WardenMaps})));
 import { ReactNode, useEffect, useState } from "react";
 import { Character, Game } from "Rules/types";
 import { Modes, ReadWriteGame } from "./types";
@@ -19,9 +21,9 @@ import { SessionStatus } from "Services/sessionTransport";
 import type { SessionSettings } from "Services/sessionState";
 import type { ConnectionInfo } from "./DmSession";
 import { RollResultPanel } from "Messages/RollResultPanel";
-import { CommandCenter } from "Campaign/CommandCenter";
-import { CampaignWorkspace } from "Campaign/CampaignWorkspace";
-import { EncounterTracker } from "Campaign/EncounterTracker";
+const CommandCenter=lazy(()=>import("Campaign/CommandCenter").then(m=>({default:m.CommandCenter})));
+const CampaignWorkspace=lazy(()=>import("Campaign/CampaignWorkspace").then(m=>({default:m.CampaignWorkspace})));
+const EncounterTracker=lazy(()=>import("Campaign/EncounterTracker").then(m=>({default:m.EncounterTracker})));
 import { CompanionSidebar } from "UI/CompanionSidebar";
 
 interface Props extends ReadWriteGame, Log {
@@ -161,7 +163,7 @@ export function DmSessionRouting({
           <div className="min-w-0"><span className="warden-page-kicker">WARDEN / {mode.mode === "DmCommand" ? "COMMAND CENTER" : mode.mode === "DmCampaignSessions" ? "SESSIONS" : mode.mode === "DmCampaignSettings" ? "CAMPAIGN SETTINGS" : mode.mode === "DmSheet" ? "CREW" : mode.mode.replace(/^Dm/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toUpperCase()}</span><h1>{mode.mode === "DmCommand" ? "Command Center" : game.title || "Warden session"}</h1></div>
           <button type="button" className="warden-live-status" onClick={() => setMode({ mode: "DmConnections" })}><span className={`connection-status-indicator ${connectionStatus === "connected" ? "is-ready" : "is-waiting"}`} />{connectionStatus === "connected" ? `${characters.length} online` : connectionStatus === "connecting" ? "Connecting" : "Reconnect"}</button>
         </div>
-        <div className="warden-page-body">{content}</div>
+        <div className="warden-page-body"><RouteBoundary routeKey={mode.mode}><Suspense fallback={<p role="status">Loading workspace…</p>}>{content}</Suspense></RouteBoundary></div>
       </main>
       {mapRollOpen&&<div className="companion-dialog-backdrop companion-action-modal-backdrop" onClick={()=>setMapRollOpen(false)}><section className="companion-dialog companion-action-modal" role="dialog" aria-modal="true" aria-label="Map dice roll" onClick={e=>e.stopPropagation()}><header><h2>Dice roll</h2><button aria-label="Close map dice roll" type="button" onClick={()=>setMapRollOpen(false)}>×</button></header><div className="companion-action-modal-content"><Roll log={log} setMode={setMode}/></div></section></div>}
       {rollResult && <div className="companion-dialog-backdrop companion-action-modal-backdrop" onClick={() => setRollResult(null)}>

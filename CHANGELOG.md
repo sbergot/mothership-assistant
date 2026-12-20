@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.2 — Professional Map Workspace & Studio Refinement
+
+- Dark, movable floating windows with resize, minimize, close, edge/neighbor snapping, front stacking, workspace visibility presets, persistent local rectangles and reset.
+- Cell-based token footprints, square presets and custom dimensions, direct resize handles, calibrated square/hex/gridless sizing and migration from legacy token scale.
+- Active-layer multi-selection, box selection, copy/cut/paste, duplication, grouping, object search/name/lock/visibility/opacity/order, private layer transfers, geometry transforms and alignment.
+- Wall chain, nearby wall/door snapping, corridor floor tool, wall styles, door types, extended construction stamps and local reusable construction presets.
+- Route-level lazy loading and error boundaries; memoized grid/lighting and debounced camera storage. Version-aware Vite path config.
+- Extended privacy projection and new unit and browser regression coverage.
+
 ## 0.5.1 — Immersive Map Experience
 
 - Edge-to-edge browser fullscreen and an equivalent in-window immersive canvas across Player Maps, Warden Maps and Map Studio. Floating, independently toggled controls and clean view keep the map in focus.

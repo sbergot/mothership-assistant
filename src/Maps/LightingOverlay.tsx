@@ -1,8 +1,9 @@
+import {memo} from "react";
 import {useId} from "react";
 import type {MapRecord,PublicMap} from "./mapState";
 import {gridMetrics} from "./gridState";
 import {lightPosition} from "./lightingState";
-export function LightingOverlay({map,warden}:{map:MapRecord|PublicMap;warden:boolean}){
+function LightingOverlayView({map,warden}:{map:MapRecord|PublicMap;warden:boolean}){
  const uid=useId().replace(/:/g,""),g=gridMetrics(map),layer=map.layers.lighting;
  if(!layer.visible||!layer.opacity)return null;
  const lights=map.lighting.sources.filter(l=>l.enabled&&(warden||l.shared)).map((l,i)=>({l,i,p:lightPosition(map,l),rx:l.radius*g.stepX*1000,ry:l.radius*g.stepY*1000}));
@@ -21,3 +22,5 @@ export function LightingOverlay({map,warden}:{map:MapRecord|PublicMap;warden:boo
   {warden&&lights.map(d=><circle key={d.i} cx={d.p.x*1000} cy={d.p.y*1000} r="5" stroke={d.l.color} strokeWidth="2" fill={d.l.kind==="darkness"?"#060911":d.l.color}/>)}
  </svg>;
 }
+
+export const LightingOverlay=memo(LightingOverlayView);

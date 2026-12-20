@@ -2,6 +2,29 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.2 — Professional Map Workspace & Studio Refinement
+
+### Immersive windows
+
+Open Maps or Map Studio and click **Full screen** or **Immersive**. The map fills the viewport behind dark floating panels. Drag a panel by its title bar; drag the small lower-right-arrow control in the title bar to resize. Use the minus/plus button to minimize or expand and X to close. Toggle the corresponding toolbar group off and back on to reopen a closed window, or use **Reset layout**. Window positions snap to edges/nearby windows; clicking a window brings it forward. Positions, sizes, minimization and overlay choices are stored locally for each workspace. The toolbar provides Exploration, Editing, Combat and Minimal visibility presets. The inspector's tabs remain grouped within a single resizable window.
+
+### Token footprints
+
+Tokens now occupy a specified width and height in grid cells. A one-cell token keeps its relationship to the grid when zooming. Choose 0.5, 1, 2, 3 or 4-cell square presets or enter custom dimensions (0.5–8 cells per axis). Select an unlocked token and drag its gold resize handle to resize about the center. Artwork maintains its image aspect ratio within the footprint; labels remain screen-readable. Pins remain location icons. For hex grids the footprint is an envelope based on hex pitch; for gridless maps configured map divisions provide the scale. Even integer-sized square-grid tokens snap to cell boundaries on the even axis. Legacy size values are migrated to an equivalent cell count because earlier tokens used fixed screen pixels. These are visual footprints, not new collision or occupancy rules.
+
+### Studio editing
+
+- Shift-click objects or Shift-drag an empty canvas rectangle for selection. Object list selection is limited to the active layer. Ctrl/Cmd-click also toggles a geometry selection.
+- Copy, cut, paste, duplicate, group and ungroup selections using the object browser; keyboard shortcuts Ctrl/Cmd+C, X, V, D and Delete work when the canvas has focus.
+- Search, rename, lock/hide, adjust opacity, reorder within each layer, or move an object into applicable terrain/object/annotation layers. Transfers become private until explicitly shared again. Locked and hidden layers remain protected.
+- Scale and rotate selected point geometry, align left/top and distribute horizontally via inspector controls. Use the Wall chain tool to place connected vertices, then Finish wall chain. Nearby existing wall vertices and segments help snap walls and doors.
+- Corridor creates a labeled rectangular floor piece. Wall styles and door types are available in properties. These tools still use the underlying 2D element model rather than a CAD-style topology engine.
+- Additional environmental stamps and reusable local construction presets: select objects on an active layer, open Construction presets in the object browser, enter a name and Save selection as preset. Place a preset on its matching active layer. Preset geometry is created private by default. Existing bulk asset import and drag-and-drop continue to work.
+
+### Build and compatibility
+
+The Warden map, Studio, campaign, encounter and journal workspaces use lazy-loaded route chunks, with recoverable route error boundaries. Grid/lighting SVG rendering is memoized and camera preferences debounced. The locked Vite 4 build retains its path plugin; the config uses native path resolution when run with Vite 8 or later. No new runtime dependency was introduced. Update all Warden and player clients together; existing campaign/journal backups are still supported. New object metadata and token dimensions are normalized on import. The existing per-recipient fog projection continues to govern disclosure; hidden objects and editor-only grouping/name metadata are not transmitted.
+
 ## v0.5.1 — Immersive Map Experience
 
 All three map views (Player Maps, Warden Maps and Map Studio) now use the same normalized camera and full-window canvas. **Full screen** requests browser fullscreen; **Immersive** opens the same edge-to-edge workspace without hiding browser chrome. Exit returns to the existing route without resetting the map or editor. No map data migration is required. Update Warden and player clients together.

@@ -9,10 +9,10 @@ export type Layers = Record<LayerKey,Layer>;
 export type GridMode = "square"|"hex"|"none";
 export const elementKinds=["draw","wall","room","polygon","door","paint","text","stamp","light"] as const;
 export type ElementKind=typeof elementKinds[number];
-export type MapElement={id:string;kind:ElementKind;layer:LayerKey;points:Point[];color:string;size:number;text:string;open:boolean;shared:boolean;stamp:string};
-export type TokenStyle={image:string;assetId:string;size:number;rotation:number;showLabel:boolean;border:string;color:string;showHealth:boolean;health:number;maxHealth:number;status:string;locked:boolean;sourceId:string};
+export type MapElement={id:string;kind:ElementKind;layer:LayerKey;points:Point[];color:string;size:number;text:string;open:boolean;shared:boolean;stamp:string;name?:string;locked?:boolean;hidden?:boolean;opacity?:number;group?:string;doorType?:string;wallStyle?:string};
+export type TokenStyle={image:string;assetId:string;size:number;widthCells:number;heightCells:number;rotation:number;showLabel:boolean;border:string;color:string;showHealth:boolean;health:number;maxHealth:number;status:string;locked:boolean;sourceId:string};
 export const toolLayer:Record<ElementKind,LayerKey>={draw:"notes",wall:"walls",room:"terrain",polygon:"terrain",door:"doors",paint:"terrain",text:"notes",stamp:"objects",light:"lighting"};
-export const stamps=["Crate","Terminal","Bed","Table","Tank","Airlock","Hazard","Locker"];
+export const stamps=["Crate","Terminal","Bed","Table","Tank","Airlock","Hazard","Locker","Reactor","Scanner","Console","Bio pod","Generator","Tool rack","Cargo","Med station"];
 export const colors=["#9ca8aa","#d7dedb","#56676c","#b2b99b","#a07049","#743c37","#d7b24e","#6094a7","#97bc97","#e5e3d9"];
 export const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 export const num=(v:unknown,min:number,max:number,fallback:number)=>typeof v==="number"&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
@@ -24,7 +24,7 @@ export function normalizeLayers(v:unknown):Layers{
  const r=obj(v);return Object.fromEntries(layerKeys.map(key=>{const l=obj(r[key]);return [key,{visible:l.visible!==false,locked:l.locked===true,opacity:num(l.opacity,0,1,1)}]})) as Layers;
 }
 export function normalizeTokenStyle(v:unknown):TokenStyle{
- const r=obj(v);return {image:raster(r.image,32000),assetId:txt(r.assetId,100),size:num(r.size,.4,3,1),rotation:num(r.rotation,-360,360,0),showLabel:r.showLabel!==false,border:color(r.border,"#f6f4ea"),color:color(r.color,"#26333b"),showHealth:r.showHealth===true,health:num(r.health,0,999,10),maxHealth:num(r.maxHealth,1,999,10),status:txt(r.status,80),locked:r.locked===true,sourceId:txt(r.sourceId,100)};
+ const r=obj(v);return {image:raster(r.image,32000),assetId:txt(r.assetId,100),size:num(r.size,.4,3,1),widthCells:num(r.widthCells,.5,8,num(r.size,.5,3,1)),heightCells:num(r.heightCells,.5,8,num(r.size,.5,3,1)),rotation:num(r.rotation,-360,360,0),showLabel:r.showLabel!==false,border:color(r.border,"#f6f4ea"),color:color(r.color,"#26333b"),showHealth:r.showHealth===true,health:num(r.health,0,999,10),maxHealth:num(r.maxHealth,1,999,10),status:txt(r.status,80),locked:r.locked===true,sourceId:txt(r.sourceId,100)};
 }
 export function newElement(kind:ElementKind,points:Point[],layer=toolLayer[kind],fill="#9ca8aa",size=5,text="",stamp="Crate"):MapElement{
  return {id:uuidv4(),kind,layer,points,color:fill,size,text:kind==="text"?text:"",stamp:kind==="stamp"?stamp:"",open:false,shared:layer!=="notes"};
@@ -37,7 +37,7 @@ export function normalizeElements(v:unknown):MapElement[]{
   if(!id||seen.has(id)||!elementKinds.includes(kind)||!layerKeys.includes(layer)||["background","tokens","fog"].includes(layer))return [];
   const points=Array.isArray(r.points)?r.points.slice(0,500).map(p=>{const o=obj(p);return {x:num(o.x,0,1,.5),y:num(o.y,0,1,.5)};}):[];
   if(!points.length||(["room","wall","door"].includes(kind)&&points.length<2)||kind==="polygon"&&points.length<3)return [];
-  seen.add(id);return [{id,kind,layer,points,color:color(r.color),size:num(r.size,1,40,5),text:kind==="text"?txt(r.text,200):"",open:kind==="door"&&r.open===true,shared:r.shared===true&&layer!=="notes",stamp:kind==="stamp"?(stamps.includes(String(r.stamp))?String(r.stamp):"Crate"):""}];
+  seen.add(id);return [{id,kind,layer,points,color:color(r.color),size:num(r.size,1,40,5),text:kind==="text"?txt(r.text,200):"",open:kind==="door"&&r.open===true,shared:r.shared===true&&layer!=="notes",stamp:kind==="stamp"?(stamps.includes(String(r.stamp))?String(r.stamp):"Crate"):"",...(r.name?{name:txt(r.name,100)}:{}),...(r.locked===true?{locked:true}:{}),...(r.hidden===true?{hidden:true}:{}),...(typeof r.opacity==="number"?{opacity:num(r.opacity,0,1,1)}:{}),...(r.group?{group:txt(r.group,100)}:{}),...(r.doorType?{doorType:txt(r.doorType,30)}:{}),...(r.wallStyle?{wallStyle:txt(r.wallStyle,30)}:{})}];
  });
 }
 export function editable(layers:Layers,key:LayerKey){return layers[key].visible&&!layers[key].locked;}

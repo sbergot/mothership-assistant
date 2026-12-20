@@ -1,9 +1,11 @@
+import {RouteBoundary} from "UI/RouteBoundary";
+import {lazy,Suspense} from "react";
 import type {MapSignal,MapSignalRequest} from "Maps/mapSignals";
-import {PlayerJournal} from "Journal/JournalWorkspace";
+const PlayerJournal=lazy(()=>import("Journal/JournalWorkspace").then(m=>({default:m.PlayerJournal})));
 import type {PublicJournalEntry} from "Journal/journalState";
-import { PlayerMaps } from "Maps/MapWorkspace";
+const PlayerMaps=lazy(()=>import("Maps/MapWorkspace").then(m=>({default:m.PlayerMaps})));
 import type { PublicMap, MapMove } from "Maps/mapState";
-import { PlayerCampaign } from "Campaign/PlayerCampaign";
+const PlayerCampaign=lazy(()=>import("Campaign/PlayerCampaign").then(m=>({default:m.PlayerCampaign})));
 import type { RevealedElement } from "Rules/types";
 import { GameMessage, Log, MessageContext } from "Messages/types";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -277,7 +279,7 @@ export function CharacterSheet({
         )}
       />
 
-      <main className="companion-app-workspace">
+      <main className="companion-app-workspace"><RouteBoundary routeKey={view}><Suspense fallback={<p role="status">Loading workspace…</p>}>
         {view === "journal" ? <PlayerJournal key={character.id} character={character} sessionCode={sessionCode??""} shared={sharedJournal} connected={connectionStatus==="connected"} elements={revealedElements}/> : view === "maps" ? <PlayerMaps maps={sharedMaps} connected={connectionStatus==="connected"} characterId={character.id} move={requestMapMove} signal={mapSignal} onSignal={sendMapSignal} onRoll={()=>setMapRollOpen(true)}/> : view === "campaign" ? <PlayerCampaign elements={revealedElements} connected={connectionStatus === "connected"} /> : <div className="character-sheet-container" data-sheet-tab={sheetTab}>
           <div className="character-sheet-grid">
             <section id="character-sheet-character-panel" className="sheet-section sheet-character" aria-label="Character overview">
@@ -306,7 +308,7 @@ export function CharacterSheet({
             </section>
           </div>
         </div>}
-      </main>
+      </Suspense></RouteBoundary></main>
 
       {actionContent !== null && mode.mode !== "CharacterSheet" && (
         <div

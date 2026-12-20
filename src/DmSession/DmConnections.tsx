@@ -61,7 +61,7 @@ export function DmConnections({ sessionCode, connections, status, detail, retry,
           <Button dark onClick={() => copy(inviteUrl.toString(), "Invite link")}><CopyIcon /> Copy link</Button>
         </div>
         {copyStatus && <p role="status" className="mt-1 text-sm">{copyStatus}</p>}
-        <p className="mt-2 text-sm text-mother-4">Share the invite with players. Keep the Warden page open; recognized players can reconnect automatically. Update all clients to v0.5.1. Lock the session after the crew joins to protect individual map visibility.</p>
+        <p className="mt-2 text-sm text-mother-4">Share the invite with players. Keep the Warden page open; recognized players can reconnect automatically. Update all clients to v0.5.2. Lock the session after the crew joins to protect individual map visibility.</p>
       </Block>
       <Block variant="light">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

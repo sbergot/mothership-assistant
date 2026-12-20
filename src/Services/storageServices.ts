@@ -1,5 +1,5 @@
 import { Entry, EntryRecord, Repository } from "BaseTypes";
-import useLocalStorage from "use-local-storage";
+import useLocalStorage from "Services/useLocalStorageCompat";
 
 /** Generate an ID in browsers with Web Crypto, with a collision-resistant fallback for older contexts. */
 export function uuidv4(): string {

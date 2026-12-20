@@ -1,5 +1,5 @@
 import { useState } from "react";
-import useLocalStorage from "use-local-storage";
+import useLocalStorage from "Services/useLocalStorageCompat";
 import { initCharacter } from "Services/characterServices";
 import { Character } from "Rules/types";
 import { GainStress } from "./GainStress";

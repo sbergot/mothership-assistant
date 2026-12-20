@@ -97,10 +97,10 @@ try{
  await a.goto(url+"/player/Ripley/maps?session="+code);await wait(a,"Your Warden has not published");
  await h.getByLabel("Assign asset to entity").selectOption("crew:Ripley");
  await h.locator(".studio-asset-grid").getByRole("button",{name:/Engineer/}).dragTo(h.locator(".map-stage"));
- await h.getByLabel("Token size").waitFor();
- await h.getByLabel("Token size").fill("1.5");await h.getByLabel("Rotation (°)").fill("45");
+ await h.getByLabel("Width (cells)").waitFor();
+ await h.getByLabel("Width (cells)").fill("1.5");await h.getByLabel("Rotation (°)").fill("45");
  await h.getByLabel("Share marker with players").check();await h.getByLabel("Allow linked player to move").check();await h.getByLabel("Show health indicator").check();await h.getByLabel("Status indicator").fill("Injured");
- const token=(await storedCampaign(h)).maps[0].markers[0];assert.equal(token.characterId,"Ripley");assert.equal(token.style.rotation,45);assert.equal(token.style.size,1.5);
+ const token=(await storedCampaign(h)).maps[0].markers[0];assert.equal(token.characterId,"Ripley");assert.equal(token.style.rotation,45);assert.equal(token.style.widthCells,1.5);
  const alpha=await h.locator(".map-token-image img").evaluate(async img=>{await img.decode();const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext("2d");x.drawImage(img,0,0);return x.getImageData(0,0,1,1).data[3];});assert.equal(alpha,0);
  await h.getByLabel("Publish map to players").check();await a.getByRole("button",{name:"Map marker: Ripley",exact:true}).waitFor();assert.ok(!JSON.stringify(wire).includes("SECRET GM ANNOTATION"));
  await h.getByRole("button",{name:"Layers",exact:true}).click();await h.getByRole("button",{name:"Hide Walls & structure layer",exact:true}).click();

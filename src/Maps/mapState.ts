@@ -1,3 +1,4 @@
+import {snapTokenPoint} from "./tokenFootprint";
 import {normalizeCalibration,snapGrid,type GridCalibration} from "./gridState";
 import {normalizeFog,fogVisible,elementMaskVisible,fogProfile,maskRuns,EMPTY_MASK,FOG_SIZE,type FogState} from "./fogState";
 import {normalizeLighting,defaultLighting,publicLighting,type Lighting} from "./lightingState";
@@ -66,7 +67,7 @@ export function movePlayerToken(maps:MapRecord[],characterId:string,move:MapMove
   const map=maps.find(m=>m.id===move.mapId&&m.shared);
   const marker=map?.markers.find(m=>m.id===move.markerId&&m.shared&&m.kind==="crew"&&m.characterId===characterId&&m.movable&&!m.style.locked);
   if(!map||!marker||map.fogState&&fogProfile(map,characterId).hiddenLayers.includes("tokens")||!map.layers.tokens.visible||map.layers.tokens.locked||map.layers.tokens.opacity===0||!isVisible(map,marker,characterId))return maps;
-  const p=snapPoint(map,move);
+  const p=snapTokenPoint(map,move,marker.style);
   if(!isVisible(map,p,characterId))return maps;
   return maps.map(m=>m===map?{...m,markers:m.markers.map(t=>t===marker?{...t,...p}:t)}:m);
 }
@@ -76,7 +77,7 @@ function metadata(m:MapRecord,image:string):PublicMap {
   layers.notes={visible:false,opacity:0,locked:true};
   layers.fog={visible:true,opacity:1,locked:true};
   return {id:m.id,name:m.name,kind:m.kind,description:m.description,image:layers.background.visible&&layers.background.opacity>0?image:"",width:m.width,height:m.height,cols:m.cols,rows:m.rows,grid:m.grid,snap:m.snap,fog:m.fog,revealed:m.fog&&!m.fogState?m.revealed:[],layers,gridMode:m.gridMode,gridColor:m.gridColor,gridOpacity:m.gridOpacity,scale:m.scale,unit:m.unit,calibration:m.calibration,fogState:m.fogState?{base:{...m.fogState.base,hiddenLayers:[]},players:[]}:null,lighting:publicLighting(m),
-    elements:m.elements.filter(e=>e.shared&&e.layer!=="notes"&&layers[e.layer].visible&&layers[e.layer].opacity>0&&(m.fogState?elementMaskVisible(e,m):elementRevealed(e,m))).map(e=>({...e})),
+    elements:m.elements.filter(e=>e.shared&&!e.hidden&&(e.opacity??1)>0&&e.layer!=="notes"&&layers[e.layer].visible&&layers[e.layer].opacity>0&&(m.fogState?elementMaskVisible(e,m):elementRevealed(e,m))).map(({group,name,locked,hidden,...e})=>e),
     markers:m.markers.filter(t=>layers.tokens.visible&&layers.tokens.opacity>0&&t.shared&&isVisible(m,t)).map(t=>({id:t.id,x:t.x,y:t.y,kind:t.kind,label:t.label,details:t.details,characterId:t.kind==="crew"?t.characterId:"",movable:t.kind==="crew"&&t.movable&&!t.style.locked&&!layers.tokens.locked,style:{...t.style,assetId:"",sourceId:"",health:t.style.showHealth?t.style.health:0,maxHealth:t.style.showHealth?t.style.maxHealth:1}}))};
 }
 /** Construct a recipient-specific view before encoding any background or serializing objects. */

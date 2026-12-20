@@ -1,0 +1,51 @@
+/* Scoped immersive palette; the Companion pages outside the map retain their original scheme. */
+body.map-immersive-active{--fw-bg:#20252c;--fw-input:#2c333b;--fw-text:#f0eee8;--fw-border:#515860;--fw-accent:#e4c578}
+body.map-immersive-active [data-floating-id]{position:fixed!important;inset:auto!important;left:var(--fw-x,8px)!important;top:var(--fw-y,64px)!important;bottom:auto!important;right:auto!important;width:var(--fw-w,300px)!important;height:var(--fw-h,220px)!important;max-width:none!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;z-index:var(--fw-z,20)!important;overflow:auto!important;resize:none!important;pointer-events:auto!important;padding:5px!important;border:1px solid var(--fw-border)!important;border-radius:4px!important;box-shadow:0 6px 24px #0008!important;background:var(--fw-bg)!important;color:var(--fw-text)!important;scrollbar-color:#717b85 #20252c;color-scheme:dark}
+body.map-immersive-active [data-float-closed=true]{display:none!important}
+body.map-immersive-active [data-float-collapsed=true]{overflow:hidden!important;height:34px!important}
+body.map-immersive-active [data-float-collapsed=true]>:not(.float-title-mount){display:none!important}
+body.map-immersive-active [data-floating-id]>.float-title-mount{position:sticky;top:-5px;flex-shrink:0;grid-column:1/-1;align-self:stretch;width:100%;margin:0 0 5px!important;display:block!important;z-index:30}
+.float-title{display:flex;align-items:center;gap:3px;min-width:0;background:#30363d;color:#f0eee8;border:1px solid #515860;border-radius:2px;height:26px;padding:2px;box-sizing:border-box;font-size:12px}
+.float-title .float-drag{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:grab;user-select:none;touch-action:none;font-weight:bold}
+.float-title .float-drag:active{cursor:grabbing}
+body.map-immersive-active .float-title button{min-width:18px!important;width:18px!important;height:20px!important;padding:0!important;font-size:13px!important;line-height:1!important;display:grid!important;place-items:center;flex:none;touch-action:none}
+body.map-immersive-active .float-title .float-resize{cursor:nwse-resize}
+body.map-immersive-active [data-floating-id] :is(button,input,select,textarea),body.map-immersive-active .immersive-controls select{background:#2c333b!important;color:#f0eee8!important;border:1px solid #68717b!important;border-radius:3px;color-scheme:dark}
+body.map-immersive-active [data-floating-id] :is(button.is-active,button.is-selected,button[aria-pressed=true],.campaign-button-primary){background:#e4c578!important;color:#171b20!important;border-color:#e4c578!important}
+body.map-immersive-active [data-floating-id] button:disabled{opacity:.5}
+body.map-immersive-active [data-floating-id] :is(.campaign-panel,.campaign-panel-body,.campaign-panel-heading,.campaign-tabs,.studio-tabs,.studio-layer,.studio-fieldset,.studio-asset-card,.map-marker-details,.studio-layer-controls,.map-number-fields),body.map-immersive-active .companion-dialog-backdrop :is(.campaign-panel,.campaign-panel-body){background:#20252c!important;color:#f0eee8!important;border-color:#515860!important}
+body.map-immersive-active [data-floating-id] :is(h1,h2,h3,h4,label,p,small,strong,span,legend){color:inherit}
+body.map-immersive-active [data-floating-id] :is(.map-hint,.campaign-empty,.campaign-count,.studio-active-layer){color:#bfc7ce!important}
+body.map-immersive-active [data-floating-id] :is(.map-visibility,.campaign-button-danger){background:#5b2b30!important;color:#f5d6d3!important;border-color:#b86f69!important}
+body.map-immersive-active [data-floating-id] .map-visibility.is-shared{background:#234f43!important;color:#b9f4d0!important;border-color:#6eae91!important}
+body.map-immersive-active [data-floating-id=library],body.map-immersive-active [data-floating-id=publication],body.map-immersive-active [data-floating-id=options],body.map-immersive-active [data-floating-id=hud]{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px}
+body.map-immersive-active [data-floating-id=library] form{display:flex;flex-wrap:wrap;width:100%;gap:5px}
+body.map-immersive-active [data-floating-id=library] .campaign-field{width:100%;min-width:0}
+body.map-immersive-active [data-floating-id=minimap] .map-mini-art{max-height:calc(var(--fw-h) - 62px);width:100%}
+body.map-immersive-active [data-floating-id=tools] .float-title{flex-wrap:wrap;height:auto;min-height:26px}
+body.map-immersive-active [data-floating-id=tools] .float-title .float-drag{flex-basis:100%}
+body.map-immersive-active [data-floating-id=tools] .float-title button{flex:1}
+body.map-immersive-active .is-map-fullscreen .immersive-controls{z-index:11000}
+body.map-immersive-active .companion-dialog-backdrop{z-index:12000!important}
+body.map-immersive-active .map-clean-view [data-floating-id]{display:none!important}
+body.map-immersive-active [data-floating-id] .campaign-panel-header{background:#30363d!important;color:#f0eee8!important;border-color:#515860!important}
+body.map-immersive-active [data-floating-id=chat] {z-index:calc(var(--fw-z,20) + 70)!important}
+body.map-immersive-active .map-token-hud[data-floating-id] {flex-direction:row;flex-wrap:wrap;align-items:center}
+body.map-immersive-active .map-token-hud[data-floating-id] .float-title-mount{flex:0 0 100%}
+body.map-immersive-active [data-floating-id=options]{flex-direction:row;flex-wrap:wrap;align-items:center}
+body.map-immersive-active [data-floating-id=options] .float-title-mount{flex:0 0 100%}
+.is-map-fullscreen:not(.map-overlay-library) [data-floating-id=library],.is-map-fullscreen:not(.map-overlay-library) [data-floating-id=publication],.is-map-fullscreen:not(.map-overlay-tools) [data-floating-id=tools],.is-map-fullscreen:not(.map-overlay-tools) [data-floating-id=options],.is-map-fullscreen:not(.map-overlay-inspector) [data-floating-id=inspector],.is-map-fullscreen:not(.map-overlay-objects) [data-floating-id=objects],.is-map-fullscreen:not(.map-overlay-objects) [data-floating-id=doors],.is-map-fullscreen:not(.map-overlay-minimap) [data-floating-id=minimap]{display:none!important}
+body.map-immersive-active .float-title button{min-height:0!important;font-family:Arial,sans-serif!important}
+body.map-immersive-active [data-floating-id=tools] .float-title{height:26px;flex-wrap:nowrap}
+body.map-immersive-active [data-floating-id=tools] .float-title .float-drag{flex:1}
+body.map-immersive-active [data-floating-id=tools] .float-title button{flex:none}
+body.map-immersive-active [data-floating-id=tools] {align-content:start}
+body.map-immersive-active [data-floating-id=tools] > button{font-size:12px;min-height:35px;white-space:normal;overflow-wrap:anywhere}
+body.map-immersive-active [data-floating-id=minimap]>span{display:none}
+body.map-immersive-active [data-floating-id] .float-title-mount{min-height:26px}
+body.map-immersive-active .companion-dialog{background:#20252c!important;color:#f0eee8!important;border:1px solid #68717b!important;color-scheme:dark}
+body.map-immersive-active .companion-dialog :is(header,.companion-action-modal-content,.companion-dialog-actions){background:#20252c!important;color:#f0eee8!important;border-color:#515860!important}
+body.map-immersive-active .companion-dialog :is(button,input,select,textarea){background:#2c333b!important;color:#f0eee8!important;border-color:#68717b!important}
+body.map-immersive-active .companion-dialog :is(h1,h2,h3,label,p){color:inherit}
+.float-resize-mark{display:inline-block;width:10px;height:10px;background:repeating-linear-gradient(135deg,transparent 0 2px,currentColor 2px 3px,transparent 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+body.map-immersive-active [data-floating-id=hud]{align-content:flex-start}
