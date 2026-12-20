@@ -108,3 +108,5 @@ body.map-immersive-active [data-floating-id=library] form>.campaign-button{grid-
 body.map-immersive-active [data-floating-id=library]>.float-title-mount{order:0}
 body.map-immersive-active [data-floating-id=library]>.campaign-field{order:1}
 body.map-immersive-active [data-floating-id=library]>form{order:2}
+
+.is-map-fullscreen:not(.map-overlay-journal) [data-floating-id=journal]{display:none!important}

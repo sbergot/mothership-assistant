@@ -1,3 +1,4 @@
+import {DocumentReader} from "./RichDocument";
 import {useRef,useState,type ReactNode} from "react";
 import {checklistProgress,toggleChecklist} from "./journalState";
 
@@ -6,20 +7,7 @@ function inline(text:string):ReactNode[]{
  const parts=text.split(/(\*\*[^*\n]+\*\*|_[^_\n]+_|`[^`\n]+`)/g);
  return parts.map((p,i)=>p.startsWith("**")&&p.endsWith("**")&&p.length>4?<strong key={i}>{p.slice(2,-2)}</strong>:p.startsWith("_")&&p.endsWith("_")&&p.length>2?<em key={i}>{p.slice(1,-1)}</em>:p.startsWith("`")&&p.endsWith("`")&&p.length>2?<code key={i}>{p.slice(1,-1)}</code>:p);
 }
-export function NotePreview({body,onChange}:{body:string;onChange?:(body:string)=>void}){
- if(!body.trim())return <p className="journal-empty">No content yet.</p>;
- const blocks:ReactNode[]=[],lines=body.split("\n");
- for(let i=0;i<lines.length;i++){
-  const line=lines[i],heading=/^(#{1,3})\s+(.+)$/.exec(line),check=/^\s*[-*] \[([ xX])\]\s(.*)$/.exec(line),bullet=/^\s*[-*]\s+(.*)$/.exec(line),number=/^\s*(\d+)\.\s+(.*)$/.exec(line);
-  if(heading){blocks.push(heading[1].length===1?<h2 key={i}>{inline(heading[2])}</h2>:<h3 key={i}>{inline(heading[2])}</h3>);}
-  else if(check){const index=i;blocks.push(<label className="journal-task" key={i}><input type="checkbox" checked={check[1]!==" "} disabled={!onChange} onChange={()=>onChange?.(toggleChecklist(body,index))}/><span className={check[1]!==" "?"is-complete":""}>{inline(check[2]||"Task")}</span></label>);}
-  else if(bullet||number)blocks.push(<p className="journal-bullet" key={i}><span>{number?number[1]+".":"•"}</span><span>{inline((bullet??number)![bullet?1:2])}</span></p>);
-  else if(/^>\s?/.test(line))blocks.push(<blockquote key={i}>{inline(line.replace(/^>\s?/,""))}</blockquote>);
-  else if(/^---+$/.test(line))blocks.push(<hr key={i}/>);
-  else blocks.push(line?<p key={i}>{inline(line)}</p>:<div className="journal-line-break" key={i}/>);
- }
- return <div className="journal-preview-content">{blocks}</div>;
-}
+export function NotePreview({body,onChange}:{body:string;onChange?:(body:string)=>void}){return <DocumentReader body={body} onChange={onChange}/>;}
 export function NoteContent({body,onChange}:{body:string;onChange:(body:string)=>void}){
  const ref=useRef<HTMLTextAreaElement>(null),[preview,setPreview]=useState(false);
  const progress=checklistProgress(body);

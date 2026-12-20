@@ -1,3 +1,4 @@
+import {campaignRefs,redactLinks,refsIn,refKey,normalizeReferences,type Reference} from "./knowledge";
 import {uuidv4} from "Services/storageServices";
 import type { Campaign } from "Campaign/types";
 
@@ -14,10 +15,10 @@ export interface JournalEntry {
  id:string;title:string;body:string;createdAt:string;updatedAt:string;kind:JournalKind;
  color:JournalColor;icon:JournalIcon;tags:string[];folder:string;pinned:boolean;archived:boolean;
  shared:boolean;audience:"all"|"selected";recipients:string[];missionId:string;sessionId:string;gmNotes:string;
- campaignCode:string;sourceTitle:string;
+ campaignCode:string;sourceTitle:string;deletedAt?:string;publicFolder?:string;
 }
 export interface PublicJournalEntry {
- id:string;title:string;body:string;createdAt:string;updatedAt:string;kind:JournalKind;color:JournalColor;icon:JournalIcon;tags:string[];folder:string;pinned:boolean;mission:string;session:string;
+ id:string;title:string;body:string;createdAt:string;updatedAt:string;kind:JournalKind;color:JournalColor;icon:JournalIcon;tags:string[];folder:string;pinned:boolean;mission:string;session:string;references?:Reference[];
 }
 const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const str=(v:unknown)=>typeof v==="string"?v:"";
@@ -36,33 +37,34 @@ export const journalTemplates: {kind:JournalKind;title:string;body:string}[]=[
  {kind:"event",title:"Event log",body:"## Event\n\n## Consequences\n"}
 ];
 export function createJournal(title:string,kind:JournalKind="note",template=false,now=new Date().toISOString()):JournalEntry{
- return {id:uuidv4(),title:title.trim()||journalTemplates.find(t=>t.kind===kind)?.title||"Untitled",body:template?journalTemplates.find(t=>t.kind===kind)?.body??"":"",createdAt:now,updatedAt:now,kind,...defaults[kind],tags:[],folder:"",pinned:false,archived:false,shared:false,audience:"all",recipients:[],missionId:"",sessionId:"",gmNotes:"",campaignCode:"",sourceTitle:""};
+ return {id:uuidv4(),title:title.trim()||journalTemplates.find(t=>t.kind===kind)?.title||"Untitled",body:template?journalTemplates.find(t=>t.kind===kind)?.body??"":"",createdAt:now,updatedAt:now,kind,...defaults[kind],tags:[],folder:"",pinned:false,archived:false,shared:false,audience:"all",recipients:[],missionId:"",sessionId:"",gmNotes:"",campaignCode:"",sourceTitle:"",publicFolder:""};
 }
 export function normalizeJournalEntry(value:unknown):JournalEntry|null{
  const r=obj(value),id=str(r.id);if(!id)return null;
  const kind=pick(r.kind,journalKinds,"note"),createdAt=str(r.createdAt),archived=r.archived===true;
  // Legacy shared entries were always published to the whole crew. Unknown audience values fail closed.
  const audience=r.audience===undefined||r.audience==="all"?"all":"selected";
- return {id,title:str(r.title),body:str(r.body),createdAt,updatedAt:str(r.updatedAt)||createdAt,kind,color:pick(r.color,journalColors,defaults[kind].color),icon:pick(r.icon,journalIcons,defaults[kind].icon),tags:strings(r.tags,20),folder:str(r.folder).slice(0,80),pinned:r.pinned===true,archived,shared:r.shared===true&&!archived&&(r.audience===undefined||r.audience==="all"||r.audience==="selected"),audience,recipients:strings(r.recipients,100),missionId:str(r.missionId),sessionId:str(r.sessionId),gmNotes:str(r.gmNotes),campaignCode:str(r.campaignCode),sourceTitle:str(r.sourceTitle)};
+ return {id,title:str(r.title),body:str(r.body),createdAt,updatedAt:str(r.updatedAt)||createdAt,kind,color:pick(r.color,journalColors,defaults[kind].color),icon:pick(r.icon,journalIcons,defaults[kind].icon),tags:strings(r.tags,20),folder:str(r.folder).slice(0,80),pinned:r.pinned===true,archived,shared:r.shared===true&&!archived&&!str(r.deletedAt)&&(r.audience===undefined||r.audience==="all"||r.audience==="selected"),audience,recipients:strings(r.recipients,100),missionId:str(r.missionId),sessionId:str(r.sessionId),gmNotes:str(r.gmNotes),campaignCode:str(r.campaignCode),sourceTitle:str(r.sourceTitle),...(typeof r.publicFolder==="string"?{publicFolder:r.publicFolder.slice(0,80)}:{}),...(str(r.deletedAt)?{deletedAt:str(r.deletedAt)}:{})};
 }
 export function normalizeJournal(value:unknown):JournalEntry[]{
  if(!Array.isArray(value))return [];const seen=new Set<string>();
  return value.flatMap(v=>{const n=normalizeJournalEntry(v);if(!n||seen.has(n.id))return [];seen.add(n.id);return [n];});
 }
 export function isPublishedFor(note:JournalEntry,characterId?:string){
- return note.shared&&!note.archived&&(note.audience==="all"||!!characterId&&note.audience==="selected"&&note.recipients.includes(characterId));
+ return note.shared&&!note.archived&&!note.deletedAt&&(note.audience==="all"||!!characterId&&note.audience==="selected"&&note.recipients.includes(characterId));
 }
 // Explicit allowlist: no recipients, GM appendix, hidden links, draft source or local notebook metadata.
 export function projectJournal(campaign:Campaign,characterId?:string):PublicJournalEntry[]{
- return campaign.journal.filter(n=>isPublishedFor(n,characterId)).map(n=>({
-  id:n.id,title:n.title,body:n.body,createdAt:n.createdAt,updatedAt:n.updatedAt,kind:n.kind,color:n.color,icon:n.icon,tags:[...n.tags],folder:n.folder,pinned:n.pinned,
+ const notes=campaign.journal.filter(n=>isPublishedFor(n,characterId)),allowed=campaignRefs(campaign,notes,true);
+ return notes.map(n=>{const used=new Set(refsIn(n.body).map(refKey));return ({
+  id:n.id,title:n.title,body:redactLinks(n.body,allowed),references:allowed.filter(r=>used.has(refKey(r))).slice(0,200),createdAt:n.createdAt,updatedAt:n.updatedAt,kind:n.kind,color:n.color,icon:n.icon,tags:[...n.tags],folder:n.publicFolder??n.folder,pinned:n.pinned,
   mission:campaign.missions.find(m=>m.id===n.missionId&&m.shared)?.title??"",
   session:campaign.sessions.find(s=>s.id===n.sessionId&&s.shared&&s.phase==="ended")?.title??""
- }));
+ });});
 }
 export function parsePublicJournal(value:unknown):PublicJournalEntry[]{
  if(!Array.isArray(value))return [];const seen=new Set<string>();
- return value.flatMap(v=>{const r=obj(v),n=normalizeJournalEntry(r);if(!n||seen.has(n.id))return [];seen.add(n.id);return [{id:n.id,title:n.title,body:n.body,createdAt:n.createdAt,updatedAt:n.updatedAt,kind:n.kind,color:n.color,icon:n.icon,tags:n.tags,folder:n.folder,pinned:n.pinned,mission:str(r.mission),session:str(r.session)}];});
+ return value.flatMap(v=>{const r=obj(v),n=normalizeJournalEntry(r);if(!n||seen.has(n.id))return [];seen.add(n.id);return [{id:n.id,title:n.title,body:n.body,createdAt:n.createdAt,updatedAt:n.updatedAt,kind:n.kind,color:n.color,icon:n.icon,tags:n.tags,folder:n.folder,pinned:n.pinned,mission:str(r.mission),session:str(r.session),references:normalizeReferences(r.references)}];});
 }
 export function privateCopy(note:PublicJournalEntry,campaignCode="",now=new Date().toISOString()):JournalEntry{
  return {...createJournal(note.title,note.kind,false,now),body:note.body,color:note.color,icon:note.icon,tags:[...note.tags],folder:note.folder,campaignCode,sourceTitle:note.title};

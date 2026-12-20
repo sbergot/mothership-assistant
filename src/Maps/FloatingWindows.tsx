@@ -6,7 +6,7 @@ const specs=[
  ["library",".map-library-bar","Map library", "library"],["publication",".map-topline,.studio-map-status","Map status","library"],
  ["tools",".map-tools,.studio-toolbar","Tools","tools"],["options",".studio-canvas-controls","Tool options","tools"],
  ["inspector",".map-inspector,.studio-inspector","Inspector","inspector"],["objects",".studio-object-list,.player-map-objects","Objects","objects"],
- ["minimap",".map-minimap","Navigation","minimap"],["hud",".map-token-hud","Token actions","hud"],["chat",".session-message-column","Session chat","chat"]
+ ["minimap",".map-minimap","Navigation","minimap"],["hud",".map-token-hud","Token actions","hud"],["journal",".jn-map-panel","Journal","journal"],["chat",".session-message-column","Session chat","chat"]
 ] as const;
 type Target={id:string;title:string;group:string;el:HTMLElement;mount:HTMLElement};
 function read(scope:string){try{const saved=localStorage.getItem(windowKey(scope));return saved!==null?normalizeLayout(JSON.parse(saved)):migrateWindowLayout(JSON.parse(localStorage.getItem(legacyWindowKey(scope))||"{}"));}catch{return {};}}
@@ -42,7 +42,7 @@ export function FloatingWindows({root,scope,reset,preset,groups}:{root:React.Ref
    objects:{x:left,y:h-274,w:Math.min(w-16,220),h:196},
    doors:{x:left+228,y:h-274,w:190,h:166},
    minimap:{x:w-188,y:h-238,w:180,h:170},
-   hud:{x:8,y:h-122,w:Math.min(w-16,360),h:88},chat:{x:8,y:h-400,w:Math.min(w-16,320),h:310}
+   journal:{x:Math.max(8,w-430),y:top+12,w:Math.min(w-16,410),h:Math.min(520,h-top-20)},hud:{x:8,y:h-122,w:Math.min(w-16,360),h:88},chat:{x:8,y:h-400,w:Math.min(w-16,320),h:310}
   };return table[id]||{x:8,y:top,w:280,h:220};
  }
  const docked=dockLayout(layout,targets.filter(t=>groups.split(" ").includes(t.group)||t.group==="hud").map(t=>t.id),size.w,size.h,size.top);

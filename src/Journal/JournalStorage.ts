@@ -9,12 +9,13 @@ export function usePersonalJournal(characterId:string){
  const current=useRef(notes);
  function change(update:(notes:JournalEntry[])=>JournalEntry[]){
   const next=update(current.current);current.current=next;setNotes(next);
-  try{localStorage.setItem(key,JSON.stringify(next));setError("");}
+  try{localStorage.setItem(key,JSON.stringify(next));setError("");window.dispatchEvent(new CustomEvent("mothership-journal-change",{detail:{key,notes:next}}));}
   catch{setError("Storage is full or unavailable. Your changes are in memory only. Export a backup before leaving.");}
  }
  useEffect(()=>{
   const sync=(e:StorageEvent)=>{if(e.key!==key)return;const next=read(key);current.current=next.notes;setNotes(next.notes);setError(next.error);};
-  window.addEventListener("storage",sync);return()=>window.removeEventListener("storage",sync);
+  const local=(e:Event)=>{const d=(e as CustomEvent).detail;if(d?.key===key){current.current=d.notes;setNotes(d.notes);}};
+  window.addEventListener("storage",sync);window.addEventListener("mothership-journal-change",local);return()=>{window.removeEventListener("storage",sync);window.removeEventListener("mothership-journal-change",local);};
  },[key]);
  return {notes,change,error};
 }

@@ -9,7 +9,7 @@ export type WindowMinimum={w:number;h:number};
 const genericMinimum={w:140,h:64};
 /** Keep useful minimum dimensions, adapted to the available viewport. */
 export function windowMinimum(id:string):WindowMinimum {
- const table:Record<string,WindowMinimum>={library:{w:230,h:88},publication:{w:180,h:72},tools:{w:124,h:100},options:{w:210,h:76},inspector:{w:230,h:150},objects:{w:180,h:100},doors:{w:168,h:90},minimap:{w:135,h:120},hud:{w:190,h:76},chat:{w:230,h:170}};
+ const table:Record<string,WindowMinimum>={library:{w:230,h:88},publication:{w:180,h:72},tools:{w:124,h:100},options:{w:210,h:76},inspector:{w:230,h:150},objects:{w:180,h:100},doors:{w:168,h:90},minimap:{w:135,h:120},hud:{w:190,h:76},chat:{w:230,h:170},journal:{w:240,h:170}};
  return table[id]||genericMinimum;
 }
 const finite=(v:unknown,f:number)=>typeof v==="number"&&Number.isFinite(v)?v:f;

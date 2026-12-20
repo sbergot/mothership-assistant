@@ -1,3 +1,4 @@
+import {DocumentReader} from "Journal/RichDocument";
 import {CButton,CSelect} from "Campaign/CampaignUI";
 import type {JournalEntry,PublicJournalEntry} from "Journal/journalState";
 import type {MapRecord,PublicMap,Marker} from "./mapState";
@@ -13,7 +14,7 @@ export function MapNavigation({map,maps,navigate}:{map:MapRecord|PublicMap;maps:
  const parent=maps.find(m=>m.id===map.parentId),children=maps.filter(m=>m.parentId===map.id);
  return parent||children.length?<div className="map-action-row">{parent&&<CButton onClick={()=>navigate(parent.id)}>↑ {parent.name}</CButton>}{children.map(m=><CButton key={m.id} onClick={()=>navigate(m.id)}>↳ {m.name}</CButton>)}</div>:null;
 }
-export function JournalRead({entry}:{entry?:JournalEntry|PublicJournalEntry}){return entry?<details className="tactical-links" open><summary>{entry.title}</summary><div className="tactical-journal">{entry.body||"Empty note"}</div></details>:null;}
+export function JournalRead({entry}:{entry?:JournalEntry|PublicJournalEntry}){return entry?<details className="tactical-links"><summary>{entry.title}</summary><div className="tactical-journal"><DocumentReader body={entry.body} refs={"references" in entry?entry.references:[]}/></div></details>:null;}
 export function TacticalSettingsPanel({map,change}:{map:MapRecord;change(fn:(m:MapRecord)=>MapRecord):unknown}){
  const t=map.tactical??tacticalDefaults;const patch=(v:Partial<typeof t>)=>change(m=>({...m,tactical:{...t,...v}}));
  return <details className="tactical-links"><summary>Tactical exploration</summary><label className="map-toggle"><input type="checkbox" checked={t.blockWalls} onChange={e=>patch({blockWalls:e.target.checked})}/>Block player routes through walls / closed doors</label><label className="map-toggle"><input type="checkbox" checked={t.autoExplore} onChange={e=>patch({autoExplore:e.target.checked})}/>Explore around assigned crew after movement</label><label>Reveal radius (cells)<input className="input" type="number" min=".5" max="12" step=".5" value={t.radius} onChange={e=>patch({radius:Math.max(.5,Math.min(12,Number(e.target.value)||.5))})}/></label><p className="map-hint">Exploration applies only to the assigned player. Radius does not calculate line of sight.</p></details>;

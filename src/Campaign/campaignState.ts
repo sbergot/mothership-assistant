@@ -1,4 +1,5 @@
-import {createJournal,normalizeJournal,isPublishedFor} from "Journal/journalState";
+import {resolveSearch} from "Journal/knowledge";
+import {createJournal,normalizeJournal,isPublishedFor,projectJournal} from "Journal/journalState";
 import { normalizeMaps } from "Maps/mapState";
 import type { Campaign, CampaignSession, Encounter, EncounterParticipant, JournalEntry, Mission, Objective, WorldEntry, WorldKind } from "./types";
 import type { Game, RevealedElement } from "Rules/types";
@@ -116,7 +117,7 @@ export function publicCampaign(game:Game):RevealedElement[] {
     items.push({name:m.title,description:[`Status: ${m.status}`, location?`Location: ${location.name}`:"",m.briefing,m.reward?`Reward: ${m.reward}`:"",...objectives].filter(Boolean).join("\n"),scope:"campaign",group:"Missions"});
   }
   for(const w of c.world.filter(w=>w.shared)) items.push({name:w.name,description:[w.kind==="location"?"Location":"Faction",w.status,w.details].filter(Boolean).join("\n"),scope:"campaign",group:"World"});
-  for(const j of c.journal.filter(j=>isPublishedFor(j))) items.push({name:j.title,description:j.body,scope:"campaign",group:"Journal"});
+  for(const j of projectJournal(c)) items.push({name:j.title,description:resolveSearch(j.body,j.references??[]).replace(/data:image\/[^)\n]+/g,"[image in journal]"),scope:"campaign",group:"Journal"});
   for(const s of c.sessions.filter(s=>s.phase==="ended"&&s.shared)) items.push({name:s.title,description:s.recap,scope:"campaign",group:"Recaps"});
   return items;
 }

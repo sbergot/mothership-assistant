@@ -1,3 +1,4 @@
+import {takeRecordJump} from "Journal/knowledge";
 import {WardenJournal} from "Journal/JournalWorkspace";
 import { useState } from "react";
 import type { ReadWriteGame, SetDmMode } from "DmSession/types";
@@ -15,7 +16,7 @@ const optionsForLocation=(c:Campaign)=>[{value:"",label:"No location"},...c.worl
 function missionName(c:Campaign,id:string){return c.missions.find(m=>m.id===id)?.title||"No linked mission";}
 const visible=(value:boolean)=>value?"Shared":"Private";
 function Missions({campaign:c,change}:Base) {
-  const [selectedId,setSelectedId]=useState(""),[objective,setObjective]=useState("");
+  const [selectedId,setSelectedId]=useState(()=>takeRecordJump("mission",c.missions)),[objective,setObjective]=useState("");
   const selected=c.missions.find(m=>m.id===selectedId)??c.missions.find(m=>m.status==="active")??c.missions[0];
   const edit=(update:(m:Mission)=>Mission)=>selected&&change(c=>({...c,missions:replaceRecord(c.missions,selected.id,update)}));
   const patch=(p:Partial<Mission>)=>edit(m=>({...m,...p}));
@@ -36,7 +37,7 @@ function Missions({campaign:c,change}:Base) {
   </RecordBrowser>;
 }
 function World({campaign:c,change}:Base) {
-  const [selectedId,setSelectedId]=useState(""),[kind,setKind]=useState<WorldKind>("location");
+  const [selectedId,setSelectedId]=useState(()=>takeRecordJump("world",c.world)),[kind,setKind]=useState<WorldKind>("location");
   const selected=c.world.find(w=>w.id===selectedId)??c.world[0];
   const patch=(p:Partial<WorldEntry>)=>selected&&change(c=>({...c,world:replaceRecord(c.world,selected.id,w=>({...w,...p}))}));
   return <RecordBrowser title="World directory" items={c.world} selectedId={selected?.id||""} name={w=>w.name} summary={w=>`${w.kind} · ${visible(w.shared)}`} status={w=>c.currentLocationId===w.id?"current":w.kind} onSelect={setSelectedId} onCreate={name=>{const w=newWorldEntry(name,kind);change(c=>({...c,world:[...c.world,w]}));setSelectedId(w.id);}} placeholder="Location or faction name" createLabel="Add entry" extra={<select className="input" aria-label="Entry type" value={kind} onChange={e=>setKind(e.target.value as WorldKind)}><option value="location">Location</option><option value="faction">Faction</option></select>}>
@@ -51,7 +52,7 @@ function World({campaign:c,change}:Base) {
   </RecordBrowser>;
 }
 function Sessions({campaign:c,change,connections}:Base&{connections:ConnectionInfo[]}) {
-  const [selectedId,setSelectedId]=useState("");
+  const [selectedId,setSelectedId]=useState(()=>takeRecordJump("session",c.sessions));
   const sorted=[...c.sessions].reverse(),selected=sorted.find(s=>s.id===selectedId)??sorted.find(s=>s.phase==="active")??sorted[0];
   const active=c.sessions.find(s=>s.phase==="active");
   const attendees=connections.filter(p=>p.state==="opened"&&p.character).map(p=>p.character!.name||"Unnamed character");
@@ -78,7 +79,7 @@ export function CampaignWorkspace({game,gameId,setGame,mode,setMode,connections}
     <nav className="campaign-tabs" aria-label="Campaign sections">{tabs.map(t=><button key={t.mode} className={t.mode===mode?"is-active":""} aria-current={t.mode===mode?"page":undefined} onClick={()=>setMode({mode:t.mode} as Modes)}>{t.label}{t.count!==undefined&&<span>{t.count}</span>}</button>)}</nav>
     {mode==="DmMissions"&&<Missions campaign={campaign} change={change}/>}
     {mode==="DmWorld"&&<World campaign={campaign} change={change}/>}
-    {mode==="DmJournal"&&<WardenJournal campaign={campaign} change={change} connections={connections}/>}
+    {mode==="DmJournal"&&<WardenJournal campaign={campaign} change={change} connections={connections} entities={[...connections.flatMap(c=>c.character?[{kind:"character" as const,id:c.character.id,label:c.character.name}]:[]),...game.npcs.map(n=>({kind:"npc" as const,id:n.id,label:n.name})),...game.monsters.map(n=>({kind:"monster" as const,id:n.id,label:n.name}))]}/>}
     {mode==="DmCampaignSessions"&&<Sessions campaign={campaign} change={change} connections={connections}/>}
     {mode==="DmCampaignSettings"&&<div className="campaign-two-column"><CampaignPanel title="Campaign settings">
       <CField label="Campaign name" value={game.title} onChange={title=>setGame(g=>({...g,title}))}/>

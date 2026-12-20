@@ -81,7 +81,7 @@ function useDmConnection(
   const mapKey=JSON.stringify(game.campaign?.maps??[]);
   const privateMaps=useRef<{key:string;maps:MapRecord[]}>({key:mapKey,maps:normalizeCampaign(game.campaign).maps});
   if(privateMaps.current.key!==mapKey)privateMaps.current={key:mapKey,maps:normalizeCampaign(game.campaign).maps};
-  const journalKey=JSON.stringify([game.campaign?.journal??[],game.campaign?.missions??[],game.campaign?.sessions??[]]);
+  const journalKey=JSON.stringify([game.campaign?.journal??[],game.campaign?.missions??[],game.campaign?.sessions??[],game.campaign?.world??[],game.campaign?.maps?.map(m=>[m.id,m.name,m.shared])??[]]);
   const privateJournal=useRef({key:journalKey,campaign:normalizeCampaign(game.campaign)});
   if(privateJournal.current.key!==journalKey)privateJournal.current={key:journalKey,campaign:normalizeCampaign(game.campaign)};
   const revealedRef = useRef(revealedElements);

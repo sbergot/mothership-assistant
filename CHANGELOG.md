@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.7 — Journaling Overhaul & Knowledge Management
+
+- Reading-first journal workspace with collapsible navigator, focus mode, optional properties and compact Companion styling.
+- Nested folder paths, folder rename, drag-and-drop note movement, favorites, recent notes, search, archive, trash and bulk organization.
+- Lightweight native rich-text editor with Markdown storage, headings, lists, task checklists, tables, callouts, links, bounded embedded raster images, contextual insert menus and editing revision recovery.
+- Stable record references and backlinks, Mothership-specific optional templates, campaign session timeline, reference navigation, and unread handout counts.
+- Recipient-specific filtering of private reference IDs and labels in both journal and legacy campaign payloads; separate private Warden appendix; optional public folder label.
+- Dark, movable/resizable fullscreen journal window for Warden Maps, Map Studio and player maps, with local personal notes and map-linked discoveries.
+- Existing journal IDs, Markdown bodies, publication permissions, database keys and dependencies retained. 10 new focused tests; 152 total.
+
 ## 0.5.6 — Tactical Maps & Exploration
 
 - Linked crew, NPC and hostile tokens can opt into live name, health and injury synchronization from Warden records. Player-facing health/status remains opt-in.

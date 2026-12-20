@@ -378,3 +378,15 @@ The release archive does not redistribute typeface binaries. Retain the `public/
 - In Map settings, expand **Map hierarchy & journal** to assign parent locations and journal entries. Marker inspectors support destinations and journal references; published players only see authorized targets.
 - Under Exploration, expand **Tactical exploration** to set movement-triggered owner-only reveal, radius and wall blocking. Reveal nearby and flashlight toggles are in the selected token HUD. A flashlight follows the token and its last movement direction. Lighting changes do not replace fog privacy.
 - Existing v0.5.5 maps load with tactical settings off. Older entity links can opt into synchronization individually. Update all clients together. See **QA-v0.5.6.md** for test scope and limitations.
+
+## v0.5.7 — Journaling Overhaul
+
+Open Journal from the player or Warden sidebar. Select a note to read it; **Edit** opens the rich-text editor, **Done** returns to the reader. **+ Note** creates a blank document. Templates are optional. Switch to Markdown when editing raw syntax or advanced text formatting. Use **Properties** for sharing, folder, tags, colors, private appendix, exports and recovery.
+
+Use **+** beside folders to specify paths such as Ship / Deck / Lab. Drag notes into folders or use Organize for bulk moving/archiving. Empty folder shortcuts and the last selection are stored locally. Move a note to Trash to restore or permanently delete it later. Session Timeline uses the existing Warden session data.
+
+Type / or @ at a word boundary in the rich editor to insert blocks or reference existing records. References store IDs, not copied titles. Backlinks are in Properties. A map link opens the map without replacing camera preferences. In fullscreen maps click Journal, or double-click a linked marker to open the dark journal window. Create a new discovery from the map to retain the map reference.
+
+Warden publication is explicitly opt-in. The private appendix is never projected, and unpublished reference IDs/labels are removed. A new note's internal folder is private by default; set a separate public folder name if needed. Legacy published folder labels retain their previous behavior. Update all clients together.
+
+No data-clearing migration is required. Back up characters and campaigns before updating. See QA-v0.5.7.md for acceptance checks and current limitations.
