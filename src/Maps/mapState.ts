@@ -1,3 +1,4 @@
+import {MAX_GRID_CELLS,MAX_CANVAS_SIZE,MAX_RASTER_SIZE,presetDimensions} from "./mapDimensions";
 import {snapTokenPoint} from "./tokenFootprint";
 import {normalizeCalibration,snapGrid,type GridCalibration} from "./gridState";
 import {normalizeFog,fogVisible,elementMaskVisible,fogProfile,maskRuns,EMPTY_MASK,FOG_SIZE,type FogState} from "./fogState";
@@ -25,8 +26,8 @@ const str = (v:unknown) => typeof v==="string"?v:"";
 const clamp = (v:unknown,min:number,max:number,fallback:number) => typeof v==="number"&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;
 const kinds:MarkerKind[]=["pin","crew","npc","hostile","object"];
 const mapKinds:MapKind[]=["deck","tactical","location","system"];
-export function newMap(name:string):MapRecord {
-  return {id:uuidv4(),name,kind:"deck",description:"",notes:"",shared:false,image:"",width:1200,height:800,cols:12,rows:8,grid:true,snap:true,fog:false,revealed:[],markers:[],layers:defaultLayers(),elements:[],gridMode:"square",gridColor:"#c0d0d0",gridOpacity:.47,scale:1,unit:"cells",calibration:null,fogState:null,lighting:defaultLighting()};
+export function newMap(name:string,size="12x8"):MapRecord {
+  return {id:uuidv4(),name,kind:"deck",description:"",notes:"",shared:false,image:"",...presetDimensions(size),grid:true,snap:true,fog:false,revealed:[],markers:[],layers:defaultLayers(),elements:[],gridMode:"square",gridColor:"#c0d0d0",gridOpacity:.47,scale:1,unit:"cells",calibration:null,fogState:null,lighting:defaultLighting()};
 }
 export function newMarker(p:Point,kind:MarkerKind):Marker {
   return {...p,id:uuidv4(),kind,label:kind==="pin"?"New point":kind==="crew"?"Crew token":kind==="hostile"?"Contact":kind==="npc"?"NPC":"Object",details:"",notes:"",shared:false,characterId:"",movable:false,style:normalizeTokenStyle(null)};
@@ -38,7 +39,7 @@ export function normalizeMaps(value:unknown):MapRecord[] {
     const r=record(raw),id=str(r.id);
     if(!id||seen.has(id))return [];
     seen.add(id);
-    const cols=Math.floor(clamp(r.cols,2,40,12)),rows=Math.floor(clamp(r.rows,2,40,8)), markerIds=new Set<string>();
+    const cols=Math.floor(clamp(r.cols,2,MAX_GRID_CELLS,12)),rows=Math.floor(clamp(r.rows,2,MAX_GRID_CELLS,8)), markerIds=new Set<string>();
     const revealed=Array.isArray(r.revealed)?[...new Set(r.revealed.filter((v):v is string=>typeof v==="string"&&/^\d+:\d+$/.test(v)&&v.split(":").every((n,i)=>Number(n)<(i?rows:cols))))]:[];
     const markers:Marker[]=Array.isArray(r.markers)?r.markers.flatMap(rawMarker=>{
       const m=record(rawMarker),id=str(m.id);
@@ -47,7 +48,7 @@ export function normalizeMaps(value:unknown):MapRecord[] {
       return [{id,kind:kinds.includes(m.kind as MarkerKind)?m.kind as MarkerKind:"pin",label:str(m.label),details:str(m.details),notes:str(m.notes),shared:m.shared===true,characterId:str(m.characterId),movable:m.movable===true,x:clamp(m.x,0,1,.5),y:clamp(m.y,0,1,.5),style:normalizeTokenStyle(m.style)}];
     }):[];
     const image=str(r.image);
-    return [{id,name:str(r.name),kind:mapKinds.includes(r.kind as MapKind)?r.kind as MapKind:"deck",description:str(r.description),notes:str(r.notes),shared:r.shared===true,image:image.length<=MAP_IMAGE_LIMIT&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)?image:"",width:Math.floor(clamp(r.width,1,1600,1200)),height:Math.floor(clamp(r.height,1,1600,800)),cols,rows,grid:r.grid!==false,snap:r.snap!==false,fog:r.fog===true,revealed,markers,layers:normalizeLayers(r.layers),elements:normalizeElements(r.elements),gridMode:["square","hex","none"].includes(String(r.gridMode))?r.gridMode as GridMode:r.grid===false?"none":"square",gridColor:color(r.gridColor,"#c0d0d0"),gridOpacity:num(r.gridOpacity,0,1,.47),scale:num(r.scale,.01,100000,1),unit:txt(r.unit,20)||"cells",calibration:normalizeCalibration(r.calibration),fogState:normalizeFog(r.fogState),lighting:normalizeLighting(r.lighting)}];
+    return [{id,name:str(r.name),kind:mapKinds.includes(r.kind as MapKind)?r.kind as MapKind:"deck",description:str(r.description),notes:str(r.notes),shared:r.shared===true,image:image.length<=MAP_IMAGE_LIMIT&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)?image:"",width:Math.floor(clamp(r.width,1,image?MAX_RASTER_SIZE:MAX_CANVAS_SIZE,1200)),height:Math.floor(clamp(r.height,1,image?MAX_RASTER_SIZE:MAX_CANVAS_SIZE,800)),cols,rows,grid:r.grid!==false,snap:r.snap!==false,fog:r.fog===true,revealed,markers,layers:normalizeLayers(r.layers),elements:normalizeElements(r.elements),gridMode:["square","hex","none"].includes(String(r.gridMode))?r.gridMode as GridMode:r.grid===false?"none":"square",gridColor:color(r.gridColor,"#c0d0d0"),gridOpacity:num(r.gridOpacity,0,1,.47),scale:num(r.scale,.01,100000,1),unit:txt(r.unit,20)||"cells",calibration:normalizeCalibration(r.calibration),fogState:normalizeFog(r.fogState),lighting:normalizeLighting(r.lighting)}];
   });
 }
 export function cellAt(m:Pick<MapRecord,"cols"|"rows">,p:Point):string {
@@ -134,7 +135,7 @@ export async function readMapImage(file:File):Promise<{image:string;width:number
   const url=URL.createObjectURL(file);
   try{
     const img=await loadImage(url),canvas=document.createElement("canvas");
-    for(const max of [1600,1200,900,600,400]){
+    for(const max of [MAX_RASTER_SIZE,2400,1600,1200,900,600,400]){
       const scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
       canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
       const ctx=canvas.getContext("2d");if(!ctx)break;

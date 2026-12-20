@@ -1,3 +1,4 @@
+import {MAX_GRID_CELLS,blankDimensions,mapSizes,presetDimensions} from "./mapDimensions";
 import {useEffect,useState} from "react";
 import type {Character,Game} from "Rules/types";
 import {CButton,CField,CSelect} from "Campaign/CampaignUI";
@@ -49,8 +50,11 @@ export function audienceOptions(game:Game,characters:Character[],map:MapRecord){
 }
 export function GridSettings({map,change}:{map:MapRecord;change:Change}){
  const patch=(v:Partial<MapRecord>)=>change(m=>({...m,...v}));
+ const setDimensions=(cols:number,rows:number)=>change(m=>gridResize(m,{...(m.image?{cols,rows}:blankDimensions(cols,rows)),calibration:null}));
  return <section className="advanced-section"><CSelect label="Grid type" value={map.gridMode} options={[{value:"square",label:"Square"},{value:"hex",label:"Hexagonal (staggered rows)"},{value:"none",label:"Gridless"}]} onChange={v=>patch({gridMode:v as MapRecord["gridMode"],grid:v!=="none"})}/>
-  <div className="map-number-fields"><NumberField label="Grid columns" value={map.cols} min={2} max={40} change={cols=>change(m=>gridResize(m,{cols:Math.floor(cols),calibration:null}))}/><NumberField label="Grid rows" value={map.rows} min={2} max={40} change={rows=>change(m=>gridResize(m,{rows:Math.floor(rows),calibration:null}))}/></div>
+  <CSelect label="Map size preset" value={mapSizes.find(p=>p.cols===map.cols&&p.rows===map.rows)?.value??"custom"} options={[{value:"custom",label:"Custom size"},...mapSizes.map(p=>({value:p.value,label:p.label+" cells"}))]} onChange={v=>{if(v!=="custom"){const d=presetDimensions(v);setDimensions(d.cols,d.rows);}}}/>
+  <div className="map-number-fields"><NumberField label="Grid columns" value={map.cols} min={2} max={MAX_GRID_CELLS} change={cols=>setDimensions(Math.floor(cols),map.rows)}/><NumberField label="Grid rows" value={map.rows} min={2} max={MAX_GRID_CELLS} change={rows=>setDimensions(map.cols,Math.floor(rows))}/></div>
+  <p className="map-hint">{map.width} × {map.height} canvas pixels. Choose your map size before drawing; resizing retains normalized object positions, changing their size in grid cells. Imported images keep their native aspect ratio.</p>
   <Check label="Grid snapping" checked={map.snap} change={snap=>patch({snap})}/><label className="studio-color-row">Grid color <input type="color" aria-label="Grid color" value={map.gridColor} onChange={e=>patch({gridColor:e.target.value})}/></label>
   <Slider label="Grid opacity" value={map.gridOpacity} change={gridOpacity=>patch({gridOpacity})}/><div className="map-number-fields"><NumberField label="Units per cell" value={map.scale} min={.01} max={100000} step={.1} change={scale=>patch({scale})}/><CField label="Measurement unit" value={map.unit} onChange={unit=>patch({unit})}/></div>
  </section>;

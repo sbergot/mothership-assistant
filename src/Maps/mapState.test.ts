@@ -15,7 +15,7 @@ describe("campaign interactive maps",()=>{
   it("migrates previous campaigns and preserves map records",()=>{
     expect(normalizeCampaign({version:1}).maps).toEqual([]);
     const map=fixture();expect(normalizeCampaign({maps:[map]}).maps).toEqual([map]);
-    expect(normalizeMaps([{...map,cols:400,rows:-3,image:"https://bad"}])[0]).toMatchObject({cols:40,rows:2,image:""});
+    expect(normalizeMaps([{...map,cols:400,rows:-3,image:"https://bad"}])[0]).toMatchObject({cols:96,rows:2,image:""});
   });
   it("projects only published map content and redacted pixels",async()=>{
     const map=fixture(),privateMap={...map,id:"private",shared:false};

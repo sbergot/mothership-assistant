@@ -1,3 +1,4 @@
+import {MAX_RASTER_SIZE} from "./mapDimensions";
 import {unzipSync} from "fflate";
 import {uuidv4} from "Services/storageServices";
 import {raster,txt} from "./studioState";
@@ -58,7 +59,7 @@ function canvasImage(src:CanvasImageSource,w:number,h:number,max:number,limit:nu
  throw new Error("Image could not be reduced to the storage limit.");
 }
 async function assetFromSource(src:CanvasImageSource,w:number,h:number,name:string,path:string,hash:string):Promise<Asset>{
- const map=canvasImage(src,w,h,1600,400000),thumb=canvasImage(src,w,h,160,12000),token=canvasImage(src,w,h,256,32000);
+ const map=canvasImage(src,w,h,MAX_RASTER_SIZE,400000),thumb=canvasImage(src,w,h,160,12000),token=canvasImage(src,w,h,256,32000);
  return {id:uuidv4(),name:name.replace(/\.[^.]+$/,""),category:categorize(path),tags:"",source:path,digest:hash,image:map.image,thumbnail:thumb.image,token:token.image,width:map.width,height:map.height,entityId:"",entityKind:""};
 }
 async function decodeRaster(file:File,path:string):Promise<Asset>{
@@ -86,7 +87,7 @@ export function parsePages(value:string,total:number):number[]{
 export async function pdfAssets(file:File,pages:string,path=file.name):Promise<Asset[]>{
  const pdf=await openPdf(file);
  try{const result:Asset[]=[],hash=await digest(file);for(const n of parsePages(pages,pdf.numPages)){
-  const page=await pdf.getPage(n);const base=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(3,1600/Math.max(base.width,base.height))});
+  const page=await pdf.getPage(n);const base=page.getViewport({scale:1}),v=page.getViewport({scale:Math.min(3,MAX_RASTER_SIZE/Math.max(base.width,base.height))});
   const c=document.createElement("canvas");c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);
   const ctx=c.getContext("2d");if(!ctx)throw new Error("Canvas unavailable.");
   await page.render({canvasContext:ctx,viewport:v}).promise;const a=await assetFromSource(c,c.width,c.height,`${file.name.replace(/\.pdf$/i,"")} - Page ${n}.png`,path,`${hash}-p${n}`);a.category="Maps";result.push(a);page.cleanup();
@@ -121,6 +122,6 @@ export async function readAssetBackup(file:File):Promise<Asset[]>{
   const a=raw as Record<string,unknown>,image=raster(a.image),thumbnail=raster(a.thumbnail,12000),token=raster(a.token,32000);
   if(!image||!thumbnail||!token)return [];
   const category=assetCategories.includes(a.category as AssetCategory)?a.category as AssetCategory:"Unsorted";
-  return [{id:txt(a.id,100)||uuidv4(),name:txt(a.name,180)||"Imported asset",category,tags:txt(a.tags,500),source:txt(a.source,500),digest:txt(a.digest,200)||uuidv4(),image,thumbnail,token,width:Math.max(1,Math.min(1600,Number(a.width)||1)),height:Math.max(1,Math.min(1600,Number(a.height)||1)),entityKind:["crew","npc","hostile"].includes(String(a.entityKind))?a.entityKind as Asset["entityKind"]:"",entityId:txt(a.entityId,100)}];
+  return [{id:txt(a.id,100)||uuidv4(),name:txt(a.name,180)||"Imported asset",category,tags:txt(a.tags,500),source:txt(a.source,500),digest:txt(a.digest,200)||uuidv4(),image,thumbnail,token,width:Math.max(1,Math.min(MAX_RASTER_SIZE,Number(a.width)||1)),height:Math.max(1,Math.min(MAX_RASTER_SIZE,Number(a.height)||1)),entityKind:["crew","npc","hostile"].includes(String(a.entityKind))?a.entityKind as Asset["entityKind"]:"",entityId:txt(a.entityId,100)}];
  });
 }

@@ -16,21 +16,21 @@ function pointInPolygon(p:Point,points:Point[]){
  for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[i],b=points[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}
  return inside;
 }
-export function geometryHit(e:MapElement,p:Point,w:number,h:number,tolerance=9){
+export function geometryHit(e:MapElement,p:Point,w:number,h:number,tolerance=9,detail=1){
  const pts=e.points;if(!pts.length)return false;
  const line=["wall","door","draw","paint"].includes(e.kind);
- if(line){const stroke=(e.kind==="paint"?e.size*3:e.kind==="door"?e.size+9:e.size)/2000*Math.max(w,h);return pts.slice(1).some((b,i)=>closestPoint(p,pts[i],b,w,h).distance<=Math.max(tolerance,stroke));}
+ if(line){const stroke=(e.kind==="paint"?e.size*3:e.kind==="door"?e.size+9:e.kind==="wall"&&e.wallStyle==="bulkhead"?e.size+7:e.size)/2000*Math.max(w,h)*detail;return pts.slice(1).some((b,i)=>closestPoint(p,pts[i],b,w,h).distance<=Math.max(tolerance,stroke));}
  if(e.kind==="polygon")return pointInPolygon(p,pts)||pts.some((a,i)=>closestPoint(p,a,pts[(i+1)%pts.length],w,h).distance<=tolerance);
  if(e.kind==="room"||e.kind==="stamp"&&pts.length>=2){const b=bounds([e]);return p.x>=b.left-tolerance/w&&p.x<=b.right+tolerance/w&&p.y>=b.top-tolerance/h&&p.y<=b.bottom+tolerance/h;}
  const a=pts[0],rx=e.kind==="stamp"?e.size*5*w/1000:e.kind==="light"?e.size*10*w/1000:e.size*2*w/1000;
  const ry=e.kind==="stamp"?e.size*4*h/1000:e.kind==="light"?e.size*10*h/1000:e.size*2*h/1000;
- if(e.kind==="text")return p.x>=a.x-tolerance/w&&p.x<=a.x+(e.text.length*(e.size*3+12))/1000+tolerance/w&&Math.abs((p.y-a.y)*h)<(e.size*3+12)*h/1000+tolerance;
- return Math.abs((p.x-a.x)*w)<=Math.max(tolerance,rx)&&Math.abs((p.y-a.y)*h)<=Math.max(tolerance,ry);
+ if(e.kind==="text")return p.x>=a.x-tolerance/w&&p.x<=a.x+(e.text.length*(e.size*3+12)*detail)/1000+tolerance/w&&Math.abs((p.y-a.y)*h)<(e.size*3+12)*detail*h/1000+tolerance;
+ return Math.abs((p.x-a.x)*w)<=Math.max(tolerance,rx*detail)&&Math.abs((p.y-a.y)*h)<=Math.max(tolerance,ry*detail);
 }
-export function pickGeometry(elements:MapElement[],layers:Layers,p:Point,w:number,h:number,active?:LayerKey){
+export function pickGeometry(elements:MapElement[],layers:Layers,p:Point,w:number,h:number,active?:LayerKey,detail=1){
  // Prefer a narrow structure over its broad floor, then the uppermost visible shape.
  const priority=(e:MapElement)=>e.kind==="door"?5:e.kind==="wall"?4:e.layer==="notes"?3:e.kind==="stamp"?3:e.kind==="room"||e.kind==="polygon"?0:2;
- return elements.filter(e=>!e.hidden&&!e.locked&&(e.opacity??1)>0&&layers[e.layer].opacity>0&&editable(layers,e.layer)&&(!active||e.layer===active)&&geometryHit(e,p,w,h)).reverse().sort((a,b)=>priority(b)-priority(a))[0];
+ return elements.filter(e=>!e.hidden&&!e.locked&&(e.opacity??1)>0&&layers[e.layer].opacity>0&&editable(layers,e.layer)&&(!active||e.layer===active)&&geometryHit(e,p,w,h,9,detail)).reverse().sort((a,b)=>priority(b)-priority(a))[0];
 }
 export function nearestWall(elements:MapElement[],layers:Layers,p:Point,w:number,h:number,tolerance=12,exclude?:string){
  let best:{wall:MapElement;index:number;point:Point;t:number;distance:number}|undefined;

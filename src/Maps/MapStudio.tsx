@@ -1,3 +1,4 @@
+import {mapSizes} from "./mapDimensions";
 import {roomTypes,defaultRoomOptions,planRoom,commitModule,positionModule,joinRoom,type SmartRoomOptions,type RoomPlan,type RoomType,type Side} from "./smartRooms";
 import {weldWall,propagateJoints,insertDoor,splitWallSegment} from "./structure";
 import {createHistoryEntry,pushHistory,applyHistory,emptyHistory,type MapHistory} from "./studioHistory";
@@ -36,6 +37,7 @@ function ToolGlyph({id}:{id:string}){return <svg viewBox="0 0 24 24" width="21" 
 type Tab="layers"|"properties"|"assets"|"fog"|"lighting"|"grid"|"build";
 export function MapStudio({game,setGame,characters,onRoll,signal,onSignal}:{game:Game;setGame:ReadWriteGame["setGame"];characters:Character[];onRoll?:()=>void;signal?:MapSignal|null;onSignal?(request:MapSignalRequest):void}){
  const fullscreen=useMapFullscreen("studio",onRoll);
+ const [newSize,setNewSize]=useState("12x8");
  const maps=normalizeCampaign(game.campaign).maps;
  const chat=useContext(SessionPanelContext);
  const [mapId,setMapId]=useState(""),[draft,setDraft]=useState(""),[tool,setTool]=useState<MapTool>("select"),[layer,setLayer]=useState<LayerKey>("terrain"),[tab,setTab]=useState<Tab>("layers");
@@ -201,7 +203,7 @@ export function MapStudio({game,setGame,characters,onRoll,signal,onSignal}:{game
  const canEdit=map&&editable(map.layers,layer);
  return <div ref={fullscreen.ref} className={`map-workspace studio-workspace${fullscreen.className}`}>{fullscreen.controls(<><CButton disabled={!map||!undo.length||preview} onClick={()=>history("undo")}>Undo</CButton><CButton disabled={!map||!redo.length||preview} onClick={()=>history("redo")}>Redo</CButton><CButton disabled={!map} onClick={()=>setPreview(p=>!p)}>{preview?"Exit player preview":"Player preview"}</CButton></>)}
   <header className="studio-heading"><div><h1>Map Studio</h1><p>2D cartography · {maps.length} {maps.length===1?"map":"maps"}</p></div><div className="map-action-row">{fullscreen.button}{chat&&<button type="button" className="campaign-button campaign-button-normal studio-chat-toggle" aria-label={chat.visible?"Hide session messages":"Show session messages"} onClick={chat.toggle}>{chat.visible?"Hide chat":"Chat"}</button>}<CButton disabled={!map||!undo.length||preview} onClick={()=>history("undo")}>Undo</CButton><CButton disabled={!map||!redo.length||preview} onClick={()=>history("redo")}>Redo</CButton><CButton disabled={!map} variant={preview?"primary":"normal"} onClick={()=>setPreview(p=>!p)}>{preview?"Exit player preview":"Player preview"}</CButton></div></header>
-  <div className="map-library-bar"><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;const m=newMap(draft.trim());setGame(g=>updateCampaign(g,c=>({...c,maps:[...c.maps,m]})));setMapId(m.id);setDraft("");}}><input className="input" aria-label="New map name" placeholder="New map name" value={draft} onChange={e=>setDraft(e.target.value)}/><CButton type="submit" disabled={!draft.trim()} variant="primary">Create map</CButton></form>
+  <div className="map-library-bar"><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;const m=newMap(draft.trim(),newSize);setGame(g=>updateCampaign(g,c=>({...c,maps:[...c.maps,m]})));setMapId(m.id);setDraft("");}}><input className="input" aria-label="New map name" placeholder="New map name" value={draft} onChange={e=>setDraft(e.target.value)}/><select className="input map-create-size" aria-label="New map size" title="New map size in cells" value={newSize} onChange={e=>setNewSize(e.target.value)}>{mapSizes.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select><CButton type="submit" disabled={!draft.trim()} variant="primary">Create map</CButton></form>
    {map&&<CSelect label="Map library" value={map.id} onChange={setMapId} options={maps.map(m=>({value:m.id,label:m.name||"Untitled"}))}/>}
   </div>
   {!map?<CampaignPanel title="Create a map"><Empty>Create a map, then start drawing or import an asset from your library.</Empty></CampaignPanel>:<>

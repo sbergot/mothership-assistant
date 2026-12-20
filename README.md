@@ -2,6 +2,14 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.5 — Compact Floating Workspace & Large Maps
+
+- Open Maps in immersive mode to choose a map from the compact selector or create a new map. Choose its initial size in the creation row (12 × 8 through 96 × 96).
+- Drag a floating window by its title to move it. **Hover any edge or corner, then drag to resize**. The opposite edge stays anchored; the bottom-right corner can also be focused by keyboard and resized with arrow keys. Dock, minimize and close remain in the title bar. Reset layout restores compact defaults.
+- Choose **Grid setup → Map size preset**, or enter custom columns and rows (2–96). Blank maps use a virtual canvas of 100 pixels per cell; imported backgrounds retain their aspect ratio. Choose your size before drawing for predictable cell-based room sizes. Resizing existing grids keeps normalized object positions and visibility areas; it changes their footprint measured in cells rather than appending new space at a boundary.
+- The max zoom is now 16× (1600%). For large background imports, file compression and existing campaign image limits still apply. Fog remains on the existing 96 × 96 mask, so precision is limited to that resolution.
+- See **QA-v0.5.5.md** for verification and outstanding manual checks.
+
 ## v0.5.4 — Intelligent Map Studio
 
 ### Build a ship interior

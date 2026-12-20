@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.5 — Compact Floating Workspace & Large Maps
+
+- Fixed inherited horizontal flex sizing in the fullscreen map library; selection is now first, compact creation controls fit below it, and map status owns a compact independent panel.
+- Reworked sizing and content layout across library, status, tools, tool options, inspector, objects, doors, navigation, token actions and chat. Inspector tabs stay below the draggable header; long content scrolls within panels.
+- Replaced title-bar resize buttons with eight draggable border/corner hit zones, directional cursors, keyboard resize at the southeast corner, opposite-edge anchoring, useful minimum sizes and viewport bounds. Docking, minimization, closing and restored preferences retained.
+- One-time migration replaces obsolete library/status dimensions; other saved floating panel preferences are kept. Reset layout remains available.
+- New map-size choices: 12 × 8, 24 × 16, 48 × 32, 64 × 48 and 96 × 96. Custom grid dimensions from 2–96 cells per axis in Grid setup. Blank maps support up to a 9600 × 9600 virtual canvas; background image maps keep their aspect ratio.
+- Increased camera zoom maximum from 8× to 16×, adjusted large-grid decorative geometry scale, and replaced legacy fog cell DOM nodes with a single SVG path.
+- Raster image imports can retain up to 3200 px on their longest side when the existing byte budget allows; compression/downscaling and privacy-preserving redaction remain bounded.
+- 10 new focused unit tests, with 129 total.
+
 ## 0.5.4 — Intelligent Map Studio
 
 - Fixed wall picking with screen-space hit tolerance and structure priority over floors, optional automatic layer switching, and clear vertex handles.

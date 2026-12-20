@@ -3,13 +3,13 @@ import type {MapElement} from "./studioState";
 
 type Box={x:number;y:number;width:number;height:number};
 /** Original procedural orthographic ship-deck materials; no external art dependency. */
-export function DeckFloor({e,box,polygon}:{e:MapElement;box:Box;polygon?:string}){
+export function DeckFloor({e,box,polygon,detail=1}:{e:MapElement;box:Box;polygon?:string;detail?:number}){
  const id=useId().replace(/:/g,""),m=e.material;
  const fill=m==="medical"?"#738d8c":m==="grate"?"#555e61":m==="hazard"?"#6c6858":m==="cargo"?"#626761":e.color;
  const pitch=m==="medical"?30:m==="grate"?18:44;
  const shape=(props:React.SVGProps<SVGRectElement>&React.SVGProps<SVGPolygonElement>)=>polygon?<polygon points={polygon} {...props}/>:<rect {...box} {...props}/>;
  return <>
-  <defs><pattern id={id} width={pitch} height={pitch} patternUnits="userSpaceOnUse">
+  <defs><pattern id={id} width={pitch} height={pitch} patternUnits="userSpaceOnUse" patternTransform={`scale(${detail})`}>
    <rect width={pitch} height={pitch} fill={fill}/>
    {m==="grate"?<><path d={`M0 0H${pitch}V${pitch}H0Z M2 4H${pitch-2} M2 9H${pitch-2} M2 14H${pitch-2}`} stroke="#192329" strokeOpacity=".6" strokeWidth="1.7" fill="none"/><path d={`M4 0V${pitch} M14 0V${pitch}`} stroke="#9eb1ac" strokeOpacity=".25" strokeWidth="1"/></>:<>
     <path d={`M0 ${pitch}V0H${pitch}`} fill="none" stroke="#1b282d" strokeOpacity=".55" strokeWidth="2"/>
@@ -19,7 +19,7 @@ export function DeckFloor({e,box,polygon}:{e:MapElement;box:Box;polygon?:string}
    {m==="hazard"&&<path d="M-12 44L44 -12 M0 55L55 0 M22 55L55 22" stroke="#bca365" strokeOpacity=".26" strokeWidth="6"/>}
    {m==="cargo"&&<path d={`M0 ${pitch/2}H${pitch}`} stroke="#b5ac83" strokeOpacity=".17" strokeDasharray="7 5" />}
   </pattern></defs>
-  {shape({fill:`url(#${id})`,stroke:"#252e32",strokeWidth:2})}
+  {shape({fill:`url(#${id})`,stroke:"#252e32",strokeWidth:2*detail})}
  </>;
 }
 /** A compact family of purpose-built top-down deck fixtures. Their bounding boxes are the true saved geometry. */

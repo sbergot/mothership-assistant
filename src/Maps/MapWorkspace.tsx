@@ -1,3 +1,4 @@
+import {mapSizes} from "./mapDimensions";
 import {snapTokenPoint} from "./tokenFootprint";
 import {canSignal,type MapSignal,type MapSignalRequest} from "./mapSignals";
 import {useMapFullscreen} from "./MapFullscreen";
@@ -23,6 +24,7 @@ function ToolBar({tool,setTool,warden,fog}:{tool:MapTool;setTool(t:MapTool):void
 }
 export function WardenMaps({game,setGame,characters,onRoll,signal,onSignal}:{game:Game;setGame:ReadWriteGame["setGame"];characters:Character[];onRoll?:()=>void;signal?:MapSignal|null;onSignal?(request:MapSignalRequest):void}){
   const fullscreen=useMapFullscreen("warden",onRoll);
+  const [newSize,setNewSize]=useState("12x8");
   const maps=normalizeCampaign(game.campaign).maps;
   const [id,setId]=useState(""),[draft,setDraft]=useState(""),[selected,setSelected]=useState(""),[tool,setTool]=useState<MapTool>("select");
   const [tab,setTab]=useState<"marker"|"settings"|"grid"|"fog"|"lighting">("settings"),[error,setError]=useState(""),[busy,setBusy]=useState(false);
@@ -47,7 +49,7 @@ export function WardenMaps({game,setGame,characters,onRoll,signal,onSignal}:{gam
   const move=(markerId:string,p:Point)=>edit(m=>editable(m.layers,"tokens")?({...m,markers:replaceRecord(m.markers,markerId,t=>t.style.locked?t:{...t,...snapTokenPoint(m,p,t.style)})}):m);
   return <div ref={fullscreen.ref} className={`map-workspace campaign-workspace${fullscreen.className}`}>{fullscreen.controls()}
     <header className="map-heading"><div><h1>Interactive maps</h1><p>Campaign maps, tactical movement and player visibility.</p></div><div className="map-fullscreen-heading-actions"><span className="campaign-count">{maps.length} {maps.length===1?"map":"maps"}</span>{fullscreen.button}</div></header>
-    <div className="map-library-bar"><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;const m=newMap(draft.trim());setGame(g=>updateCampaign(g,c=>({...c,maps:[...c.maps,m]})));selectMap(m.id);setDraft("");}}><input className="input" aria-label="New map name" placeholder="New map name" value={draft} maxLength={100} onChange={e=>setDraft(e.target.value)}/><CButton type="submit" variant="primary" disabled={!draft.trim()}>Create map</CButton></form>
+    <div className="map-library-bar"><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;const m=newMap(draft.trim(),newSize);setGame(g=>updateCampaign(g,c=>({...c,maps:[...c.maps,m]})));selectMap(m.id);setDraft("");}}><input className="input" aria-label="New map name" placeholder="New map name" value={draft} maxLength={100} onChange={e=>setDraft(e.target.value)}/><select className="input map-create-size" aria-label="New map size" title="New map size in cells" value={newSize} onChange={e=>setNewSize(e.target.value)}>{mapSizes.map(p=><option key={p.value} value={p.value}>{p.label}</option>)}</select><CButton type="submit" variant="primary" disabled={!draft.trim()}>Create map</CButton></form>
       {maps.length>0&&<CSelect label="Map library" value={map?.id??""} options={maps.map(m=>({value:m.id,label:`${m.name||"Untitled"} · ${m.shared?"Shared":"Private"}`}))} onChange={selectMap}/>}</div>
     {!map?<CampaignPanel title="Map workspace"><Empty>Create a map to start with a blank grid or import a deck plan, location map or star chart.</Empty></CampaignPanel>:<>
       <div className="map-topline"><div><strong>{map.name||"Untitled"}</strong><span className={`map-visibility ${map.shared?"is-shared":""}`}>{map.shared?"Published":"Private"}</span></div><Toggle label="Publish map to players" checked={map.shared} change={shared=>{if(confirmPublish(map,shared))patch({shared});}}/></div>

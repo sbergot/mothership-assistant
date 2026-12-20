@@ -1,7 +1,8 @@
 import type {Point} from "./mapState";
 export type Camera={zoom:number;center:Point};
 export const defaultCamera=():Camera=>({zoom:1,center:{x:.5,y:.5}});
-export const clampZoom=(n:number)=>Math.max(.25,Math.min(8,n));
+export const MAX_MAP_ZOOM=16;
+export const clampZoom=(n:number)=>Math.max(.25,Math.min(MAX_MAP_ZOOM,n));
 export function normalizeCamera(v:unknown):Camera{
  const c=v as Partial<Camera>|null;
  return c&&typeof c.zoom==="number"&&Number.isFinite(c.zoom)&&c.center&&Number.isFinite(c.center.x)&&Number.isFinite(c.center.y)?{zoom:clampZoom(c.zoom),center:{x:Math.max(-2,Math.min(3,c.center.x)),y:Math.max(-2,Math.min(3,c.center.y))}}:defaultCamera();
