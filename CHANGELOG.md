@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — Advanced Journaling
+
+- Added fullscreen workspaces for player maps, Warden maps and Map Studio, retaining map tools and view state with an in-app fallback.
+- Added a dedicated player Field journal and Warden Journal sidebar route with note templates, folders, tags, icons, color coding, pinning, archive/restore, sorting and search.
+- Added a lightweight Markdown formatting toolbar, reading mode, interactive checklists, Markdown export and player notebook JSON backup/import.
+- Added read-only live Warden handouts and campaign reference, with independent private player copies.
+- Added Warden-only appendix, mission/session associations, recipient-selective publishing, preview and live unpublish/withdrawal. Explicit outbound allowlists prevent hidden notes and recipient information appearing in other player snapshots.
+- Preserved existing campaign entries and personal notes, with local-only player notebook storage and a legacy note copy action.
+
+
 ## 0.4.3 — Grid Calibration, Advanced Fog of War & Lighting
 
 - Added shared image-aligned square/hex grid transforms, two-intersection square calibration, independent horizontal/vertical pitch and origin, pixel nudges and fit-to-bounds. Integrated snapping, structural vertices, grid brush and scaled measurement.

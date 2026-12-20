@@ -12,8 +12,8 @@ export function CField({label,value,onChange,placeholder="",multiline=false,type
 export function CSelect({label,value,onChange,options,disabled=false}:{label:string;value:string;onChange:(value:string)=>void;options:{value:string;label:string}[];disabled?:boolean}) {
   return <label className="campaign-field"><span>{label}</span><select aria-label={label} className="input" value={value} onChange={e=>onChange(e.target.value)} disabled={disabled}>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>;
 }
-export function ShareToggle({checked,onChange,label="Share with players"}:{checked:boolean;onChange:(value:boolean)=>void;label?:string}) {
-  return <label className="campaign-share-toggle"><input aria-label={label} type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/><span><strong>{label}</strong><small>{checked?"Visible in player campaign briefing":"Private to the Warden"}</small></span></label>;
+export function ShareToggle({checked,onChange,label="Share with players",disabled=false}:{checked:boolean;onChange:(value:boolean)=>void;label?:string;disabled?:boolean}) {
+  return <label className="campaign-share-toggle"><input aria-label={label} type="checkbox" disabled={disabled} checked={checked} onChange={e=>onChange(e.target.checked)}/><span><strong>{label}</strong><small>{checked?"Visible in player campaign briefing":"Private to the Warden"}</small></span></label>;
 }
 export function CStatus({value}:{value:string}) {return <span className={`campaign-status campaign-status-${value.toLowerCase().replace(/[^a-z0-9-]/g,"-")}`}>{value.replace(/-/g," ")}</span>;}
 export const statuses=(...values:string[])=>values.map(value=>({value,label:value[0].toUpperCase()+value.slice(1)}));

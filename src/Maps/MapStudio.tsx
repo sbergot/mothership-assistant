@@ -1,3 +1,4 @@
+import {useMapFullscreen} from "./MapFullscreen";
 import {applyFog} from "./fogState";
 import {confirmFogDisabled,confirmPublish,GridSettings,GridCalibrationControls,FogControls,LightingControls,useAdvancedMap,audienceOptions,gridResize} from "./MapAdvancedControls";
 import {SessionPanelContext} from "UI/sessionPanelContext";
@@ -22,6 +23,7 @@ const iconPaths:Record<string,string>={select:"M4 3l15 10-7 1-3 7z",pan:"M12 2v2
 function ToolGlyph({id}:{id:string}){return <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={iconPaths[id]}/></svg>;}
 type Tab="layers"|"properties"|"assets"|"fog"|"lighting"|"grid";
 export function MapStudio({game,setGame,characters}:{game:Game;setGame:ReadWriteGame["setGame"];characters:Character[]}){
+ const fullscreen=useMapFullscreen();
  const maps=normalizeCampaign(game.campaign).maps;
  const chat=useContext(SessionPanelContext);
  const [mapId,setMapId]=useState(""),[draft,setDraft]=useState(""),[tool,setTool]=useState<MapTool>("select"),[layer,setLayer]=useState<LayerKey>("terrain"),[tab,setTab]=useState<Tab>("layers");
@@ -90,8 +92,8 @@ export function MapStudio({game,setGame,characters}:{game:Game;setGame:ReadWrite
  const toggle=(label:string,checked:boolean,onChange:(v:boolean)=>void)=><label className="map-toggle"><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/>{label}</label>;
  const number=(label:string,value:number,min:number,max:number,onChange:(v:number)=>void,step=1)=><label className="studio-field">{label}<input className="input" type="number" aria-label={label} value={value} min={min} max={max} step={step} onChange={e=>onChange(Math.max(min,Math.min(max,Number(e.target.value)||min)))}/></label>;
  const canEdit=map&&editable(map.layers,layer);
- return <div className="map-workspace studio-workspace">
-  <header className="studio-heading"><div><h1>Map Studio</h1><p>2D cartography · {maps.length} {maps.length===1?"map":"maps"}</p></div><div className="map-action-row">{chat&&<button type="button" className="campaign-button campaign-button-normal studio-chat-toggle" aria-label={chat.visible?"Hide session messages":"Show session messages"} onClick={chat.toggle}>{chat.visible?"Hide chat":"Chat"}</button>}<CButton disabled={!map||!undo.length||preview} onClick={()=>history("undo")}>Undo</CButton><CButton disabled={!map||!redo.length||preview} onClick={()=>history("redo")}>Redo</CButton><CButton disabled={!map} variant={preview?"primary":"normal"} onClick={()=>setPreview(p=>!p)}>{preview?"Exit player preview":"Player preview"}</CButton></div></header>
+ return <div ref={fullscreen.ref} className={`map-workspace studio-workspace${fullscreen.className}`}>
+  <header className="studio-heading"><div><h1>Map Studio</h1><p>2D cartography · {maps.length} {maps.length===1?"map":"maps"}</p></div><div className="map-action-row">{fullscreen.button}{chat&&<button type="button" className="campaign-button campaign-button-normal studio-chat-toggle" aria-label={chat.visible?"Hide session messages":"Show session messages"} onClick={chat.toggle}>{chat.visible?"Hide chat":"Chat"}</button>}<CButton disabled={!map||!undo.length||preview} onClick={()=>history("undo")}>Undo</CButton><CButton disabled={!map||!redo.length||preview} onClick={()=>history("redo")}>Redo</CButton><CButton disabled={!map} variant={preview?"primary":"normal"} onClick={()=>setPreview(p=>!p)}>{preview?"Exit player preview":"Player preview"}</CButton></div></header>
   <div className="map-library-bar"><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;const m=newMap(draft.trim());setGame(g=>updateCampaign(g,c=>({...c,maps:[...c.maps,m]})));setMapId(m.id);setDraft("");}}><input className="input" aria-label="New map name" placeholder="New map name" value={draft} onChange={e=>setDraft(e.target.value)}/><CButton type="submit" disabled={!draft.trim()} variant="primary">Create map</CButton></form>
    {map&&<CSelect label="Map library" value={map.id} onChange={setMapId} options={maps.map(m=>({value:m.id,label:m.name||"Untitled"}))}/>}
   </div>

@@ -16,6 +16,7 @@ export type CompanionIconName =
   | "ships"
   | "command"
   | "campaign"
+  | "journal"
   | "encounter"
   | "map";
 
@@ -47,6 +48,7 @@ function Glyph({ name }: { name: CompanionIconName }) {
   };
   const paths: Record<CompanionIconName, ReactNode> = {
     command: <><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M10 9v12M6 6h2M11 6h2M14 13h4M14 17h4"/></>,
+    journal: <><rect x="4" y="3" width="17" height="18" rx="1"/><path d="M8 3v18M2 7h4M2 12h4M2 17h4M11 7h6M11 11h6M11 15h4"/></>,
     campaign: <><path d="M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16"/></>,
     map: <><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><circle cx="15" cy="9" r="3" fill="currentColor"/></>,
     encounter: <><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></>,

@@ -1,3 +1,4 @@
+import {WardenJournal} from "Journal/JournalWorkspace";
 import { useState } from "react";
 import type { ReadWriteGame, SetDmMode } from "DmSession/types";
 import type { ConnectionInfo } from "DmSession/DmSession";
@@ -49,21 +50,6 @@ function World({campaign:c,change}:Base) {
     </CampaignPanel>:<CampaignPanel title="World directory"><Empty>Build a reference of locations and factions in your campaign.</Empty></CampaignPanel>}
   </RecordBrowser>;
 }
-function Journal({campaign:c,change}:Base) {
-  const [selectedId,setSelectedId]=useState("");
-  const sorted=[...c.journal].reverse(),selected=sorted.find(j=>j.id===selectedId)??sorted[0];
-  const patch=(p:Partial<JournalEntry>)=>selected&&change(c=>({...c,journal:replaceRecord(c.journal,selected.id,j=>({...j,...p}))}));
-  return <RecordBrowser title="Journal & handouts" items={sorted} selectedId={selected?.id||""} onSelect={setSelectedId} onCreate={title=>{const j=newJournal(title);change(c=>({...c,journal:[...c.journal,j]}));setSelectedId(j.id);}} placeholder="New journal title" createLabel="Add entry" name={j=>j.title} summary={j=>`${j.kind} · ${displayDate(j.createdAt)}`} status={j=>visible(j.shared)}>
-    {selected?<CampaignPanel title="Journal entry" action={<CStatus value={visible(selected.shared)}/>}>
-      <CField label="Entry title" value={selected.title} onChange={title=>patch({title})}/>
-      <div className="campaign-field-grid"><CSelect label="Category" value={selected.kind} options={statuses("note","event","clue","handout")} onChange={kind=>patch({kind:kind as JournalEntry["kind"]})}/><CSelect label="Linked mission" value={selected.missionId} options={optionsForMission(c)} onChange={missionId=>patch({missionId})}/></div>
-      <CField label="Entry content" value={selected.body} onChange={body=>patch({body})} multiline/>
-      <ShareToggle checked={selected.shared} onChange={shared=>patch({shared})} label="Publish entire entry"/>
-      <p className="campaign-help">Published entries show the title and full content to players. Keep secrets in a separate private entry.</p>
-      <div className="campaign-footer-actions"><CButton variant="danger" onClick={()=>confirmedDelete(selected.title,()=>change(c=>({...c,journal:c.journal.filter(j=>j.id!==selected.id)})))}>Delete entry</CButton></div>
-    </CampaignPanel>:<CampaignPanel title="Journal entry"><Empty>Record discoveries, events, private notes and text handouts.</Empty></CampaignPanel>}
-  </RecordBrowser>;
-}
 function Sessions({campaign:c,change,connections}:Base&{connections:ConnectionInfo[]}) {
   const [selectedId,setSelectedId]=useState("");
   const sorted=[...c.sessions].reverse(),selected=sorted.find(s=>s.id===selectedId)??sorted.find(s=>s.phase==="active")??sorted[0];
@@ -92,7 +78,7 @@ export function CampaignWorkspace({game,gameId,setGame,mode,setMode,connections}
     <nav className="campaign-tabs" aria-label="Campaign sections">{tabs.map(t=><button key={t.mode} className={t.mode===mode?"is-active":""} aria-current={t.mode===mode?"page":undefined} onClick={()=>setMode({mode:t.mode} as Modes)}>{t.label}{t.count!==undefined&&<span>{t.count}</span>}</button>)}</nav>
     {mode==="DmMissions"&&<Missions campaign={campaign} change={change}/>}
     {mode==="DmWorld"&&<World campaign={campaign} change={change}/>}
-    {mode==="DmJournal"&&<Journal campaign={campaign} change={change}/>}
+    {mode==="DmJournal"&&<WardenJournal campaign={campaign} change={change} connections={connections}/>}
     {mode==="DmCampaignSessions"&&<Sessions campaign={campaign} change={change} connections={connections}/>}
     {mode==="DmCampaignSettings"&&<div className="campaign-two-column"><CampaignPanel title="Campaign settings">
       <CField label="Campaign name" value={game.title} onChange={title=>setGame(g=>({...g,title}))}/>

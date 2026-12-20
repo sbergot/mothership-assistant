@@ -1,3 +1,4 @@
+import {projectJournal} from "Journal/journalState";
 import { movePlayerToken, projectMaps, type MapRecord } from "Maps/mapState";
 import { normalizeCampaign, publicCampaign, replaceRecord, updateCampaign } from "Campaign/campaignState";
 import { MessagePanel } from "Messages/MessagePanel";
@@ -75,6 +76,9 @@ function useDmConnection(
   const mapKey=JSON.stringify(game.campaign?.maps??[]);
   const privateMaps=useRef<{key:string;maps:MapRecord[]}>({key:mapKey,maps:normalizeCampaign(game.campaign).maps});
   if(privateMaps.current.key!==mapKey)privateMaps.current={key:mapKey,maps:normalizeCampaign(game.campaign).maps};
+  const journalKey=JSON.stringify([game.campaign?.journal??[],game.campaign?.missions??[],game.campaign?.sessions??[]]);
+  const privateJournal=useRef({key:journalKey,campaign:normalizeCampaign(game.campaign)});
+  if(privateJournal.current.key!==journalKey)privateJournal.current={key:journalKey,campaign:normalizeCampaign(game.campaign)};
   const revealedRef = useRef(revealedElements);
   revealedRef.current = revealedElements;
   const setGameRef = useRef(setGame);
@@ -177,6 +181,14 @@ function useDmConnection(
   }
   useEffect(()=>{for(const [id,channel] of channels.current)void sendMaps(id,channel);},[mapKey]);
 
+  function sendJournal(id:string,channel:DataConnection){
+    const info=records.current.get(id);
+    if(info?.state!=="opened"||!info.character?.id||channels.current.get(id)!==channel||!channel.open)return;
+    const entries=projectJournal(privateJournal.current.campaign,info.character.id);
+    sendSessionMessage(channel,{type:"CampaignJournalResponse",props:{entries}});
+  }
+  useEffect(()=>{for(const [id,channel] of channels.current)sendJournal(id,channel);},[journalKey]);
+
   function updateRevealedElements(game: Game) {
     revealedRef.current = getAllRevealedElements(game);
     broadcast({ type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
@@ -239,8 +251,8 @@ function useDmConnection(
           if (previous && previous.id !== character.id && records.current.get(id)?.state === "opened") return;
           clearHandshake();
           setSession(value => rememberPlayer(value, playerSummary(id, character, value.players?.find(p => p.id === id))));
-          mark(id, "opened", character);
-          if(!wasAdmitted)void sendMaps(id,channel);
+          mark(id, "opened", {...character,personalNotes:""});
+          if(!wasAdmitted){void sendMaps(id,channel);sendJournal(id,channel);}
           return;
         }
         // A data channel is not a joined player until a character was received.
@@ -249,6 +261,8 @@ function useDmConnection(
           sendSessionMessage(channel, { type: "MessageHistoryResponse", props: { sessionVersion: 3, messages: history.current.filter((item) => !item.wardenOnly) } });
         } else if (message.type === "RevealedElementsRequest") {
           sendSessionMessage(channel, { type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
+        } else if (message.type === "CampaignJournalRequest") {
+          sendJournal(id,channel);
         } else if (message.type === "CampaignMapsRequest") {
           void sendMaps(id,channel);
         } else if (message.type === "CampaignMapMove") {

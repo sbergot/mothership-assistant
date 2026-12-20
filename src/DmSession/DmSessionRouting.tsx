@@ -132,7 +132,8 @@ export function DmSessionRouting({
         onHome={onHome}
         items={[
           { id: "command", label: "Command", icon: "command", active: mode.mode === "DmCommand", onClick: () => setMode({ mode: "DmCommand" }) },
-          { id: "campaign", label: "Campaign", icon: "campaign", active: isCampaignMode, onClick: () => setMode({ mode: "DmMissions" }) },
+          { id: "campaign", label: "Campaign", icon: "campaign", active: isCampaignMode&&mode.mode!=="DmJournal", onClick: () => setMode({ mode: "DmMissions" }) },
+          { id: "journal", label: "Journal", icon: "journal", active: mode.mode === "DmJournal", onClick: () => setMode({ mode: "DmJournal" }) },
           { id: "maps", label: "Maps", icon: "map", active: mode.mode === "DmMaps", onClick: () => setMode({ mode: "DmMaps" }) },
           { id: "map-studio", label: "Map Studio", icon: "map", active: mode.mode === "DmMapStudio", onClick: () => setMode({ mode: "DmMapStudio" }) },
           { id: "encounters", label: "Encounters", icon: "encounter", active: mode.mode === "DmEncounters", onClick: () => setMode({ mode: "DmEncounters" }) },

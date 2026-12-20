@@ -2,6 +2,39 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.0 — Advanced Journaling
+
+The player and Warden now have dedicated Journal routes. The existing campaign journal is migrated automatically; existing notes and previously published whole-crew entries are retained. Update all Warden and player clients to v0.5.0.
+
+### Player field journal
+
+Open **Journal** in the character sidebar. It has three views:
+
+- **My notes** — a private, per-character notebook. Create general notes, character logs, session logs, clues, objectives, documents, events, contacts and locations. Use Notebook scope to browse everything, general character notes, or notes for the current campaign.
+- **Warden handouts** — read live publications intended for this character. Publications are read-only; **Save copy to my journal** creates an independent, editable private note.
+- **Campaign reference** — browse the Warden's published briefing, missions, objectives, world records and finished session recaps. Save any item to your own notebook.
+
+Create a blank note or use a template. Edit the title, category and folder, pin important entries, open **Properties** for seven colors, eleven icons and tags, or use the search, category, folder, tag and pinned filters. Write with the formatting toolbar, then switch to **Read / checklist** to view formatted text and tick tasks. Archive notes instead of deleting them; restore them through Archive. Individual notes export as Markdown.
+
+Changes to personal notebooks are saved in this browser without being transmitted to the Warden or other players. Use **Export backup** and **Import backup** in the Journal to move notes between browsers; importing adds missing IDs without replacing existing notes. The new notebook is separate from the character JSON export. Existing character-sheet personal notes remain intact; **Copy character sheet notes** makes a private journal copy.
+
+### Warden journal and handouts
+
+Open **Journal** in the Warden sidebar or Campaign → Journal. Create and organize notes with the same editor, templates, appearance and filters as the player's notebook. In **Links & private appendix**, associate a note with a mission or session and keep preparation, hidden outcomes and secrets in the Warden-only appendix.
+
+- A new entry starts private. Choose Entire crew or Selected characters under **Player publication**. For individual sharing, select registered characters.
+- Review with **Preview player handout**. Enable **Publish entire entry** to send the public title, content, color, icon, tags, folder and published linked-record titles. Private appendices, other recipients, and unpublished linked records are omitted from the network payload.
+- Edits to published content update recipients live. Changing the audience unpublishes the entry; publish again to confirm the new audience. Uncheck publishing or archive a note to remove it from players' live handouts.
+- The Warden's journal is saved in campaign storage. Export a private journal JSON or use the full campaign JSON backup in Campaign → Settings to preserve and restore all Warden records and notes. Do not share Warden backups with players.
+
+Publications appear only while connected. Saved player copies and information that an authorized recipient already saw cannot be remotely revoked. Session connection/identity rules remain those of the Companion; use locked sessions for controlled membership. This is a local-first notebook with live Warden publication, not cloud account synchronization or a simultaneous collaborative text editor.
+
+### Map full screen
+
+Click **Full screen** in Warden Maps, Player Maps, or Map Studio. The map, tools, relevant properties, layers, asset library, lighting and exploration controls remain accessible. The desktop map fits the available screen space and the inspector scrolls independently; narrower screens stack the controls. Click **Exit full screen** or press Escape. Unsupported browser fullscreen APIs use an in-app full-window fallback. Map selection, edit state, calibration and zoom are retained when toggling the view.
+
+The journal interface follows the existing Companion typography and compact neutral visual style. The formatting editor supports a safe Markdown subset (headings, bold, italic, lists, quotes, inline code and checklists), rather than a full HTML or WYSIWYG editor.
+
 ## v0.4.3 — Grid Calibration, Advanced Fog of War & Lighting
 
 This release builds on v0.4.2 and uses the same campaign records, Maps and Map Studio routes. All Warden and player clients should update together, then reload their sessions.

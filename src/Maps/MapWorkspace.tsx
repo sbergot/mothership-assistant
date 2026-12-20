@@ -1,3 +1,4 @@
+import {useMapFullscreen} from "./MapFullscreen";
 import {applyFog} from "./fogState";
 import {confirmFogDisabled,confirmPublish,GridSettings,GridCalibrationControls,FogControls,LightingControls,useAdvancedMap,audienceOptions,gridResize} from "./MapAdvancedControls";
 import {gridMetrics} from "./gridState";
@@ -19,6 +20,7 @@ function ToolBar({tool,setTool,warden,fog}:{tool:MapTool;setTool(t:MapTool):void
   return <div className="map-tools" aria-label="Map tools">{tools.map(t=><button type="button" key={t.id} aria-pressed={tool===t.id} className={tool===t.id?"is-active":""} onClick={()=>setTool(t.id)}>{t.label}</button>)}</div>;
 }
 export function WardenMaps({game,setGame,characters}:{game:Game;setGame:ReadWriteGame["setGame"];characters:Character[]}){
+  const fullscreen=useMapFullscreen();
   const maps=normalizeCampaign(game.campaign).maps;
   const [id,setId]=useState(""),[draft,setDraft]=useState(""),[selected,setSelected]=useState(""),[tool,setTool]=useState<MapTool>("select");
   const [tab,setTab]=useState<"marker"|"settings"|"grid"|"fog"|"lighting">("settings"),[error,setError]=useState(""),[busy,setBusy]=useState(false);
@@ -41,8 +43,8 @@ export function WardenMaps({game,setGame,characters}:{game:Game;setGame:ReadWrit
   }
   function changeGrid(key:"cols"|"rows",value:string){if(map?.layers.fog.locked)return;const n=Math.max(2,Math.min(40,Math.floor(Number(value)||2)));edit(m=>gridResize(m,{[key]:n,calibration:null}));}
   const move=(markerId:string,p:Point)=>edit(m=>editable(m.layers,"tokens")?({...m,markers:replaceRecord(m.markers,markerId,t=>t.style.locked?t:{...t,...snapPoint(m,p)})}):m);
-  return <div className="map-workspace campaign-workspace">
-    <header className="map-heading"><div><h1>Interactive maps</h1><p>Campaign maps, tactical movement and player visibility.</p></div><span className="campaign-count">{maps.length} {maps.length===1?"map":"maps"}</span></header>
+  return <div ref={fullscreen.ref} className={`map-workspace campaign-workspace${fullscreen.className}`}>
+    <header className="map-heading"><div><h1>Interactive maps</h1><p>Campaign maps, tactical movement and player visibility.</p></div><div className="map-fullscreen-heading-actions"><span className="campaign-count">{maps.length} {maps.length===1?"map":"maps"}</span>{fullscreen.button}</div></header>
     <div className="map-library-bar"><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;const m=newMap(draft.trim());setGame(g=>updateCampaign(g,c=>({...c,maps:[...c.maps,m]})));selectMap(m.id);setDraft("");}}><input className="input" aria-label="New map name" placeholder="New map name" value={draft} maxLength={100} onChange={e=>setDraft(e.target.value)}/><CButton type="submit" variant="primary" disabled={!draft.trim()}>Create map</CButton></form>
       {maps.length>0&&<CSelect label="Map library" value={map?.id??""} options={maps.map(m=>({value:m.id,label:`${m.name||"Untitled"} · ${m.shared?"Shared":"Private"}`}))} onChange={selectMap}/>}</div>
     {!map?<CampaignPanel title="Map workspace"><Empty>Create a map to start with a blank grid or import a deck plan, location map or star chart.</Empty></CampaignPanel>:<>
@@ -80,6 +82,7 @@ export function WardenMaps({game,setGame,characters}:{game:Game;setGame:ReadWrit
   </div>
 }
 export function PlayerMaps({maps,connected,characterId,move}:{maps:PublicMap[];connected:boolean;characterId:string;move:(request:MapMove)=>void}){
+  const fullscreen=useMapFullscreen();
   const [id,setId]=useState(""),[selected,setSelected]=useState(""),[tool,setTool]=useState<MapTool>("select"),[notice,setNotice]=useState("");
   const map=maps.find(m=>m.id===id)??maps[0],marker=map?.markers.find(m=>m.id===selected);
   function tryMove(markerId:string,p:Point){
@@ -88,7 +91,7 @@ export function PlayerMaps({maps,connected,characterId,move}:{maps:PublicMap[];c
     if(!isVisible(map,dest)){setNotice("That destination is still under fog of war.");return;}
     setNotice("");move({mapId:map.id,markerId,...dest});
   }
-  return <div className="map-workspace campaign-workspace"><header className="map-heading"><div><h1>Interactive maps</h1><p>{connected?"Live maps published by your Warden.":"Connect to your Warden to receive live maps."}</p></div><span className="campaign-count">{maps.length} {maps.length===1?"map":"maps"}</span></header>
+  return <div ref={fullscreen.ref} className={`map-workspace campaign-workspace${fullscreen.className}`}><header className="map-heading"><div><h1>Interactive maps</h1><p>{connected?"Live maps published by your Warden.":"Connect to your Warden to receive live maps."}</p></div><div className="map-fullscreen-heading-actions"><span className="campaign-count">{maps.length} {maps.length===1?"map":"maps"}</span>{fullscreen.button}</div></header>
     {!map?<CampaignPanel title="Published maps"><Empty>{connected?"Your Warden has not published a map yet.":"No live maps available while offline."}</Empty></CampaignPanel>:<><div className="map-library-bar"><CSelect label="Published maps" value={map.id} options={maps.map(m=>({value:m.id,label:m.name}))} onChange={id=>{setId(id);setSelected("");}}/></div><div className="map-topline"><strong>{map.name}</strong><span className="map-visibility is-shared">{connected?"Live":"Disconnected"}</span></div>
     <div className="map-workbench"><div className="map-main"><ToolBar tool={tool} setTool={setTool} warden={false} fog={map.fog}/><MapBoard key={map.id} map={map} selected={selected} tool={tool} warden={false} onSelect={setSelected} canMove={m=>connected&&m.movable&&m.kind==="crew"&&m.characterId===characterId} onMove={tryMove}/><p className="map-hint">Pan, zoom or measure. Drag your own token if the Warden has allowed movement.</p>{notice&&<p className="map-move-notice" role="status">{notice}</p>}</div>
     <aside className="map-inspector"><CampaignPanel title="Map briefing"><p className="map-description">{map.description||"No briefing provided."}</p></CampaignPanel><CampaignPanel title="Visible markers">{map.markers.length?map.markers.map(m=><CButton key={m.id} onClick={()=>setSelected(m.id)}>{m.label||"Unnamed"}</CButton>):<Empty>No visible markers.</Empty>}{marker&&<div className="map-marker-details"><strong>{marker.label}</strong><p>{marker.details||"No details provided."}</p>{connected&&marker.movable&&marker.characterId===characterId&&marker.kind==="crew"&&<div className="map-action-row">{[{label:"←",dx:-1,dy:0},{label:"↑",dx:0,dy:-1},{label:"↓",dx:0,dy:1},{label:"→",dx:1,dy:0}].map(d=><CButton key={d.label} label={`Move token ${d.label}`} onClick={()=>tryMove(marker.id,{x:Math.max(0,Math.min(1,marker.x+d.dx*gridMetrics(map).stepX)),y:Math.max(0,Math.min(1,marker.y+d.dy*gridMetrics(map).stepY))})}>{d.label}</CButton>)}</div>}</div>}</CampaignPanel></aside></div></>}

@@ -1,3 +1,5 @@
+import {PlayerJournal} from "Journal/JournalWorkspace";
+import type {PublicJournalEntry} from "Journal/journalState";
 import { PlayerMaps } from "Maps/MapWorkspace";
 import type { PublicMap, MapMove } from "Maps/mapState";
 import { PlayerCampaign } from "Campaign/PlayerCampaign";
@@ -58,6 +60,7 @@ export function CharacterSheet({
   queueWarning = "",
   revealedElements = [],
   sharedMaps=[],
+  sharedJournal=[],
   requestMapMove=()=>{},
   retryConnection,
   onSessionChange,
@@ -73,6 +76,7 @@ export function CharacterSheet({
   queueWarning?: string;
   revealedElements?: RevealedElement[];
   sharedMaps?:PublicMap[];
+  sharedJournal?:PublicJournalEntry[];
   requestMapMove?(move:MapMove):void;
   retryConnection(): void;
   onSessionChange(code: string): void;
@@ -256,6 +260,7 @@ export function CharacterSheet({
           { id: "roll", label: "Roll", icon: "roll", active: rollPanelOpen, onClick: () => setRollPanelOpen(true) },
           { id: "online", label: "Online", icon: "online", badge: connectionStatus === "connected" ? "ON" : connectionStatus === "connecting" ? "…" : "OFF", active: onlinePanelOpen, onClick: () => setOnlinePanelOpen(true) },
           { id: "gear", label: "Gear", icon: "gear", active: sheetTab === "gear", onClick: () => selectSheetTab("gear") },
+          { id: "journal", label: "Journal", icon: "journal", active: view === "journal", onClick: () => selectSheetTab("journal") },
           { id: "maps", label: "Maps", icon: "map", active: view === "maps", onClick: () => selectSheetTab("maps") },
           { id: "campaign", label: "Campaign", icon: "campaign", active: view === "campaign", onClick: () => selectSheetTab("campaign") },
           { id: "crew", label: "Crew", icon: "crew", badge: character.contractors.length, active: sheetTab === "crew", onClick: () => selectSheetTab("crew") },
@@ -269,7 +274,7 @@ export function CharacterSheet({
       />
 
       <main className="companion-app-workspace">
-        {view === "maps" ? <PlayerMaps maps={sharedMaps} connected={connectionStatus==="connected"} characterId={character.id} move={requestMapMove}/> : view === "campaign" ? <PlayerCampaign elements={revealedElements} connected={connectionStatus === "connected"} /> : <div className="character-sheet-container" data-sheet-tab={sheetTab}>
+        {view === "journal" ? <PlayerJournal key={character.id} character={character} sessionCode={sessionCode??""} shared={sharedJournal} connected={connectionStatus==="connected"} elements={revealedElements}/> : view === "maps" ? <PlayerMaps maps={sharedMaps} connected={connectionStatus==="connected"} characterId={character.id} move={requestMapMove}/> : view === "campaign" ? <PlayerCampaign elements={revealedElements} connected={connectionStatus === "connected"} /> : <div className="character-sheet-container" data-sheet-tab={sheetTab}>
           <div className="character-sheet-grid">
             <section id="character-sheet-character-panel" className="sheet-section sheet-character" aria-label="Character overview">
               <Identity character={character} setCharacter={setCharacter} />

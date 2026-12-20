@@ -1,3 +1,4 @@
+import {createJournal,normalizeJournal,isPublishedFor} from "Journal/journalState";
 import { normalizeMaps } from "Maps/mapState";
 import type { Campaign, CampaignSession, Encounter, EncounterParticipant, JournalEntry, Mission, Objective, WorldEntry, WorldKind } from "./types";
 import type { Game, RevealedElement } from "Rules/types";
@@ -37,7 +38,7 @@ export function normalizeCampaign(value: unknown): Campaign {
     missions:records<Mission>(c.missions,(r,id)=>({id,title:str(r.title),status:oneOf(r.status,["planned","active","completed","failed"],"planned"),briefing:str(r.briefing),notes:str(r.notes),locationId:str(r.locationId),reward:str(r.reward),shared:r.shared===true,
       objectives:records<Objective>(r.objectives,(o,id)=>({id,title:str(o.title),status:oneOf(o.status,["open","completed","failed"],"open"),shared:o.shared===true}))})),
     world:records<WorldEntry>(c.world,(r,id)=>({id,name:str(r.name),kind:oneOf(r.kind,["location","faction"],"location"),details:str(r.details),notes:str(r.notes),status:str(r.status),shared:r.shared===true})),
-    journal:records<JournalEntry>(c.journal,(r,id)=>({id,title:str(r.title),body:str(r.body),createdAt:str(r.createdAt),kind:oneOf(r.kind,["note","event","clue","handout"],"note"),missionId:str(r.missionId),shared:r.shared===true})),
+    journal:normalizeJournal(c.journal),
     sessions:onlyOneActive(records<CampaignSession>(c.sessions,(r,id)=>({id,title:str(r.title),date:str(r.date),phase:oneOf(r.phase,["planned","active","ended"],"planned"),missionId:str(r.missionId),agenda:str(r.agenda),recap:str(r.recap),privateNotes:str(r.privateNotes),shared:r.shared===true,startedAt:str(r.startedAt),endedAt:str(r.endedAt),attendees:Array.isArray(r.attendees)?r.attendees.filter((x):x is string=>typeof x==="string"):[]}))),
     encounters:onlyOneActive(records<Encounter>(c.encounters,(r,id)=>{
       const participants=records<EncounterParticipant>(r.participants,(p,id)=>({id,sourceId:str(p.sourceId),name:str(p.name),kind:oneOf(p.kind,["player","monster","npc","custom"],"custom"),status:oneOf(p.status,["ready","out"],"ready"),notes:str(p.notes)}));
@@ -55,7 +56,7 @@ export function replaceRecord<T extends {id:string}>(list:T[],id:string,update:(
 export function newMission(title:string):Mission { return {id:uuidv4(),title,status:"planned",briefing:"",notes:"",locationId:"",reward:"",shared:false,objectives:[]}; }
 export function newObjective(title:string):Objective { return {id:uuidv4(),title,status:"open",shared:false}; }
 export function newWorldEntry(name:string,kind:WorldKind):WorldEntry { return {id:uuidv4(),name,kind,details:"",notes:"",status:"",shared:false}; }
-export function newJournal(title:string):JournalEntry { return {id:uuidv4(),title,body:"",createdAt:new Date().toISOString(),kind:"note",shared:false,missionId:""}; }
+export function newJournal(title:string):JournalEntry { return createJournal(title); }
 export function newSession(title:string):CampaignSession { return {id:uuidv4(),title,date:"",missionId:"",phase:"planned",agenda:"",recap:"",privateNotes:"",shared:false,startedAt:"",endedAt:"",attendees:[]}; }
 export function newEncounter(title:string):Encounter { return {id:uuidv4(),title,phase:"planned",round:1,activeId:"",participants:[],notes:"",missionId:"",startedAt:"",endedAt:""}; }
 export function startSession(c:Campaign,id:string,attendees:string[],now=new Date().toISOString()):Campaign {
@@ -115,7 +116,7 @@ export function publicCampaign(game:Game):RevealedElement[] {
     items.push({name:m.title,description:[`Status: ${m.status}`, location?`Location: ${location.name}`:"",m.briefing,m.reward?`Reward: ${m.reward}`:"",...objectives].filter(Boolean).join("\n"),scope:"campaign",group:"Missions"});
   }
   for(const w of c.world.filter(w=>w.shared)) items.push({name:w.name,description:[w.kind==="location"?"Location":"Faction",w.status,w.details].filter(Boolean).join("\n"),scope:"campaign",group:"World"});
-  for(const j of c.journal.filter(j=>j.shared)) items.push({name:j.title,description:j.body,scope:"campaign",group:"Journal"});
+  for(const j of c.journal.filter(j=>isPublishedFor(j))) items.push({name:j.title,description:j.body,scope:"campaign",group:"Journal"});
   for(const s of c.sessions.filter(s=>s.phase==="ended"&&s.shared)) items.push({name:s.title,description:s.recap,scope:"campaign",group:"Recaps"});
   return items;
 }

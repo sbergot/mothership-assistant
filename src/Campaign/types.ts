@@ -16,10 +16,8 @@ export interface WorldEntry {
   id: string; name: string; kind: WorldKind; details: string; notes: string;
   status: string; shared: boolean;
 }
-export interface JournalEntry {
-  id: string; title: string; body: string; createdAt: string; kind: "note" | "event" | "clue" | "handout";
-  shared: boolean; missionId: string;
-}
+export type { JournalEntry } from "Journal/journalState";
+import type { JournalEntry } from "Journal/journalState";
 export interface CampaignSession {
   id: string; title: string; date: string; phase: SessionPhase; missionId: string;
   agenda: string; recap: string; privateNotes: string; shared: boolean;

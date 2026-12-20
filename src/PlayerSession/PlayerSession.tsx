@@ -1,3 +1,4 @@
+import {parsePublicJournal,type PublicJournalEntry} from "Journal/journalState";
 import { parsePublicMaps, type PublicMap, type MapMove } from "Maps/mapState";
 import { CharacterSheet } from "CharacterSheet";
 import { Modes, ReadWriteCharacter, SetMode } from "CharacterSheet/types";
@@ -17,6 +18,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   const queueKey = outboxKey(sessionCode, character.id);
   const [initialQueue] = useState(() => sessionCode ? readOutbox(localStorage, queueKey) : new Map<string, StampedMessage>());
   const [messages, setMessages] = useState<StampedMessage[]>(() => [...initialQueue.values()]);
+  const [sharedJournal,setSharedJournal]=useState<PublicJournalEntry[]>([]);
   const [sharedMaps,setSharedMaps]=useState<PublicMap[]>([]);
   const [revealedElements, setRevealedElements] = useState<RevealedElement[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<SessionStatus>(sessionCode ? "connecting" : "offline");
@@ -64,7 +66,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   }
 
   useEffect(() => {
-    setSharedMaps([]);
+    setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
     if (!sessionCode) { setConnectionStatus("offline"); return; }
     let lastHeard = Date.now();
     let heartbeatSupported = false;
@@ -73,7 +75,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
       onReset() {
         readyRef.current = false;
         heartbeatSupported = false;
-        setSharedMaps([]);
+        setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
         connRef.current = null;
       },
       onOpen(peer, ready) {
@@ -85,10 +87,11 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
         conn.on("open", () => {
           if (!isCurrent()) return;
           lastHeard = Date.now();
-          send({ type: "UpdateChar", props: { character: latestCharacter.current } });
+          send({ type: "UpdateChar", props: { character: {...latestCharacter.current,personalNotes:""} } });
           send({ type: "MessageHistoryRequest", props: {} });
           send({ type: "RevealedElementsRequest", props: {} });
           send({type:"CampaignMapsRequest",props:{}});
+          send({type:"CampaignJournalRequest",props:{}});
         });
         conn.on("data", (data) => {
           if (!isCurrent() || !data || typeof data !== "object") return;
@@ -100,8 +103,9 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
             if (typeof message.props?.messageId === "string" && pendingRef.current.delete(message.props.messageId)) savePending();
           } else if (message.type === "UpdateChar") {
             if (message.props?.character?.id === latestCharacter.current.id) {
-              latestCharacter.current = message.props.character;
-              latestCharacterUpdate.current(message.props.character);
+              const next={...message.props.character,personalNotes:latestCharacter.current.personalNotes};
+              latestCharacter.current = next;
+              latestCharacterUpdate.current(next);
             }
           } else if (message.type === "MessageHistoryResponse") {
             if (!Array.isArray(message.props?.messages)) return;
@@ -110,11 +114,13 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
             if (!readyRef.current) {
               readyRef.current = true;
               ready();
-              send({ type: "UpdateChar", props: { character: latestCharacter.current } });
+              send({ type: "UpdateChar", props: { character: {...latestCharacter.current,personalNotes:""} } });
               // Stamp at the point of confirmation so a retry never claims a join before acknowledgment.
               sendSessionMessage(conn, stamp(latestCharacter.current, { type: "SimpleMessage", props: { content: `${latestCharacter.current.name} joined the session` }, transient: true }));
               flushPending();
             }
+          } else if (message.type === "CampaignJournalResponse") {
+            setSharedJournal(parsePublicJournal(message.props?.entries));
           } else if (message.type === "CampaignMapsResponse") {
             setSharedMaps(parsePublicMaps(message.props?.maps));
           } else if (message.type === "RevealedElementsResponse") {
@@ -150,11 +156,11 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   }, [sessionCode, browserId]);
 
   useEffect(() => {
-    if (readyRef.current && !sendSessionMessage(connRef.current, { type: "UpdateChar", props: { character } })) lifecycleRef.current?.lost("Character sync interrupted. Reconnecting…");
+    if (readyRef.current && !sendSessionMessage(connRef.current, { type: "UpdateChar", props: { character:{...character,personalNotes:""} } })) lifecycleRef.current?.lost("Character sync interrupted. Reconnecting…");
   }, [character]);
 
   function requestMapMove(move:MapMove){if(readyRef.current&&!sendSessionMessage(connRef.current,{type:"CampaignMapMove",props:move}))lifecycleRef.current?.lost("Map connection interrupted. Reconnecting…");}
-  return { sharedMaps,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
+  return { sharedMaps,sharedJournal,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
 }
 
 interface Props extends ReadWriteCharacter {
@@ -166,7 +172,7 @@ interface Props extends ReadWriteCharacter {
 }
 
 export function PlayerSession({ character, setCharacter, sessionCode, view, onViewChange, onHome, onSessionChange }: Props) {
-  const { sharedMaps,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection } = usePlayerConnection(
+  const { sharedMaps,sharedJournal,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection } = usePlayerConnection(
     sessionCode,
     character,
     (updatedCharacter) => setCharacter(() => updatedCharacter)
@@ -211,6 +217,7 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
       queueWarning={queueWarning}
       revealedElements={revealedElements}
       sharedMaps={sharedMaps}
+      sharedJournal={sharedJournal}
       requestMapMove={requestMapMove}
       retryConnection={retryConnection}
       onSessionChange={onSessionChange}

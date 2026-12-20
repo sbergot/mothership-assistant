@@ -1,0 +1,17 @@
+.map-fullscreen-button{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;white-space:nowrap;flex-shrink:0}
+.map-fullscreen-heading-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.map-workspace.is-map-fullscreen{width:100%;max-width:none;height:100dvh;overflow:auto;overscroll-behavior:contain;background:#efefed;color:#26282a;padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.map-workspace.map-fullscreen-fallback{position:fixed;inset:0;z-index:10000}
+.map-workspace.is-map-fullscreen:fullscreen{width:100%;height:100%;max-width:none}
+.is-map-fullscreen .map-heading,.is-map-fullscreen .studio-heading{position:sticky;top:-14px;z-index:12;padding:9px 0;background:#efefed;border-bottom:1px solid #b6b7b2}
+.is-map-fullscreen .map-viewport{height:clamp(380px,calc(100dvh - 260px),1600px)!important}
+.is-map-fullscreen .map-library-bar,.is-map-fullscreen .map-topline,.is-map-fullscreen .studio-map-status{padding:7px 10px}
+.is-map-fullscreen .map-main,.is-map-fullscreen .studio-canvas-column{position:static}
+.is-map-fullscreen .map-workbench .map-inspector,.is-map-fullscreen .studio-inspector{max-height:calc(100dvh - 190px);min-height:200px}
+.is-map-fullscreen .studio-chat-toggle{display:none!important}
+@media(min-width:1051px){.is-map-fullscreen .map-workbench{grid-template-columns:minmax(0,1fr) minmax(270px,330px)}.is-map-fullscreen .studio-layout{grid-template-columns:125px minmax(0,1fr) minmax(265px,320px)}}
+@media(max-width:1050px){.map-workspace.is-map-fullscreen{padding:8px}.is-map-fullscreen .map-heading,.is-map-fullscreen .studio-heading{top:-8px}.is-map-fullscreen .map-workbench .map-inspector,.is-map-fullscreen .studio-inspector{max-height:none;min-height:0;overflow:visible}.is-map-fullscreen .map-viewport{height:clamp(320px,64dvh,780px)!important}}
+@media(min-width:1051px){
+ .is-map-fullscreen .map-viewport{height:var(--fullscreen-map-height,clamp(320px,calc(100dvh - 350px),1600px))!important}
+ .is-map-fullscreen .map-workbench .map-inspector,.is-map-fullscreen .studio-inspector{max-height:var(--fullscreen-inspector-height,calc(100dvh - 260px));min-height:0}
+}

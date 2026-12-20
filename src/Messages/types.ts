@@ -1,3 +1,4 @@
+import type { PublicJournalEntry } from "Journal/journalState";
 import type { PublicMap, MapMove } from "Maps/mapState";
 import {
   ReadCharacter,
@@ -46,6 +47,8 @@ export type SyncMessage =
   | Message<"UpdateChar", ReadCharacter>
   | Message<"RevealedElementsRequest", {}>
   | Message<"RevealedElementsResponse", RevealedElements>
+  | Message<"CampaignJournalRequest", {}>
+  | Message<"CampaignJournalResponse", { entries: PublicJournalEntry[] }>
   | Message<"CampaignMapsRequest", {}>
   | Message<"CampaignMapsResponse", { maps: PublicMap[] }>
   | Message<"CampaignMapMove", MapMove>
