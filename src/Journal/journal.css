@@ -95,3 +95,52 @@
 @media(max-width:760px){.jn-layout{flex-wrap:wrap}.jn-navigator{width:100%;flex-basis:100%;max-height:250px;border-right:0;border-bottom:1px solid #c5c6c0}.jn-paper{flex-basis:100%}.jn-properties{flex-basis:100%;width:100%;max-height:none;border-left:0;border-top:1px solid #c5c6c0}.jn-page{padding:18px 14px}}
 .jn-map-panel{background:#24292f;color:#f0eee8;border:1px solid #59616a;padding:12px;display:flex;flex-direction:column;gap:8px;max-width:100%;margin:8px 0;min-width:0}.jn-map-header{display:flex;align-items:center;gap:7px;justify-content:space-between}.jn-map-header h2{font-size:19px;font-weight:bold;overflow-wrap:anywhere}.jn-map-panel .jn-document{font-size:15px}.jn-map-panel .jn-rich-toolbar,.jn-map-panel .jn-command{background:#30363d;border-color:#646a70}.jn-map-panel .jn-reference{color:#e8c67d}.jn-map-panel .jn-task[data-checked=true]{color:#a7afa8}.jn-map-panel .jn-editable{min-height:140px}.jn-map-panel .jn-check{color:#92d2ad}.jn-map-panel select,.jn-map-panel input{min-width:0;width:100%}.jn-map-panel button{background:#30363d;color:#f0eee8;border-color:#646a70}
 .jn-row-wrap{display:flex;align-items:center;gap:3px;min-width:0}.jn-row-wrap input[type=checkbox]{width:15px;flex:none;margin:0 3px}.jn-row-wrap .jn-note-row{flex:1;min-width:0}.jn-template-list>span{align-self:center;font-size:13px;font-weight:600}.jn-properties .campaign-button{white-space:normal}.jn-top button[aria-pressed=true]{background:#e2c47b;color:#222}
+
+/* v0.5.8 — one compact toolbar; documents own their scroll space. */
+.journal-workspace{gap:6px;container:journal / inline-size}
+.jn-shell{display:flex;flex-direction:column;overflow:visible}
+.jn-top{position:relative;z-index:3;gap:5px 8px;padding:5px 8px;border-radius:3px 3px 0 0;flex-shrink:0}
+.jn-toolbar-group,.jn-journal-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.jn-toolbar-group>button,.jn-journal-tabs>button,.jn-notebook-menu>summary{min-height:30px;padding:4px 8px;line-height:1.2;font-size:14px!important}
+.jn-journal-tabs{padding:2px;background:#1a1e21;border-radius:3px}
+.jn-journal-tabs>button{border-color:transparent;background:transparent;white-space:normal}
+.jn-journal-tabs button span{margin-left:3px;font-size:.83em;opacity:.85}
+.jn-notebook-menu{position:relative;flex:none}
+.jn-notebook-menu>summary{display:flex;gap:6px;align-items:center;list-style:none;cursor:pointer;background:#343b40;color:#fff;border:1px solid #626a70;border-radius:3px}
+.jn-notebook-menu>summary::-webkit-details-marker{display:none}
+.jn-notebook-menu>summary:focus-visible{outline:2px solid #bb963f;outline-offset:2px}
+.jn-notebook-menu[open]>summary{background:#e2c47b;color:#222}
+.jn-notebook-popover{position:absolute;right:0;top:calc(100% + 6px);z-index:8;width:min(290px,calc(100vw - 28px));max-height: min(65dvh,460px);overflow:auto;display:flex;flex-direction:column;gap:6px;background:#f4f4f0;color:#242629;border:1px solid #aeb1b0;padding:9px;box-shadow:0 5px 16px #0003;border-radius:3px}
+.jn-notebook-popover .campaign-button{white-space:normal;text-align:left;background:#fff;color:#242629;border-color:#c9cac4}
+.jn-notebook-popover .jn-scope{padding:6px 0 0;border-top:1px solid #bfc2bd}
+.jn-notebook-popover .journal-scope-row{padding:8px;display:grid;grid-template-columns:minmax(0,1fr)}
+.jn-notebook-popover .journal-scope-row .campaign-field{min-width:0;max-width:none}
+.jn-notebook-popover .journal-private-label{margin:0}
+.jn-doc-head{padding:5px 10px;flex-shrink:0}
+.jn-doc-footer{padding:5px 10px;flex-shrink:0}
+.jn-page{padding-top:18px}
+.jn-template-list{padding:6px 8px;max-height: min(180px,23dvh);overflow:auto;flex-shrink:0}
+.jn-focus .jn-paper{margin:0}
+@media(min-height:560px){
+ @container journal (min-width:780px){
+  .jn-shell{height:max(340px,var(--jn-available-height,70vh))}
+  .jn-layout{min-height:0;flex:1;overflow:hidden}
+  .jn-paper{min-height:0;overflow:hidden}
+  .jn-page{overflow:auto;min-height:0;overscroll-behavior:contain}
+  .jn-navigator,.jn-properties{max-height:none;min-height:0;overscroll-behavior:contain}
+  .jn-timeline-paper{overflow:auto}
+ }
+}
+@container journal (max-width:779px){
+ .jn-layout{flex-wrap:wrap;min-height:0}
+ .jn-navigator,.jn-properties{flex-basis:100%;width:100%;max-height:250px;border-inline:0;border-bottom:1px solid #c5c6c0}
+ .jn-properties{max-height:none}
+ .jn-paper{flex-basis:100%;min-height:340px}
+ .jn-spacer{display:none}
+ .jn-toolbar-group{max-width:100%}
+ .jn-notebook-menu{position:static}
+ .jn-notebook-popover{right:6px;top:100%}
+}
+/* Anchor to the toolbar, not to an arbitrary wrapped position. */
+.jn-notebook-menu{position:static}
+.jn-notebook-popover{right:6px;top:calc(100% + 4px)}

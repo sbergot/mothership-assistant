@@ -50,3 +50,8 @@
 @media(min-width:761px){body:has(.studio-workspace) .session-floating-toggle{display:none!important}.studio-chat-toggle{display:inline-flex!important;align-items:center}}
 .studio-batch-actions{display:flex!important;flex-wrap:wrap;gap:4px;margin:6px 0}
 .studio-batch-actions button{font-size:12px;padding:5px!important}
+
+.studio-workspace:not(.is-map-fullscreen) .studio-heading{gap:6px 12px}
+.studio-workspace:not(.is-map-fullscreen) .studio-heading>div:first-child{display:flex;align-items:baseline;gap:5px 12px;flex-wrap:wrap}
+.studio-workspace:not(.is-map-fullscreen) .studio-heading h1{font-size:1.25rem!important}
+.studio-workspace:not(.is-map-fullscreen) .studio-heading p{margin:0}

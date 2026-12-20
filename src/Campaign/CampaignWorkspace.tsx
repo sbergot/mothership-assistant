@@ -1,13 +1,12 @@
 import {takeRecordJump} from "Journal/knowledge";
 import {WardenJournal} from "Journal/JournalWorkspace";
 import { useState } from "react";
-import type { ReadWriteGame, SetDmMode } from "DmSession/types";
+import type { ReadWriteGame } from "DmSession/types";
 import type { ConnectionInfo } from "DmSession/DmSession";
 import { downloadJson } from "Services/libraryServices";
 import { Campaign, CampaignSession, JournalEntry, Mission, MissionStatus, ObjectiveStatus, WorldEntry, WorldKind } from "./types";
 import { campaignBackup, deleteMission, deleteWorld, endSession, newJournal, newMission, newObjective, newSession, newWorldEntry, normalizeCampaign, replaceRecord, startSession, updateCampaign } from "./campaignState";
 import { CampaignPanel, CButton, CField, CSelect, CStatus, Empty, RecordBrowser, ShareToggle, confirmedDelete, displayDate, statuses } from "./CampaignUI";
-import type { Modes } from "DmSession/types";
 
 type WorkspaceView="DmMissions"|"DmWorld"|"DmJournal"|"DmCampaignSessions"|"DmCampaignSettings";
 interface Base { campaign:Campaign; change(update:(c:Campaign)=>Campaign):void; }
@@ -71,12 +70,10 @@ function Sessions({campaign:c,change,connections}:Base&{connections:ConnectionIn
     </CampaignPanel><div className="campaign-footer-actions"><CButton variant="danger" disabled={selected.phase==="active"} onClick={()=>confirmedDelete(selected.title,()=>change(c=>({...c,sessions:c.sessions.filter(s=>s.id!==selected.id)})))}>Delete session</CButton></div></>:<CampaignPanel title="Session record"><Empty>Plan your first campaign session. Start and end it to keep a persistent journal of play.</Empty></CampaignPanel>}
   </RecordBrowser>;
 }
-export function CampaignWorkspace({game,gameId,setGame,mode,setMode,connections}:ReadWriteGame&SetDmMode&{gameId:string;mode:WorkspaceView;connections:ConnectionInfo[]}) {
+export function CampaignWorkspace({game,gameId,setGame,mode,connections}:ReadWriteGame&{gameId:string;mode:WorkspaceView;connections:ConnectionInfo[]}) {
   const campaign=normalizeCampaign(game.campaign);
   const change:Base["change"]=update=>setGame(g=>updateCampaign(g,update));
-  const tabs:{mode:WorkspaceView;label:string;count?:number}[]=[{mode:"DmMissions",label:"Missions",count:campaign.missions.length},{mode:"DmWorld",label:"World",count:campaign.world.length},{mode:"DmJournal",label:"Journal",count:campaign.journal.length},{mode:"DmCampaignSessions",label:"Sessions",count:campaign.sessions.length},{mode:"DmCampaignSettings",label:"Settings"}];
   return <div className="campaign-workspace">
-    <nav className="campaign-tabs" aria-label="Campaign sections">{tabs.map(t=><button key={t.mode} className={t.mode===mode?"is-active":""} aria-current={t.mode===mode?"page":undefined} onClick={()=>setMode({mode:t.mode} as Modes)}>{t.label}{t.count!==undefined&&<span>{t.count}</span>}</button>)}</nav>
     {mode==="DmMissions"&&<Missions campaign={campaign} change={change}/>}
     {mode==="DmWorld"&&<World campaign={campaign} change={change}/>}
     {mode==="DmJournal"&&<WardenJournal campaign={campaign} change={change} connections={connections} entities={[...connections.flatMap(c=>c.character?[{kind:"character" as const,id:c.character.id,label:c.character.name}]:[]),...game.npcs.map(n=>({kind:"npc" as const,id:n.id,label:n.name})),...game.monsters.map(n=>({kind:"monster" as const,id:n.id,label:n.name}))]}/>}

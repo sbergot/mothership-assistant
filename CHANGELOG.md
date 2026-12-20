@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.8 — Compact Workspace & UI Polish
+
+- Unified Warden campaign title, section navigation and connection status in one responsive header; removed the duplicate journal title row.
+- Both personal and shared journals now use one compact toolbar, with backups and personal notebook scope/legacy actions in the Notebook menu.
+- Desktop journals consume their available viewport; the document, notebook and properties scroll independently. Narrow screens retain a stacked, naturally scrolling layout.
+- Focus hides both side panels and temporary organization/template trays, with direct access to reopen them.
+- Compacted normal map and Map Studio headings, player campaign briefing, and Warden command navigation without changing immersive map controls.
+- No storage schema, publication, route or transport changes. See QA-v0.5.8.md for verification limits.
+
 ## 0.5.7 — Journaling Overhaul & Knowledge Management
 
 - Reading-first journal workspace with collapsible navigator, focus mode, optional properties and compact Companion styling.

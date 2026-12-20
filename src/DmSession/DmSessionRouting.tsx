@@ -77,10 +77,18 @@ export function DmSessionRouting({
   const isCrewMode = mode.mode === "DmSheet" || mode.mode === "DealDamage" || mode.mode === "ListAttacks" || mode.mode === "AddAttack";
 
   const isCampaignMode = mode.mode === "DmMissions" || mode.mode === "DmWorld" || mode.mode === "DmJournal" || mode.mode === "DmCampaignSessions" || mode.mode === "DmCampaignSettings";
+  const campaign = game.campaign;
+  const campaignTabs: {mode: Modes["mode"]; label:string; count?:number}[] = isCampaignMode ? [
+    {mode:"DmMissions",label:"Missions",count:campaign&&Array.isArray(campaign.missions)?campaign.missions.length:0},
+    {mode:"DmWorld",label:"World",count:campaign&&Array.isArray(campaign.world)?campaign.world.length:0},
+    {mode:"DmJournal",label:"Journal",count:campaign&&Array.isArray(campaign.journal)?campaign.journal.length:0},
+    {mode:"DmCampaignSessions",label:"Sessions",count:campaign&&Array.isArray(campaign.sessions)?campaign.sessions.length:0},
+    {mode:"DmCampaignSettings",label:"Settings"},
+  ] : [];
   if (mode.mode === "DmCommand") {
     content = <CommandCenter gameId={gameId} game={game} setGame={setGame} setMode={setMode} connections={connections} connectionStatus={connectionStatus} />;
   } else if (mode.mode === "DmMissions" || mode.mode === "DmWorld" || mode.mode === "DmJournal" || mode.mode === "DmCampaignSessions" || mode.mode === "DmCampaignSettings") {
-    content = <CampaignWorkspace gameId={gameId} game={game} setGame={setGame} setMode={setMode} mode={mode.mode} connections={connections} />;
+    content = <CampaignWorkspace gameId={gameId} game={game} setGame={setGame} mode={mode.mode} connections={connections} />;
   } else if (mode.mode === "DmMapStudio") {
     content = <MapStudio game={game} setGame={setGame} characters={characters} signal={mapSignal} onSignal={sendMapSignal} onRoll={()=>setMapRollOpen(true)}/>;
   } else if (mode.mode === "DmMaps") {
@@ -160,7 +168,11 @@ export function DmSessionRouting({
       />
       <main className="companion-app-workspace warden-workspace">
         <div className="warden-page-header">
-          <div className="min-w-0"><span className="warden-page-kicker">WARDEN / {mode.mode === "DmCommand" ? "COMMAND CENTER" : mode.mode === "DmCampaignSessions" ? "SESSIONS" : mode.mode === "DmCampaignSettings" ? "CAMPAIGN SETTINGS" : mode.mode === "DmSheet" ? "CREW" : mode.mode.replace(/^Dm/, "").replace(/([a-z])([A-Z])/g, "$1 $2").toUpperCase()}</span><h1>{mode.mode === "DmCommand" ? "Command Center" : game.title || "Warden session"}</h1></div>
+          <div className="workspace-heading-identity">
+            <h1 title={mode.mode==="DmCommand"?"Command Center":game.title || "Warden session"}>{mode.mode==="DmCommand"?"Command Center":game.title || "Warden session"}</h1>
+            {!isCampaignMode&&mode.mode!=="DmCommand"&&<span className="warden-page-kicker">{mode.mode === "DmSheet" ? "Crew" : mode.mode.replace(/^Dm/, "").replace(/([a-z])([A-Z])/g, "$1 $2")}</span>}
+          </div>
+          {isCampaignMode&&<nav className="campaign-tabs compact-section-nav" aria-label="Campaign sections">{campaignTabs.map(t=><button type="button" key={t.mode} className={t.mode===mode.mode?"is-active":""} aria-current={t.mode===mode.mode?"page":undefined} onClick={()=>setMode({mode:t.mode} as Modes)}>{t.label}{t.count!==undefined&&<span>{t.count}</span>}</button>)}</nav>}
           <button type="button" className="warden-live-status" onClick={() => setMode({ mode: "DmConnections" })}><span className={`connection-status-indicator ${connectionStatus === "connected" ? "is-ready" : "is-waiting"}`} />{connectionStatus === "connected" ? `${characters.length} online` : connectionStatus === "connecting" ? "Connecting" : "Reconnect"}</button>
         </div>
         <div className="warden-page-body"><RouteBoundary routeKey={mode.mode}><Suspense fallback={<p role="status">Loading workspace…</p>}>{content}</Suspense></RouteBoundary></div>

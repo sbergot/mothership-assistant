@@ -73,3 +73,9 @@
 .tool-calibrate,.tool-fogRect,.tool-fogPoly,.tool-placeLight{cursor:crosshair}
 .token-resize-handle{position:absolute;z-index:7;transform:translate(-50%,-50%);width:18px;height:18px;padding:0;line-height:1;background:#e4c578;color:#171b20;border:1px solid #111;cursor:nwse-resize;touch-action:none;border-radius:2px}
 .map-library-bar form .map-create-size{flex:0 0 auto;width:auto;min-width:76px;max-width:100px}
+
+/* Normal browsing only: preserve the immersive floating controls. */
+.map-workspace:not(.is-map-fullscreen) .map-heading{gap:6px 12px;flex-wrap:wrap}
+.map-workspace:not(.is-map-fullscreen) .map-heading>div:first-child{display:flex;align-items:baseline;gap:5px 12px;flex-wrap:wrap}
+.map-workspace:not(.is-map-fullscreen) .map-heading h1{font-size:1.25rem!important}
+.map-workspace:not(.is-map-fullscreen) .map-heading p{margin:0}

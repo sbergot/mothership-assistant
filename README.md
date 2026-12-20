@@ -2,6 +2,14 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.8 — Compact Workspace & UI Polish
+
+- **Warden:** campaign navigation now lives beside the campaign name and connection indicator. On smaller screens the section buttons wrap below it.
+- **Journal (both roles):** use the toolbar for common actions; open **Notebook menu** for backup import/export. In My notes, **Notebook scope & legacy data** now lives in that menu. Escape or clicking outside closes it.
+- **Focus** hides the notebook and properties; exit Focus restores them. Templates and Organize remain accessible. On desktop long notes scroll inside the reading/editing area rather than pushing the entire workspace down.
+- Normal map headers, player campaign briefing and command navigation also use less vertical space. Immersive map controls are unchanged.
+- See QA-v0.5.8.md for the test results and outstanding visual checks. Back up your existing data before updating.
+
 ## v0.5.5 — Compact Floating Workspace & Large Maps
 
 - Open Maps in immersive mode to choose a map from the compact selector or create a new map. Choose its initial size in the creation row (12 × 8 through 96 × 96).
