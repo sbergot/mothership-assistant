@@ -53,6 +53,7 @@ export type SyncMessage =
   | Message<"CampaignMapsRequest", {}>
   | Message<"CampaignMapsResponse", { maps: PublicMap[] }>
   | Message<"CampaignMapMove", MapMove>
+  | Message<"CampaignMapMoveResult", {accepted:boolean}>
   | Message<"CampaignMapPingRequest", MapSignalRequest>
   | Message<"CampaignMapSignal", MapSignalRequest>
   | Message<"MessageHistoryRequest", {}>

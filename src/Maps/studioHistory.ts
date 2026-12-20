@@ -5,7 +5,7 @@ export const emptyHistory=():MapHistory=>({past:[],future:[]});
 const equal=(a:unknown,b:unknown)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 export function createHistoryEntry(before:MapRecord,after:MapRecord,label:string,coalesce?:string,time=Date.now()):HistoryEntry{
  const changes:HistoryEntry["changes"]={};
- for(const k of Object.keys(before) as (keyof MapRecord)[])if(k!=="id"&&k!=="shared"&&!equal(before[k],after[k]))changes[k]={before:before[k],after:after[k]};
+ for(const k of [...new Set([...Object.keys(before),...Object.keys(after)])] as (keyof MapRecord)[])if(k!=="id"&&k!=="shared"&&!equal(before[k],after[k]))changes[k]={before:before[k],after:after[k]};
  return {label,time,coalesce,changes};
 }
 export function pushHistory(state:MapHistory,entry:HistoryEntry):MapHistory{

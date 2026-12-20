@@ -1,3 +1,4 @@
+import {TacticalSettingsPanel} from "./TacticalControls";
 import {MAX_GRID_CELLS,blankDimensions,mapSizes,presetDimensions} from "./mapDimensions";
 import {useEffect,useState} from "react";
 import type {Character,Game} from "Rules/types";
@@ -77,7 +78,7 @@ export function FogControls({map,change,advanced,setTool,audiences}:{map:MapReco
  const percent=(mask:string)=>Math.round(maskRuns(mask,true).reduce((n,r)=>n+r.length,0)/FOG_SIZE**2*100);
  const begin=(tool:MapTool,action:"reveal"|"hide")=>{advanced.setAction(action);if(!map.fog)change(m=>({...m,fog:true}));setTool(tool);};
  const apply=(region:FogRegion)=>{if(!map.fog)change(m=>({...m,fog:true}));advanced.fog(region,advanced.action==="reveal");};
- return <section className="advanced-section"><CSelect label="Fog audience" value={advanced.audience} options={audiences} onChange={advanced.setAudience}/><p className="map-hint">Everyone edits the default and all existing player layouts. Individual edits create a separate visibility profile. Player preview uses this audience.</p>
+ return <section className="advanced-section"><TacticalSettingsPanel map={map} change={change}/><CSelect label="Fog audience" value={advanced.audience} options={audiences} onChange={advanced.setAudience}/><p className="map-hint">Everyone edits the default and all existing player layouts. Individual edits create a separate visibility profile. Player preview uses this audience.</p>
   <div className="advanced-stats"><span><strong>{percent(p.visible)}%</strong> Visible</span><span><strong>{percent(p.explored)}%</strong> Explored</span></div>
   {map.fogState&&map.fogState.players.length>=40&&advanced.audience&&!map.fogState.players.some(p=>p.characterId===advanced.audience)&&<p role="alert" className="map-error">This map has 40 individual profiles. Reset an unused profile before creating another.</p>}
   <fieldset className="studio-fieldset" disabled={!editable(map.layers,"fog")||!!(map.fogState&&map.fogState.players.length>=40&&advanced.audience&&!map.fogState.players.some(p=>p.characterId===advanced.audience))}>
@@ -97,7 +98,7 @@ export function LightingControls({map,change,advanced,setTool}:{map:MapRecord;ch
  const patch=(v:Partial<Light>)=>change(m=>editable(m.layers,"lighting")?{...m,lighting:{...m.lighting,sources:m.lighting.sources.map(l=>l.id===source?.id?{...l,...v}:l)}}:m);
  const ambient=(n:number)=>change(m=>editable(m.layers,"lighting")?{...m,lighting:{...m.lighting,ambient:n}}:m);
  const names:Record<LightKind,string>={point:"Point light",flashlight:"Flashlight",emergency:"Emergency light",darkness:"Darkness zone"};
- return <fieldset className="studio-fieldset advanced-section" disabled={!editable(map.layers,"lighting")}><Slider label="Ambient light" value={map.lighting.ambient} change={ambient}/><div className="advanced-button-grid"><CButton onClick={()=>ambient(1)}>Normal light</CButton><CButton onClick={()=>ambient(.18)}>Emergency ambience</CButton></div>
+ return <fieldset className="studio-fieldset advanced-section" disabled={!editable(map.layers,"lighting")}><Slider label="Ambient light" value={map.lighting.ambient} change={ambient}/><div className="advanced-button-grid"><CButton onClick={()=>ambient(1)}>Normal light</CButton><CButton onClick={()=>ambient(.18)}>Emergency ambience</CButton><CButton onClick={()=>ambient(.45)}>Dim corridors</CButton><CButton onClick={()=>ambient(0)}>Blackout</CButton></div>
   <CSelect label="New light type" value={advanced.lightKind} options={Object.entries(names).map(([value,label])=>({value,label}))} onChange={v=>advanced.setLightKind(v as LightKind)}/><CButton variant="primary" disabled={map.lighting.sources.length>=80} onClick={()=>setTool("placeLight")}>Place light on map</CButton><p className="map-hint">Select a type, then click the canvas. Flashlights can follow tokens. Lighting does not automatically reveal fog or cast wall shadows.</p>
   <CSelect label="Light source" value={advanced.lightId} options={[{value:"",label:"Select a light"},...map.lighting.sources.map(l=>({value:l.id,label:l.name||names[l.kind]}))]} onChange={advanced.setLightId}/>
   {source&&<><CField label="Light name" value={source.name} onChange={name=>patch({name})}/><Check label="Light enabled" checked={source.enabled} change={enabled=>patch({enabled})}/><Check label="Share light with players" checked={source.shared} change={shared=>patch({shared})}/>

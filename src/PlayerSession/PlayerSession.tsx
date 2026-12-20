@@ -22,6 +22,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   const [messages, setMessages] = useState<StampedMessage[]>(() => [...initialQueue.values()]);
   const [sharedJournal,setSharedJournal]=useState<PublicJournalEntry[]>([]);
   const [mapSignal,setMapSignal]=useState<MapSignal|null>(null);
+  const [mapMoveResult,setMapMoveResult]=useState<{accepted:boolean;id:string}|null>(null);
   const [sharedMaps,setSharedMaps]=useState<PublicMap[]>([]);
   const [revealedElements, setRevealedElements] = useState<RevealedElement[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<SessionStatus>(sessionCode ? "connecting" : "offline");
@@ -69,7 +70,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   }
 
   useEffect(() => {
-    setMapSignal(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
+    setMapSignal(null);setMapMoveResult(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
     if (!sessionCode) { setConnectionStatus("offline"); return; }
     let lastHeard = Date.now();
     let heartbeatSupported = false;
@@ -78,7 +79,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
       onReset() {
         readyRef.current = false;
         heartbeatSupported = false;
-        setMapSignal(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
+        setMapSignal(null);setMapMoveResult(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
         connRef.current = null;
       },
       onOpen(peer, ready) {
@@ -126,6 +127,8 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
             setSharedJournal(parsePublicJournal(message.props?.entries));
           } else if (message.type === "CampaignMapSignal") {
             if(validSignal(message.props))setMapSignal(receivedSignal(message.props,uuidv4()));
+          } else if (message.type === "CampaignMapMoveResult") {
+            if(typeof message.props?.accepted==="boolean")setMapMoveResult({accepted:message.props.accepted,id:uuidv4()});
           } else if (message.type === "CampaignMapsResponse") {
             setSharedMaps(parsePublicMaps(message.props?.maps));
           } else if (message.type === "RevealedElementsResponse") {
@@ -166,7 +169,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
 
   function requestMapMove(move:MapMove){if(readyRef.current&&!sendSessionMessage(connRef.current,{type:"CampaignMapMove",props:move}))lifecycleRef.current?.lost("Map connection interrupted. Reconnecting…");}
   function sendMapSignal(request:MapSignalRequest){if(readyRef.current)sendSessionMessage(connRef.current,{type:"CampaignMapPingRequest",props:{...request,focus:false}});}
-  return { mapSignal,sendMapSignal,sharedMaps,sharedJournal,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
+  return { mapSignal,sendMapSignal,sharedMaps,sharedJournal,mapMoveResult,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
 }
 
 interface Props extends ReadWriteCharacter {
@@ -178,7 +181,7 @@ interface Props extends ReadWriteCharacter {
 }
 
 export function PlayerSession({ character, setCharacter, sessionCode, view, onViewChange, onHome, onSessionChange }: Props) {
-  const { mapSignal,sendMapSignal,sharedMaps,sharedJournal,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection } = usePlayerConnection(
+  const { mapSignal,sendMapSignal,sharedMaps,sharedJournal,mapMoveResult,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection } = usePlayerConnection(
     sessionCode,
     character,
     (updatedCharacter) => setCharacter(() => updatedCharacter)
@@ -225,6 +228,7 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
       mapSignal={mapSignal}
       sendMapSignal={sendMapSignal}
       sharedMaps={sharedMaps}
+      mapMoveResult={mapMoveResult}
       sharedJournal={sharedJournal}
       requestMapMove={requestMapMove}
       retryConnection={retryConnection}

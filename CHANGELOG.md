@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.6 — Tactical Maps & Exploration
+
+- Linked crew, NPC and hostile tokens can opt into live name, health and injury synchronization from Warden records. Player-facing health/status remains opt-in.
+- Tactical HUD in normal and immersive views: route planning, focus, health severity, dice, links, owner-only reveal and token-following flashlights.
+- Up to 32 waypoints, measured using calibrated grid/scale; route trail and Warden approval feedback. Host validates ownership, lock, fog coverage and optional wall/door collision.
+- Parent location hierarchy, map-to-map marker destinations and journal references, with no private map or journal IDs in recipient snapshots.
+- Owner-specific exploration radius and movement-triggered reveal; ambient lighting presets and directional flashlight follow.
+- Fixed Warden grid dimensions to match 96-cell Studio limits; undo tracks optional newly introduced map properties.
+- 13 new tactical tests; 142 total. Existing campaign data keys and dependencies retained.
+
 ## 0.5.5 — Compact Floating Workspace & Large Maps
 
 - Fixed inherited horizontal flex sizing in the fullscreen map library; selection is now first, compact creation controls fit below it, and map status owns a compact independent panel.

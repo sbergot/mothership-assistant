@@ -63,6 +63,7 @@ export function CharacterSheet({
   queueWarning = "",
   revealedElements = [],
   sharedMaps=[],
+  mapMoveResult=null,
   mapSignal,sendMapSignal,
   sharedJournal=[],
   requestMapMove=()=>{},
@@ -80,6 +81,7 @@ export function CharacterSheet({
   queueWarning?: string;
   revealedElements?: RevealedElement[];
   sharedMaps?:PublicMap[];
+  mapMoveResult?:{accepted:boolean;id:string}|null;
   mapSignal?:MapSignal|null;sendMapSignal?(request:MapSignalRequest):void;
   sharedJournal?:PublicJournalEntry[];
   requestMapMove?(move:MapMove):void;
@@ -280,7 +282,7 @@ export function CharacterSheet({
       />
 
       <main className="companion-app-workspace"><RouteBoundary routeKey={view}><Suspense fallback={<p role="status">Loading workspace…</p>}>
-        {view === "journal" ? <PlayerJournal key={character.id} character={character} sessionCode={sessionCode??""} shared={sharedJournal} connected={connectionStatus==="connected"} elements={revealedElements}/> : view === "maps" ? <PlayerMaps maps={sharedMaps} connected={connectionStatus==="connected"} characterId={character.id} move={requestMapMove} signal={mapSignal} onSignal={sendMapSignal} onRoll={()=>setMapRollOpen(true)}/> : view === "campaign" ? <PlayerCampaign elements={revealedElements} connected={connectionStatus === "connected"} /> : <div className="character-sheet-container" data-sheet-tab={sheetTab}>
+        {view === "journal" ? <PlayerJournal key={character.id} character={character} sessionCode={sessionCode??""} shared={sharedJournal} connected={connectionStatus==="connected"} elements={revealedElements}/> : view === "maps" ? <PlayerMaps moveResult={mapMoveResult} journal={sharedJournal} maps={sharedMaps} connected={connectionStatus==="connected"} characterId={character.id} move={requestMapMove} signal={mapSignal} onSignal={sendMapSignal} onRoll={()=>setMapRollOpen(true)}/> : view === "campaign" ? <PlayerCampaign elements={revealedElements} connected={connectionStatus === "connected"} /> : <div className="character-sheet-container" data-sheet-tab={sheetTab}>
           <div className="character-sheet-grid">
             <section id="character-sheet-character-panel" className="sheet-section sheet-character" aria-label="Character overview">
               <Identity character={character} setCharacter={setCharacter} />

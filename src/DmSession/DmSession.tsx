@@ -1,3 +1,4 @@
+import {syncLinkedTokens} from "Maps/tacticalState";
 import {uuidv4} from "Services/storageServices";
 import {canSignal,validSignal,receivedSignal,type MapSignal,type MapSignalRequest} from "Maps/mapSignals";
 import {projectJournal} from "Journal/journalState";
@@ -178,12 +179,13 @@ function useDmConnection(
   async function sendMaps(id:string,channel:DataConnection){
     const info=records.current.get(id),characterId=info?.character?.id,revision=privateMaps.current;
     if(info?.state!=="opened"||!characterId||!channel.open)return;
-    const maps=await projectMaps(revision.maps,undefined,characterId);
+    const journals=privateJournal.current;
+    const maps=await projectMaps(revision.maps,undefined,characterId,new Set(projectJournal(journals.campaign,characterId).map(n=>n.id)));
     // A slower redaction must never undo a newer concealment or cross a reconnect.
-    if(privateMaps.current!==revision||channels.current.get(id)!==channel||records.current.get(id)?.state!=="opened"||records.current.get(id)?.character?.id!==characterId||!channel.open)return;
+    if(privateJournal.current!==journals||privateMaps.current!==revision||channels.current.get(id)!==channel||records.current.get(id)?.state!=="opened"||records.current.get(id)?.character?.id!==characterId||!channel.open)return;
     sendSessionMessage(channel,{type:"CampaignMapsResponse",props:{maps}});
   }
-  useEffect(()=>{for(const [id,channel] of channels.current)void sendMaps(id,channel);},[mapKey]);
+  useEffect(()=>{for(const [id,channel] of channels.current)void sendMaps(id,channel);},[mapKey,journalKey]);
 
   function sendMapSignal(request:MapSignalRequest,sender?:string){
     if(!validSignal(request))return;
@@ -282,7 +284,7 @@ function useDmConnection(
           const characterId=records.current.get(id)?.character?.id;if(characterId)sendMapSignal(message.props,characterId);
         } else if (message.type === "CampaignMapMove") {
           const characterId=records.current.get(id)?.character?.id;
-          if(characterId)setGameRef.current(g=>{const c=normalizeCampaign(g.campaign),maps=movePlayerToken(c.maps,characterId,message.props);return maps===c.maps?g:{...g,campaign:{...c,maps}};});
+          if(characterId){let accepted=false;setGameRef.current(g=>{const c=normalizeCampaign(g.campaign),maps=movePlayerToken(c.maps,characterId,message.props);accepted=maps!==c.maps;return accepted?{...g,campaign:{...c,maps}}:g;});sendSessionMessage(channel,{type:"CampaignMapMoveResult",props:{accepted}});}
         } else if (message.type === "SessionPing") {
           sendSessionMessage(channel, { type: "SessionPong", props: {} });
         } else if (isStampedMessage(message)) {
@@ -440,6 +442,10 @@ export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }:
     .filter((connection) => connection.state === "opened")
     .map((connection) => connection.character)
     .filter((character): character is Character => character !== null);
+
+  const linkedEntities=[...characters.map(c=>({id:c.id,name:c.name,kind:"crew" as const,health:c.health,maxHealth:c.maxHealth,wounds:c.wounds})),...game.npcs.map(n=>({id:n.id,name:n.name,kind:"npc" as const,wounds:n.wounds})),...game.monsters.map(n=>({id:n.id,name:n.name,kind:"hostile" as const,health:n.health,maxHealth:n.maxHealth,wounds:n.wounds}))];
+  const linkedKey=JSON.stringify(linkedEntities),linkedMapsKey=JSON.stringify(game.campaign?.maps??[]);
+  useEffect(()=>{setGame(g=>{const c=normalizeCampaign(g.campaign),maps=syncLinkedTokens(c.maps,linkedEntities);return maps===c.maps?g:updateCampaign(g,old=>({...old,maps}));});},[linkedKey,linkedMapsKey]);
 
   // Record attendance throughout an active campaign session, including mid-session joins.
   const playing = normalizeCampaign(game.campaign).sessions.find(s => s.phase === "active");

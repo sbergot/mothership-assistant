@@ -1,0 +1,14 @@
+.tactical-hud{gap:.4rem;flex-wrap:wrap;max-width:min(90vw,760px)}
+.tactical-inline{position:relative!important;inset:auto!important;transform:none!important;margin:.5rem 0;max-width:100%;display:flex;background:#252b30;color:#f5f0e5;border:1px solid #5b6065;padding:.5rem;border-radius:4px;align-items:center}
+.tactical-inline button,.tactical-route-bar button{background:#31383e;color:#f5f0e5;border:1px solid #62676b;padding:.35rem .55rem;border-radius:3px}
+.tactical-hud button[aria-pressed=true]{background:#e5c477;color:#15191e}
+.tactical-status{color:#ffd08c;font-weight:600}
+.tactical-path{pointer-events:none}
+.tactical-route-bar{background:#252b30;color:#f5f0e5;flex-wrap:wrap}
+.tactical-links{display:grid;gap:.45rem;margin:.5rem 0;padding:.6rem;border:1px solid currentColor;border-color:#7c828555;border-radius:4px}
+.tactical-links summary{cursor:pointer;font-weight:700}
+.tactical-journal{white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto;line-height:1.45}
+.tactical-notice{flex-basis:100%;font-size:12px;color:#e4c578!important}
+.tactical-health[data-health="critical"]{color:#ff8378!important}
+.tactical-health[data-health="low"]{color:#ffd08c!important}
+.tactical-health[data-health="normal"]{color:#9fe0bb!important}

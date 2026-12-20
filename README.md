@@ -370,3 +370,11 @@ The release archive does not redistribute typeface binaries. Retain the `public/
 - Try a missing character/game URL; the application should show a recovery screen, not crash.
 - Open a weapon action modal, roll, and verify the result in the dialog and the optional chat history. Check that the modal does not navigate away from its workspace.
 - Join a live Warden session, navigate between player views and verify the connection is not recreated. Refresh the player URL and verify the join attempt uses the same session code. Leave through Main menu and verify peer cleanup.
+
+## v0.5.6 — Tactical Maps & Exploration
+
+- In **Warden Maps / Map Studio**, place a crew/NPC/hostile marker, select a linked entity and enable synchronization. Enable health display only when that information should be public. Player movement is separately authorized per crew token.
+- Select a token, click **Route**, click waypoints, then **Confirm move**. Undo individual points or cancel before committing. Distances use the map's calibrated scale. Warden movement can override physical obstacles; player routes honor the optional wall and closed-door setting.
+- In Map settings, expand **Map hierarchy & journal** to assign parent locations and journal entries. Marker inspectors support destinations and journal references; published players only see authorized targets.
+- Under Exploration, expand **Tactical exploration** to set movement-triggered owner-only reveal, radius and wall blocking. Reveal nearby and flashlight toggles are in the selected token HUD. A flashlight follows the token and its last movement direction. Lighting changes do not replace fog privacy.
+- Existing v0.5.5 maps load with tactical settings off. Older entity links can opt into synchronization individually. Update all clients together. See **QA-v0.5.6.md** for test scope and limitations.

@@ -1,3 +1,4 @@
+import {normalizeTactical,normalizedPath,movementRoute,routeVisible,routeBlocked,applyRoute,type TacticalSettings} from "./tacticalState";
 import {MAX_GRID_CELLS,MAX_CANVAS_SIZE,MAX_RASTER_SIZE,presetDimensions} from "./mapDimensions";
 import {snapTokenPoint} from "./tokenFootprint";
 import {normalizeCalibration,snapGrid,type GridCalibration} from "./gridState";
@@ -9,8 +10,9 @@ import { uuidv4 } from "Services/storageServices";
 export type MarkerKind = "pin" | "crew" | "npc" | "hostile" | "object";
 export type MapKind = "deck" | "tactical" | "location" | "system";
 export type Point = { x:number; y:number };
-export type Marker = Point & {id:string; kind:MarkerKind; label:string; details:string; notes:string; shared:boolean; characterId:string; movable:boolean; style:TokenStyle};
+export type Marker = Point & {id:string; kind:MarkerKind; label:string; details:string; notes:string; shared:boolean; characterId:string; movable:boolean; style:TokenStyle; liveLink?:boolean; linkedStatus?:string; lastPath?:Point[]; journalId?:string; targetMapId?:string};
 export interface MapRecord {
+  parentId?:string; journalId?:string; tactical?:TacticalSettings;
   id:string; name:string; kind:MapKind; description:string; notes:string; shared:boolean;
   image:string; width:number; height:number; cols:number; rows:number; grid:boolean; snap:boolean;
   fog:boolean; revealed:string[]; markers:Marker[];
@@ -18,7 +20,7 @@ export interface MapRecord {
 }
 export type PublicMarker = Omit<Marker,"notes"|"shared">;
 export type PublicMap = Omit<MapRecord,"notes"|"shared"|"markers"> & {markers:PublicMarker[]};
-export type MapMove = Point & {mapId:string; markerId:string};
+export type MapMove = Point & {mapId:string; markerId:string; path?:Point[]};
 export const MAP_IMAGE_LIMIT = 400000;
 export const CAMPAIGN_IMAGE_LIMIT = 1600000;
 const record = (v:unknown):Record<string,unknown> => v && typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
@@ -45,10 +47,10 @@ export function normalizeMaps(value:unknown):MapRecord[] {
       const m=record(rawMarker),id=str(m.id);
       if(!id||markerIds.has(id))return [];
       markerIds.add(id);
-      return [{id,kind:kinds.includes(m.kind as MarkerKind)?m.kind as MarkerKind:"pin",label:str(m.label),details:str(m.details),notes:str(m.notes),shared:m.shared===true,characterId:str(m.characterId),movable:m.movable===true,x:clamp(m.x,0,1,.5),y:clamp(m.y,0,1,.5),style:normalizeTokenStyle(m.style)}];
+      return [{id,kind:kinds.includes(m.kind as MarkerKind)?m.kind as MarkerKind:"pin",label:str(m.label),details:str(m.details),notes:str(m.notes),shared:m.shared===true,characterId:str(m.characterId),movable:m.movable===true,x:clamp(m.x,0,1,.5),y:clamp(m.y,0,1,.5),style:normalizeTokenStyle(m.style),...(typeof m.liveLink==="boolean"?{liveLink:m.liveLink}:{}),...(str(m.linkedStatus)?{linkedStatus:txt(m.linkedStatus,80)}:{}),...(normalizedPath(m.lastPath)?{lastPath:normalizedPath(m.lastPath)}:{}),...(str(m.journalId)?{journalId:txt(m.journalId,100)}:{}),...(str(m.targetMapId)?{targetMapId:txt(m.targetMapId,100)}:{})}];
     }):[];
     const image=str(r.image);
-    return [{id,name:str(r.name),kind:mapKinds.includes(r.kind as MapKind)?r.kind as MapKind:"deck",description:str(r.description),notes:str(r.notes),shared:r.shared===true,image:image.length<=MAP_IMAGE_LIMIT&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)?image:"",width:Math.floor(clamp(r.width,1,image?MAX_RASTER_SIZE:MAX_CANVAS_SIZE,1200)),height:Math.floor(clamp(r.height,1,image?MAX_RASTER_SIZE:MAX_CANVAS_SIZE,800)),cols,rows,grid:r.grid!==false,snap:r.snap!==false,fog:r.fog===true,revealed,markers,layers:normalizeLayers(r.layers),elements:normalizeElements(r.elements),gridMode:["square","hex","none"].includes(String(r.gridMode))?r.gridMode as GridMode:r.grid===false?"none":"square",gridColor:color(r.gridColor,"#c0d0d0"),gridOpacity:num(r.gridOpacity,0,1,.47),scale:num(r.scale,.01,100000,1),unit:txt(r.unit,20)||"cells",calibration:normalizeCalibration(r.calibration),fogState:normalizeFog(r.fogState),lighting:normalizeLighting(r.lighting)}];
+    return [{id,...(str(r.parentId)&&r.parentId!==id?{parentId:txt(r.parentId,100)}:{}),...(str(r.journalId)?{journalId:txt(r.journalId,100)}:{}),...(r.tactical?{tactical:normalizeTactical(r.tactical)}:{}),name:str(r.name),kind:mapKinds.includes(r.kind as MapKind)?r.kind as MapKind:"deck",description:str(r.description),notes:str(r.notes),shared:r.shared===true,image:image.length<=MAP_IMAGE_LIMIT&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image)?image:"",width:Math.floor(clamp(r.width,1,image?MAX_RASTER_SIZE:MAX_CANVAS_SIZE,1200)),height:Math.floor(clamp(r.height,1,image?MAX_RASTER_SIZE:MAX_CANVAS_SIZE,800)),cols,rows,grid:r.grid!==false,snap:r.snap!==false,fog:r.fog===true,revealed,markers,layers:normalizeLayers(r.layers),elements:normalizeElements(r.elements),gridMode:["square","hex","none"].includes(String(r.gridMode))?r.gridMode as GridMode:r.grid===false?"none":"square",gridColor:color(r.gridColor,"#c0d0d0"),gridOpacity:num(r.gridOpacity,0,1,.47),scale:num(r.scale,.01,100000,1),unit:txt(r.unit,20)||"cells",calibration:normalizeCalibration(r.calibration),fogState:normalizeFog(r.fogState),lighting:normalizeLighting(r.lighting)}];
   });
 }
 export function cellAt(m:Pick<MapRecord,"cols"|"rows">,p:Point):string {
@@ -68,18 +70,18 @@ export function movePlayerToken(maps:MapRecord[],characterId:string,move:MapMove
   const map=maps.find(m=>m.id===move.mapId&&m.shared);
   const marker=map?.markers.find(m=>m.id===move.markerId&&m.shared&&m.kind==="crew"&&m.characterId===characterId&&m.movable&&!m.style.locked);
   if(!map||!marker||map.fogState&&fogProfile(map,characterId).hiddenLayers.includes("tokens")||!map.layers.tokens.visible||map.layers.tokens.locked||map.layers.tokens.opacity===0||!isVisible(map,marker,characterId))return maps;
-  const p=snapTokenPoint(map,move,marker.style);
-  if(!isVisible(map,p,characterId))return maps;
-  return maps.map(m=>m===map?{...m,markers:m.markers.map(t=>t===marker?{...t,...p}:t)}:m);
+  const route=movementRoute(map,marker,move);
+  if(!route||!routeVisible(map,route,characterId)||routeBlocked(map,route))return maps;
+  return maps.map(m=>m===map?applyRoute(map,marker,route):m);
 }
-function metadata(m:MapRecord,image:string):PublicMap {
+function metadata(m:MapRecord,image:string,mapIds:Set<string>,journalIds:Set<string>):PublicMap {
   const layers=normalizeLayers(m.layers);
   // GM notes are never sent. A hidden layer has no player geometry or original pixels.
   layers.notes={visible:false,opacity:0,locked:true};
   layers.fog={visible:true,opacity:1,locked:true};
-  return {id:m.id,name:m.name,kind:m.kind,description:m.description,image:layers.background.visible&&layers.background.opacity>0?image:"",width:m.width,height:m.height,cols:m.cols,rows:m.rows,grid:m.grid,snap:m.snap,fog:m.fog,revealed:m.fog&&!m.fogState?m.revealed:[],layers,gridMode:m.gridMode,gridColor:m.gridColor,gridOpacity:m.gridOpacity,scale:m.scale,unit:m.unit,calibration:m.calibration,fogState:m.fogState?{base:{...m.fogState.base,hiddenLayers:[]},players:[]}:null,lighting:publicLighting(m),
+  return {id:m.id,...(m.parentId&&mapIds.has(m.parentId)?{parentId:m.parentId}:{}),...(m.journalId&&journalIds.has(m.journalId)?{journalId:m.journalId}:{}),...(m.tactical?{tactical:{...m.tactical,autoExplore:false}}:{}),name:m.name,kind:m.kind,description:m.description,image:layers.background.visible&&layers.background.opacity>0?image:"",width:m.width,height:m.height,cols:m.cols,rows:m.rows,grid:m.grid,snap:m.snap,fog:m.fog,revealed:m.fog&&!m.fogState?m.revealed:[],layers,gridMode:m.gridMode,gridColor:m.gridColor,gridOpacity:m.gridOpacity,scale:m.scale,unit:m.unit,calibration:m.calibration,fogState:m.fogState?{base:{...m.fogState.base,hiddenLayers:[]},players:[]}:null,lighting:publicLighting(m),
     elements:m.elements.filter(e=>e.shared&&!e.hidden&&(e.opacity??1)>0&&e.layer!=="notes"&&layers[e.layer].visible&&layers[e.layer].opacity>0&&(m.fogState?elementMaskVisible(e,m):elementRevealed(e,m))).map(({group,name,locked,hidden,...e})=>e),
-    markers:m.markers.filter(t=>layers.tokens.visible&&layers.tokens.opacity>0&&t.shared&&isVisible(m,t)).map(t=>({id:t.id,x:t.x,y:t.y,kind:t.kind,label:t.label,details:t.details,characterId:t.kind==="crew"?t.characterId:"",movable:t.kind==="crew"&&t.movable&&!t.style.locked&&!layers.tokens.locked,style:{...t.style,assetId:"",sourceId:"",health:t.style.showHealth?t.style.health:0,maxHealth:t.style.showHealth?t.style.maxHealth:1}}))};
+    markers:m.markers.filter(t=>layers.tokens.visible&&layers.tokens.opacity>0&&t.shared&&isVisible(m,t)).map(t=>({id:t.id,...(t.targetMapId&&mapIds.has(t.targetMapId)?{targetMapId:t.targetMapId}:{}),...(t.journalId&&journalIds.has(t.journalId)?{journalId:t.journalId}:{}),...(t.linkedStatus&&t.style.showHealth?{linkedStatus:t.linkedStatus}:{}),...(t.lastPath?.length&&Math.abs(t.lastPath[t.lastPath.length-1].x-t.x)<1e-6&&Math.abs(t.lastPath[t.lastPath.length-1].y-t.y)<1e-6&&routeVisible(m,t.lastPath)?{lastPath:t.lastPath}:{}),x:t.x,y:t.y,kind:t.kind,label:t.label,details:t.details,characterId:t.kind==="crew"?t.characterId:"",movable:t.kind==="crew"&&t.movable&&!t.style.locked&&!layers.tokens.locked,style:{...t.style,assetId:"",sourceId:"",health:t.style.showHealth?t.style.health:0,maxHealth:t.style.showHealth?t.style.maxHealth:1}}))};
 }
 /** Construct a recipient-specific view before encoding any background or serializing objects. */
 export function recipientMap(m:MapRecord,characterId=""):MapRecord {
@@ -88,14 +90,15 @@ export function recipientMap(m:MapRecord,characterId=""):MapRecord {
   for(const key of p.hiddenLayers)layers[key]={visible:false,opacity:0,locked:true};
   return {...m,layers,revealed:[],fogState:{base:p,players:[]}};
 }
-export function publicMapMetadata(maps:MapRecord[],characterId=""):PublicMap[] {
-  return maps.filter(m=>m.shared).map(m=>recipientMap(m,characterId)).map(m=>metadata(m,m.fog?"":m.image));
+export function publicMapMetadata(maps:MapRecord[],characterId="",journalIds:Set<string>=new Set()):PublicMap[] {
+  const ids=new Set(maps.filter(m=>m.shared).map(m=>m.id));return maps.filter(m=>m.shared).map(m=>recipientMap(m,characterId)).map(m=>metadata(m,m.fog?"":m.image,ids,journalIds));
 }
-export async function projectMaps(maps:MapRecord[],redact:(map:MapRecord)=>Promise<string>=redactImage,characterId=""):Promise<PublicMap[]> {
+export async function projectMaps(maps:MapRecord[],redact:(map:MapRecord)=>Promise<string>=redactImage,characterId="",journalIds:Set<string>=new Set()):Promise<PublicMap[]> {
+  const ids=new Set(maps.filter(m=>m.shared).map(m=>m.id));
   return Promise.all(maps.filter(m=>m.shared).map(m=>recipientMap(m,characterId)).map(async m=>{
     let image=m.fog?"":m.image;
     if(m.fog&&m.layers.background.visible&&m.layers.background.opacity>0&&m.image&&(m.fogState?m.fogState.base.visible!==EMPTY_MASK:m.revealed.length>0)) {try{image=await redact(m);}catch{image="";}}
-    return metadata(m,image);
+    return metadata(m,image,ids,journalIds);
   }));
 }
 const imageCache=new Map<string,string>();
@@ -150,5 +153,6 @@ export async function readMapImage(file:File):Promise<{image:string;width:number
 export function parsePublicMaps(value:unknown):PublicMap[] {
   if(!Array.isArray(value))return [];
   const maps=normalizeMaps(value.map(raw=>{const r=record(raw);return {...r,shared:true,markers:Array.isArray(r.markers)?r.markers.map(m=>({...record(m),shared:true})):[]};}));
-  return maps.map(m=>recipientMap(m)).map(m=>metadata(m,m.image));
+  const ids=new Set(maps.map(m=>m.id)),journals=new Set(maps.flatMap(m=>[m.journalId,...m.markers.map(t=>t.journalId)].filter((id):id is string=>!!id)));
+  return maps.map(m=>recipientMap(m)).map(m=>metadata(m,m.image,ids,journals));
 }
