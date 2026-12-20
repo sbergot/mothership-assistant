@@ -9,10 +9,10 @@ export type Layers = Record<LayerKey,Layer>;
 export type GridMode = "square"|"hex"|"none";
 export const elementKinds=["draw","wall","room","polygon","door","paint","text","stamp","light"] as const;
 export type ElementKind=typeof elementKinds[number];
-export type MapElement={id:string;kind:ElementKind;layer:LayerKey;points:Point[];color:string;size:number;text:string;open:boolean;shared:boolean;stamp:string;name?:string;locked?:boolean;hidden?:boolean;opacity?:number;group?:string;doorType?:string;wallStyle?:string};
+export type MapElement={id:string;kind:ElementKind;layer:LayerKey;points:Point[];color:string;size:number;text:string;open:boolean;shared:boolean;stamp:string;name?:string;locked?:boolean;hidden?:boolean;opacity?:number;group?:string;doorType?:string;wallStyle?:string;material?:"deck"|"medical"|"grate"|"hazard"|"cargo";facing?:number};
 export type TokenStyle={image:string;assetId:string;size:number;widthCells:number;heightCells:number;rotation:number;showLabel:boolean;border:string;color:string;showHealth:boolean;health:number;maxHealth:number;status:string;locked:boolean;sourceId:string};
 export const toolLayer:Record<ElementKind,LayerKey>={draw:"notes",wall:"walls",room:"terrain",polygon:"terrain",door:"doors",paint:"terrain",text:"notes",stamp:"objects",light:"lighting"};
-export const stamps=["Crate","Terminal","Bed","Table","Tank","Airlock","Hazard","Locker","Reactor","Scanner","Console","Bio pod","Generator","Tool rack","Cargo","Med station"];
+export const stamps=["Crate","Terminal","Bed","Table","Tank","Airlock","Hazard","Locker","Reactor","Scanner","Console","Bio pod","Generator","Tool rack","Cargo","Med station","Bunk","Workstation","Control chair","Life support","Medical bed","Fabricator","Lab bench","Bulkhead console","Storage rack","Table bench","Crew locker","Air scrubber","Shower"];
 export const colors=["#9ca8aa","#d7dedb","#56676c","#b2b99b","#a07049","#743c37","#d7b24e","#6094a7","#97bc97","#e5e3d9"];
 export const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 export const num=(v:unknown,min:number,max:number,fallback:number)=>typeof v==="number"&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
@@ -37,7 +37,7 @@ export function normalizeElements(v:unknown):MapElement[]{
   if(!id||seen.has(id)||!elementKinds.includes(kind)||!layerKeys.includes(layer)||["background","tokens","fog"].includes(layer))return [];
   const points=Array.isArray(r.points)?r.points.slice(0,500).map(p=>{const o=obj(p);return {x:num(o.x,0,1,.5),y:num(o.y,0,1,.5)};}):[];
   if(!points.length||(["room","wall","door"].includes(kind)&&points.length<2)||kind==="polygon"&&points.length<3)return [];
-  seen.add(id);return [{id,kind,layer,points,color:color(r.color),size:num(r.size,1,40,5),text:kind==="text"?txt(r.text,200):"",open:kind==="door"&&r.open===true,shared:r.shared===true&&layer!=="notes",stamp:kind==="stamp"?(stamps.includes(String(r.stamp))?String(r.stamp):"Crate"):"",...(r.name?{name:txt(r.name,100)}:{}),...(r.locked===true?{locked:true}:{}),...(r.hidden===true?{hidden:true}:{}),...(typeof r.opacity==="number"?{opacity:num(r.opacity,0,1,1)}:{}),...(r.group?{group:txt(r.group,100)}:{}),...(r.doorType?{doorType:txt(r.doorType,30)}:{}),...(r.wallStyle?{wallStyle:txt(r.wallStyle,30)}:{})}];
+  seen.add(id);return [{id,kind,layer,points,color:color(r.color),size:num(r.size,1,40,5),text:kind==="text"?txt(r.text,200):"",open:kind==="door"&&r.open===true,shared:r.shared===true&&layer!=="notes",stamp:kind==="stamp"?(stamps.includes(String(r.stamp))?String(r.stamp):"Crate"):"",...(r.name?{name:txt(r.name,100)}:{}),...(r.locked===true?{locked:true}:{}),...(r.hidden===true?{hidden:true}:{}),...(typeof r.opacity==="number"?{opacity:num(r.opacity,0,1,1)}:{}),...(r.group?{group:txt(r.group,100)}:{}),...(r.doorType?{doorType:txt(r.doorType,30)}:{}),...(r.wallStyle?{wallStyle:txt(r.wallStyle,30)}:{}),...(["deck","medical","grate","hazard","cargo"].includes(String(r.material))?{material:r.material as MapElement["material"]}:{}),...(typeof r.facing==="number"?{facing:num(r.facing,-360,360,0)}:{})}];
  });
 }
 export function editable(layers:Layers,key:LayerKey){return layers[key].visible&&!layers[key].locked;}
@@ -55,7 +55,7 @@ export function snapHex(cols:number,rows:number,p:Point):Point{
 }
 export function elementRevealed(e:MapElement,m:{fog:boolean;revealed:string[];cols:number;rows:number}){
  if(!m.fog)return true;
- const padding=e.kind==="stamp"||e.kind==="light"?e.size/100:e.kind==="text"?.08:e.kind==="paint"?e.size*2/1000:e.size/1000;
+ const padding=e.kind==="stamp"||e.kind==="light"?e.size/100:e.kind==="text"?.08:e.kind==="paint"?e.size*2/1000:e.kind==="door"?Math.max(.018,(e.size+14)/1000):e.kind==="wall"&&e.wallStyle==="bulkhead"?(e.size+7)/1000:e.size/1000;
  const xs=e.points.map(p=>p.x),ys=e.points.map(p=>p.y);
  const minX=Math.max(0,Math.floor((Math.min(...xs)-padding)*m.cols)),maxX=Math.min(m.cols-1,Math.floor((Math.max(...xs)+padding)*m.cols));
  const minY=Math.max(0,Math.floor((Math.min(...ys)-padding)*m.rows)),maxY=Math.min(m.rows-1,Math.floor((Math.max(...ys)+padding)*m.rows));

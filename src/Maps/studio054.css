@@ -1,0 +1,23 @@
+.studio-build-section{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid #838c8d55;min-width:0}
+.studio-build-section:last-child{border-bottom:0}
+.studio-room-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:420px;overflow:auto}
+.studio-room-gallery button{display:grid;gap:3px;min-width:0;padding:4px;background:#20282e;color:#e9e9df;border:1px solid #68747a;cursor:pointer;text-align:left;font:inherit;border-radius:3px}
+.studio-room-gallery button.is-active{border-color:#e4c578;box-shadow:inset 0 0 0 1px #e4c578;color:#f6dfa0}
+.studio-room-gallery button span{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.studio-room-gallery button small{font-size:11px;color:#b8c5c6}
+.studio-room-thumbnail{position:relative;aspect-ratio:4/3;background:#152025;overflow:hidden}
+.studio-inline-btn{background:#37434a;color:#eee9d9;border:1px solid #6f7a7f;padding:5px 8px;cursor:pointer;font:inherit}
+.studio-placement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.studio-construction-status{background:#1d3335;color:#bde5d9;border:1px solid #6b9b91;padding:7px 10px;font-size:13px;font-weight:600}
+.studio-construction-status.is-invalid{background:#3f292a;color:#f4c7b9;border-color:#a66b62}
+.is-map-fullscreen .studio-construction-status{position:absolute;bottom:75px;left:50%;transform:translateX(-50%);z-index:16;max-width:90vw;pointer-events:none;border-radius:4px}
+.studio-asset-ghost{position:absolute;transform:translate(-50%,-50%);outline:2px dashed #e4c578;background:#c9e6d11c;opacity:.78;pointer-events:none;z-index:8}
+.studio-asset-ghost img{width:100%;height:100%;object-fit:contain}
+.studio-history-row{font-size:12px;padding:5px 7px;border-left:2px solid #bca360;background:#7d8b8b14}
+.map-viewport.tool-smartRoom,.map-viewport.tool-module,.map-viewport.tool-assetPlace{cursor:crosshair}
+.studio-workspace .map-geometry-shape.is-editable{cursor:pointer}
+body.map-immersive-active [data-floating-id=inspector] .studio-room-gallery button.is-active{background:#303e41!important;color:#f1d58a!important;border-color:#e4c578!important}
+body.map-immersive-active [data-floating-id=inspector] .studio-room-gallery button{background:#1e272d!important;color:#e6e8df!important}
+.studio-canvas-controls .studio-field input[type=number]{width:68px;min-width:0}
+.studio-canvas-controls .studio-field{white-space:nowrap}
+.map-viewport.tool-stamp{cursor:crosshair}

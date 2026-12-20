@@ -8,10 +8,10 @@ export function selectBox(elements:MapElement[],a:Point,b:Point){const x=Math.mi
 export function transformObjects(elements:MapElement[],scale:number,angle:number,aspect=1){
  const b=bounds(elements),cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2,rad=angle*Math.PI/180;
  const transformed=elements.map(e=>{
-  const room=e.kind==="room"&&angle!==0;
+  const room=e.kind==="room"&&angle%90!==0;
   const box=room?bounds([e]):null;
   const points=box?[{x:box.left,y:box.top},{x:box.right,y:box.top},{x:box.right,y:box.bottom},{x:box.left,y:box.bottom}]:e.points;
-  return {...e,kind:room?"polygon" as const:e.kind,points:points.map(p=>{const x=(p.x-cx)*scale*aspect,y=(p.y-cy)*scale;return {x:cx+(x*Math.cos(rad)-y*Math.sin(rad))/aspect,y:cy+x*Math.sin(rad)+y*Math.cos(rad)};})};
+  return {...e,...(e.kind==="stamp"&&e.points.length===2?{facing:((e.facing??0)+angle)%360}:{}),kind:room?"polygon" as const:e.kind,points:points.map(p=>{const x=(p.x-cx)*scale*aspect,y=(p.y-cy)*scale;return {x:cx+(x*Math.cos(rad)-y*Math.sin(rad))/aspect,y:cy+x*Math.sin(rad)+y*Math.cos(rad)};})};
  });
  // Keep the entire selection inside the map; refuse a transform too large to fit instead of distorting its geometry.
  const t=bounds(transformed);if(t.right-t.left>1||t.bottom-t.top>1)return elements;

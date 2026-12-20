@@ -2,6 +2,23 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.4 — Intelligent Map Studio
+
+### Build a ship interior
+
+1. Open **Warden → Map Studio** and create or select a map. Calibrate its grid first if you imported a deck plan.
+2. Select **Smart room** or open the **Build** inspector tab. Choose a compartment type, entrance, furnishings, and optional opposite exit. Drag the room footprint on the canvas. The preview shows its layout and flags invalid sizes/overlaps. Corridors choose opposing ends along their length; airlocks always have two hatches.
+3. Enable **Connect adjacent room** to reuse matching straight bulkheads and cut an opening where the new hatch meets an unlocked wall. Align rooms to the same grid. Generated rooms are private until explicitly shared.
+4. Use **Select** and click a wall, hatch or fixture. Auto layer select (on by default) switches to the correct visible, unlocked layer. Click the cyan vertices to adjust a wall, use **Insert midpoint** to split a segment, or drag an endpoint to a nearby joint. Turn off **Connected joints** for independent edits.
+5. For a manually drawn hatch, select Door, leave **Anchor to wall** on, and drag along one wall segment; turn it off for an independent door. Open/close doors in their properties.
+6. Click **Select complete module** in a component's properties to move, rotate (90°) or duplicate the module together. Use Build → Save selection as module, then Place module on map to preview and repeat reusable structures. Saved modules are local templates; they retain normalized geometry dimensions, so use comparable grid calibration for consistent scale across maps.
+7. For individual furniture use **Stamp**, configure footprint dimensions in cells and rotate as needed. For imported images use Assets → Placement and Place token; preview before committing or drag and drop. Token sizes are measured in map cells, not screen pixels.
+8. Undo/redo in the toolbar or Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z works per map during the open Studio session. Multi-part construction and hatch cuts are single transactions. History refuses to overwrite a conflicting newer change.
+
+Smart rooms are procedural rectangular deck plans, not photorealistic renders or a ship-wide architectural solver. Existing floor and wall layouts remain editable. Shared boundaries are reused, not duplicated into independently owned walls for each room. Fog projection remains fail-closed and private objects are excluded from player data.
+
+See **QA-v0.5.4.md** for verification and limits.
+
 ## v0.5.3 — Professional Interaction & Workspace
 
 ### Quick start

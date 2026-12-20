@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.4 — Intelligent Map Studio
+
+- Fixed wall picking with screen-space hit tolerance and structure priority over floors, optional automatic layer switching, and clear vertex handles.
+- Weld wall endpoints and T-junctions; move coincident wall/door vertices together, protecting locked and hidden neighbors; insert intermediate vertices and cut real wall openings for anchored hatches.
+- New Build inspector with nine original procedural ship room presets, furnished/unfurnished layouts, calibrated dimensions, clearance-aware fixtures, hatch entrances, adjacent straight-wall reuse, and live validation.
+- Original deck materials and technical top-down furniture art; independently editable floor, wall, hatch and furniture records with bulkhead style.
+- Explicit complete-module selection, local reusable cross-layer construction presets, rotated hover previews and repeat placement.
+- Configurable furniture and token footprints, asset rotation, previews and repeat token placement.
+- Per-map transactional undo/redo with coalescing for continuous setting edits, bounded history, no-op detection, normalized records and conflict protection.
+- Smart rooms, modules and new furniture stamps are private by default. Existing fog and player projection retained; conservative padding for wider new bulkheads and hatches.
+- Added 19 tests covering construction, walls, fitting, privacy and history. No dependency or storage-key migration.
+
 ## 0.5.3 — Professional Interaction & Workspace
 
 - Replaced external local-storage hook with a first-party typed React hook, preserving legacy JSON keys, handling inaccessible/malformed reads, same-tab/cross-tab sync and visible save-failure warnings.

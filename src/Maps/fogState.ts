@@ -92,7 +92,7 @@ export function maskRuns(mask:string,visible:boolean){const runs:{x:number;y:num
 export function maskPath(mask:string,visible:boolean){return maskRuns(mask,visible).map(r=>`M${r.x} ${r.y}h${r.length}v1h-${r.length}z`).join("");}
 export function elementMaskVisible(e:MapElement,m:FogMap){
  if(!m.fog||!m.fogState)return true;
- const padding=e.kind==="stamp"||e.kind==="light"?e.size/100:e.kind==="text"?Math.max(.08,e.text.length*(e.size*3+12)/1000):e.kind==="paint"?e.size*2/1000:e.size/1000;
+ const padding=e.kind==="stamp"||e.kind==="light"?e.size/100:e.kind==="text"?Math.max(.08,e.text.length*(e.size*3+12)/1000):e.kind==="paint"?e.size*2/1000:e.kind==="door"?Math.max(.018,(e.size+14)/1000):e.kind==="wall"&&e.wallStyle==="bulkhead"?(e.size+7)/1000:e.size/1000;
  const xs=e.points.map(p=>p.x),ys=e.points.map(p=>p.y),lim=(n:number)=>Math.max(0,Math.min(FOG_SIZE-1,Math.floor(n*FOG_SIZE)));
  const mask=m.fogState.base.visible;
  for(let y=lim(Math.min(...ys)-padding);y<=lim(Math.max(...ys)+padding);y++)for(let x=lim(Math.min(...xs)-padding);x<=lim(Math.max(...xs)+padding);x++){
