@@ -1,3 +1,4 @@
+import type {MapSignalRequest} from "Maps/mapSignals";
 import type { PublicJournalEntry } from "Journal/journalState";
 import type { PublicMap, MapMove } from "Maps/mapState";
 import {
@@ -52,6 +53,8 @@ export type SyncMessage =
   | Message<"CampaignMapsRequest", {}>
   | Message<"CampaignMapsResponse", { maps: PublicMap[] }>
   | Message<"CampaignMapMove", MapMove>
+  | Message<"CampaignMapPingRequest", MapSignalRequest>
+  | Message<"CampaignMapSignal", MapSignalRequest>
   | Message<"MessageHistoryRequest", {}>
   | Message<"MessageHistoryResponse", MessageHistory>
   | Message<"SessionPing", {}>

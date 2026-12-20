@@ -108,8 +108,8 @@ try {
  await h.setViewportSize({width:1380,height:900});await a.setViewportSize({width:1380,height:900});
  await nav(h,"Maps").click();await h.getByLabel("New map name").fill("Fullscreen station");await button(h,"Create map").click();
  await button(h,"Full screen").click();await h.locator(".is-map-fullscreen .map-stage").waitFor();
- await button(h,"Grid").click();await h.getByLabel("Grid columns").fill("12");
- await button(h,"Map settings").click();await h.getByLabel("Publish map to players").check();
+ await button(h,"Inspector").click();await button(h,"Grid").click();await h.getByLabel("Grid columns").fill("12");
+ await button(h,"Map settings").click();await button(h,"Maps").last().click();await h.getByLabel("Publish map to players").check();
  await h.waitForFunction(()=>document.querySelector(".is-map-fullscreen .map-viewport")?.getBoundingClientRect().bottom<=innerHeight+1);await screenshot(h,"v050-warden-fullscreen.png");await button(h,"Exit full screen").click();await h.locator(".is-map-fullscreen").waitFor({state:"detached"});await button(h,"Grid").click();assert.equal(await h.getByLabel("Grid columns").inputValue(),"12");
  await nav(a,"Maps").click();await a.locator(".map-topline").getByText("Fullscreen station").waitFor();await button(a,"Full screen").click();await a.locator(".is-map-fullscreen .map-stage").waitFor();await a.waitForFunction(()=>document.querySelector(".is-map-fullscreen .map-viewport")?.getBoundingClientRect().bottom<=innerHeight+1);await screenshot(a,"v050-player-fullscreen.png");await button(a,"Exit full screen").click();await a.locator(".is-map-fullscreen").waitFor({state:"detached"});
  await a.evaluate(()=>Object.defineProperty(HTMLElement.prototype,"requestFullscreen",{configurable:true,value:()=>Promise.reject(new Error("unsupported"))}));

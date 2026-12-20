@@ -1,3 +1,4 @@
+import type {MapSignal,MapSignalRequest} from "Maps/mapSignals";
 import { MapStudio } from "Maps/MapStudio";
 import { WardenMaps } from "Maps/MapWorkspace";
 import { ReactNode, useEffect, useState } from "react";
@@ -25,6 +26,7 @@ import { CompanionSidebar } from "UI/CompanionSidebar";
 
 interface Props extends ReadWriteGame, Log {
   gameId: string;
+  mapSignal?:MapSignal|null;sendMapSignal?(request:MapSignalRequest):void;
   characters: Character[];
   setCharacter(id: string, setter: (character: Character) => Character): boolean;
   sessionCode: string;
@@ -41,7 +43,7 @@ interface Props extends ReadWriteGame, Log {
 }
 
 export function DmSessionRouting({
-  gameId,
+  gameId,mapSignal,sendMapSignal,
   game,
   setGame,
   mode,
@@ -59,9 +61,10 @@ export function DmSessionRouting({
   log,
   onHome,
 }: Props) {
+  const [mapRollOpen,setMapRollOpen]=useState(false);
   const [rollResult, setRollResult] = useState<GameMessage | null>(null);
   function showRoll(message: GameMessage) { log(message); setRollResult(message); }
-  useEffect(() => { setRollResult(null); }, [mode.mode]);
+  useEffect(() => { setRollResult(null); setMapRollOpen(false); }, [mode.mode]);
   useEffect(() => {
     if (!rollResult) return;
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setRollResult(null); };
@@ -77,9 +80,9 @@ export function DmSessionRouting({
   } else if (mode.mode === "DmMissions" || mode.mode === "DmWorld" || mode.mode === "DmJournal" || mode.mode === "DmCampaignSessions" || mode.mode === "DmCampaignSettings") {
     content = <CampaignWorkspace gameId={gameId} game={game} setGame={setGame} setMode={setMode} mode={mode.mode} connections={connections} />;
   } else if (mode.mode === "DmMapStudio") {
-    content = <MapStudio game={game} setGame={setGame} characters={characters}/>;
+    content = <MapStudio game={game} setGame={setGame} characters={characters} signal={mapSignal} onSignal={sendMapSignal} onRoll={()=>setMapRollOpen(true)}/>;
   } else if (mode.mode === "DmMaps") {
-    content = <WardenMaps game={game} setGame={setGame} characters={characters}/>;
+    content = <WardenMaps game={game} setGame={setGame} characters={characters} signal={mapSignal} onSignal={sendMapSignal} onRoll={()=>setMapRollOpen(true)}/>;
   } else if (mode.mode === "DmEncounters") {
     content = <EncounterTracker game={game} setGame={setGame} setMode={setMode} connections={connections} log={showRoll} />;
   } else if (mode.mode === "DmSheet") {
@@ -160,6 +163,7 @@ export function DmSessionRouting({
         </div>
         <div className="warden-page-body">{content}</div>
       </main>
+      {mapRollOpen&&<div className="companion-dialog-backdrop companion-action-modal-backdrop" onClick={()=>setMapRollOpen(false)}><section className="companion-dialog companion-action-modal" role="dialog" aria-modal="true" aria-label="Map dice roll" onClick={e=>e.stopPropagation()}><header><h2>Dice roll</h2><button aria-label="Close map dice roll" type="button" onClick={()=>setMapRollOpen(false)}>×</button></header><div className="companion-action-modal-content"><Roll log={log} setMode={setMode}/></div></section></div>}
       {rollResult && <div className="companion-dialog-backdrop companion-action-modal-backdrop" onClick={() => setRollResult(null)}>
         <section className="companion-dialog companion-action-modal" role="dialog" aria-modal="true" aria-labelledby="warden-roll-result-title" onClick={(event) => event.stopPropagation()}>
           <header><h2 id="warden-roll-result-title">Roll result{rollResult.wardenOnly ? " · Private" : ""}</h2><button aria-label="Close roll result" type="button" onClick={() => setRollResult(null)}>×</button></header>

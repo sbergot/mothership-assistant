@@ -1,3 +1,5 @@
+import {uuidv4} from "Services/storageServices";
+import {canSignal,validSignal,receivedSignal,type MapSignal,type MapSignalRequest} from "Maps/mapSignals";
 import {projectJournal} from "Journal/journalState";
 import { movePlayerToken, projectMaps, type MapRecord } from "Maps/mapState";
 import { normalizeCampaign, publicCampaign, replaceRecord, updateCampaign } from "Campaign/campaignState";
@@ -69,6 +71,8 @@ function useDmConnection(
   const records = useRef(new Map<string, ConnectionInfo>((settings.current.players ?? []).map(p => [p.id, {id: p.id, character: null, summary: p, state: p.blocked ? "blocked" : "closed"}])));
   const [connections, setConnections] = useState<ConnectionInfo[]>(() => [...records.current.values()]);
   const channels = useRef(new Map<string, DataConnection>());
+  const [mapSignal,setMapSignal]=useState<MapSignal|null>(null);
+  const signalRates=useRef(new Map<string,number>());
   const history = useRef(game.messages.filter(isStampedMessage));
   const [transientMessages, setTransientMessages] = useState(history.current);
   // Keep the current private revision in Warden memory only. Each admitted channel
@@ -181,6 +185,15 @@ function useDmConnection(
   }
   useEffect(()=>{for(const [id,channel] of channels.current)void sendMaps(id,channel);},[mapKey]);
 
+  function sendMapSignal(request:MapSignalRequest,sender?:string){
+    if(!validSignal(request))return;
+    const map=privateMaps.current.maps.find(m=>m.id===request.mapId);
+    if(!map?.shared||sender&&!canSignal(map,request,sender))return;
+    const rateKey=sender??"warden";if(Date.now()-(signalRates.current.get(rateKey)??0)<350)return;signalRates.current.set(rateKey,Date.now());
+    const props:MapSignalRequest={mapId:request.mapId,x:request.x,y:request.y,focus:!sender&&request.focus};
+    setMapSignal(receivedSignal(props,uuidv4()));
+    for(const [id,channel] of channels.current){const info=records.current.get(id);if(info?.state==="opened"&&info.character?.id&&channel.open&&canSignal(map,props,info.character.id))sendSessionMessage(channel,{type:"CampaignMapSignal",props});}
+  }
   function sendJournal(id:string,channel:DataConnection){
     const info=records.current.get(id);
     if(info?.state!=="opened"||!info.character?.id||channels.current.get(id)!==channel||!channel.open)return;
@@ -265,6 +278,8 @@ function useDmConnection(
           sendJournal(id,channel);
         } else if (message.type === "CampaignMapsRequest") {
           void sendMaps(id,channel);
+        } else if (message.type === "CampaignMapPingRequest") {
+          const characterId=records.current.get(id)?.character?.id;if(characterId)sendMapSignal(message.props,characterId);
         } else if (message.type === "CampaignMapMove") {
           const characterId=records.current.get(id)?.character?.id;
           if(characterId)setGameRef.current(g=>{const c=normalizeCampaign(g.campaign),maps=movePlayerToken(c.maps,characterId,message.props);return maps===c.maps?g:{...g,campaign:{...c,maps}};});
@@ -324,12 +339,12 @@ function useDmConnection(
     };
   }, [sessionCode]);
 
-  return { sessionCode, connections, status, detail, setSession, blockPlayer, releaseRegistration, retryConnection: () => lifecycleRef.current?.retry(), log, updateRevealedElements, updateConnectedCharacter, messages: transientMessages };
+  return { mapSignal,sendMapSignal,sessionCode, connections, status, detail, setSession, blockPlayer, releaseRegistration, retryConnection: () => lifecycleRef.current?.retry(), log, updateRevealedElements, updateConnectedCharacter, messages: transientMessages };
 }
 
 export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }: Props) {
   const revealedElements: RevealedElement[] = getAllRevealedElements(game);
-  const { sessionCode, connections, status, detail, retryConnection, log, messages, updateRevealedElements, updateConnectedCharacter, setSession, blockPlayer, releaseRegistration } =
+  const { mapSignal,sendMapSignal,sessionCode, connections, status, detail, retryConnection, log, messages, updateRevealedElements, updateConnectedCharacter, setSession, blockPlayer, releaseRegistration } =
     useDmConnection(gameId, game, revealedElements, setGame);
   const [action, setAction] = useState<{ view: WardenView; mode: Modes } | null>(null);
   const mode = action?.view === view ? action.mode : routeMode(view);
@@ -439,6 +454,8 @@ export function DmSession({ gameId, game, setGame, view, onViewChange, onHome }:
   const leftPart = (
     <DmSessionRouting
       gameId={gameId}
+      mapSignal={mapSignal}
+      sendMapSignal={sendMapSignal}
       game={game}
       setGame={setGameAndUpdate}
       characters={characters}

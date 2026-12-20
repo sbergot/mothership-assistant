@@ -2,9 +2,32 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.1 — Immersive Map Experience
+
+All three map views (Player Maps, Warden Maps and Map Studio) now use the same normalized camera and full-window canvas. **Full screen** requests browser fullscreen; **Immersive** opens the same edge-to-edge workspace without hiding browser chrome. Exit returns to the existing route without resetting the map or editor. No map data migration is required. Update Warden and player clients together.
+
+| Input | Action |
+| --- | --- |
+| Mouse wheel | Zoom around the cursor, 25%–800% of fit |
+| Middle or right mouse drag | Pan without editing |
+| Space + left drag / Pan tool | Pan |
+| F or Home / Fit | Center and fit the map |
+| + / − | Zoom around viewport center |
+| V / H / M | Select / Pan / Measure |
+| G | Toggle local grid |
+| Alt-click / Ping button | Send a live visible-position ping |
+| Warden Focus crew | Center eligible connected players at a revealed position |
+| Ctrl/Cmd+Z / Shift+Ctrl/Cmd+Z (Studio) | Undo / redo |
+| Tab (with map focused) | Toggle clean view |
+| Escape / Exit | Cancel editing or exit immersive mode; native Escape follows browser behavior |
+
+Click the map to focus keyboard navigation. Two-finger pinch on empty canvas is available in Pan/Select mode; use Pan mode to avoid editing. Floating controls toggle the tool palette, map selector, inspector, object list, minimap, chat and dice. Clean view hides panels without changing publication or grid settings. Click the minimap to recenter; selecting a token opens a quick HUD and double-click or Details opens the inspector. Warden-only lock/share actions respect editor layer permissions. Dice uses the existing contextual player dialogs or Warden dice dialog; rolls still appear in the session log.
+
+Camera zoom/center and overlay choices are remembered locally. Warden focus and pings are ephemeral; the Warden checks the map is published and each recipient is authorized for the location before sending it. The player minimap consumes only the already-redacted player projection, not the original Warden artwork. Camera preferences are never part of campaign backups or multiplayer broadcasts.
+
 ## v0.5.0 — Advanced Journaling
 
-The player and Warden now have dedicated Journal routes. The existing campaign journal is migrated automatically; existing notes and previously published whole-crew entries are retained. Update all Warden and player clients to v0.5.0.
+The player and Warden now have dedicated Journal routes. The existing campaign journal is migrated automatically; existing notes and previously published whole-crew entries are retained. Update all Warden and player clients to the current release.
 
 ### Player field journal
 
@@ -28,10 +51,6 @@ Open **Journal** in the Warden sidebar or Campaign → Journal. Create and organ
 - The Warden's journal is saved in campaign storage. Export a private journal JSON or use the full campaign JSON backup in Campaign → Settings to preserve and restore all Warden records and notes. Do not share Warden backups with players.
 
 Publications appear only while connected. Saved player copies and information that an authorized recipient already saw cannot be remotely revoked. Session connection/identity rules remain those of the Companion; use locked sessions for controlled membership. This is a local-first notebook with live Warden publication, not cloud account synchronization or a simultaneous collaborative text editor.
-
-### Map full screen
-
-Click **Full screen** in Warden Maps, Player Maps, or Map Studio. The map, tools, relevant properties, layers, asset library, lighting and exploration controls remain accessible. The desktop map fits the available screen space and the inspector scrolls independently; narrower screens stack the controls. Click **Exit full screen** or press Escape. Unsupported browser fullscreen APIs use an in-app full-window fallback. Map selection, edit state, calibration and zoom are retained when toggling the view.
 
 The journal interface follows the existing Companion typography and compact neutral visual style. The formatting editor supports a safe Markdown subset (headings, bold, italic, lists, quotes, inline code and checklists), rather than a full HTML or WYSIWYG editor.
 

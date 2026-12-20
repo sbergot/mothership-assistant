@@ -4,13 +4,14 @@ const {chromium:playwright}=await import(process.env.QA_PLAYWRIGHT_MODULE || "pl
 const chromium=process.env.QA_CHROMIUM_MODULE ? (await import(process.env.QA_CHROMIUM_MODULE)).default : null;
 import {resolve} from "node:path";
 import assert from "node:assert/strict";
-const peers=new Map(), links=new Map(),wire=[],identities=new Map();
+const peers=new Map(), links=new Map(),wire=[],signals=[],identities=new Map();
 const wsServer=new WebSocketServer({port:9001,host:"127.0.0.1"});
 wsServer.on("connection",ws=>{
   let peer;
   ws.on("message",raw=>{
     const m=JSON.parse(raw);
     if(m.type==="data"&&m.data?.type==="CampaignMapsResponse")wire.push({recipient:identities.get(m.to),maps:m.data.props.maps});
+    if(m.type==="data"&&m.data?.type==="CampaignMapSignal")signals.push({recipient:identities.get(m.to),props:m.data.props});
     function deliver(to,msg){ const s=peers.get(to); if(s?.readyState===1)s.send(JSON.stringify(msg)); }
     if(m.type==="register"){ peer=m.peer;if(peers.has(peer)){ ws.send(JSON.stringify({type:"error",reason:"unavailable-id"}));return;}peers.set(peer,ws);ws.send(JSON.stringify({type:"ready"}));return; }
     if(m.type==="offer"){identities.set(peer,m.metadata?.characterId);if(!peers.has(m.to)){ws.send(JSON.stringify({type:"error",reason:"peer-unavailable"}));return;}links.set(m.id,[peer,m.to]);}
@@ -73,10 +74,17 @@ try {
  const original=(await current()).image;assert.ok(!JSON.stringify(wire).includes(original));
  const ra=wire.filter(w=>w.recipient==="Ripley"),rb=wire.filter(w=>w.recipient==="Dallas");assert.ok(ra.length&&rb.length);assert.ok(!JSON.stringify(ra).includes("BRAVO CONTACT"));assert.ok(!JSON.stringify(rb).includes("ALPHA CONTACT"));
  for(const w of wire)for(const m of w.maps)assert.equal(m.fogState?.players.length??0,0);
+ // Live camera focus must not disclose a coordinate to the other player.
+ await button("Focus crew").click();await click(.25,.25);await a.getByRole("status",{name:"Map ping"}).waitFor();
+ await h.waitForTimeout(450);assert.equal(signals.length,1);assert.equal(signals[0].recipient,"Ripley");assert.equal(signals[0].props.focus,true);assert.equal(await b.getByRole("status",{name:"Map ping"}).count(),0);
+ await button("Ping").click();await click(.75,.75);await b.getByRole("status",{name:"Map ping"}).waitFor();await h.waitForTimeout(450);
+ assert.equal(signals.length,2);assert.equal(signals[1].recipient,"Dallas");assert.equal(signals[1].props.focus,false);
+ // Warden base view is still concealed: no signal may be sent into an unrevealed strip.
+ await button("Focus crew").click();await click(.5,.5);await h.waitForTimeout(450);assert.equal(signals.length,2);
  // Make a player-only layer invisible and confirm it is completely absent from the recipient snapshot.
  await h.getByLabel("Visibility layer").selectOption("tokens");await h.getByLabel("Conceal layer from audience").check();
  await b.getByRole("button",{name:"Map marker: BRAVO CONTACT",exact:true}).waitFor({state:"detached"});
- assert.ok(await a.getByRole("button",{name:"Map marker: ALPHA CONTACT",exact:true}).isVisible());
+ await a.getByRole("button",{name:"Map marker: ALPHA CONTACT",exact:true}).waitFor();
  await h.getByLabel("Conceal layer from audience").uncheck();await b.getByRole("button",{name:"Map marker: BRAVO CONTACT",exact:true}).waitFor();
  await button("Lighting").click();await button("Emergency ambience").click();await h.getByLabel("New light type").selectOption("flashlight");await button("Place light on map").click();await click(.2,.2);
  await h.getByLabel("Light name").fill("RIPLEY FLASHLIGHT");await h.getByLabel("Light radius (cells)").fill("4");await h.getByLabel("Direction (°)").fill("45");await h.getByLabel("Cone angle (°)").fill("90");
@@ -98,5 +106,5 @@ try {
  await noOverflow(h);await h.setViewportSize({width:390,height:844});await noOverflow(h);await screenshot(h,"advanced-lighting-mobile.png");
  await h.reload();await h.getByRole("heading",{name:"Map Studio",exact:true}).waitFor();
  const restored=await current();assert.ok(restored.calibration);assert.equal(restored.lighting.sources[0].name,"RIPLEY FLASHLIGHT");
- assert.deepEqual(errors,[]);console.log("PASS grid calibration, shared editor settings, distinct per-player wire snapshots and decoded redacted pixels, layer restriction, conceal/exploration memory, polygon/room reveal, lighting, preview, mobile layout and save/reload");
+ assert.deepEqual(errors,[]);console.log("PASS grid calibration, shared editor settings, distinct per-player wire snapshots and decoded redacted pixels, recipient-filtered live signals, layer restriction, conceal/exploration memory, polygon/room reveal, lighting, preview, mobile layout and save/reload");
 } catch(e){console.error(errors);if(process.env.QA_SCREENSHOT_DIR){for(const [i,context] of browser.contexts().entries())for(const p of context.pages())await screenshot(p,`advanced-failure-${i}.png`).catch(()=>{});}throw e;} finally {await browser.close();await server.close();wsServer.close();}

@@ -20,7 +20,7 @@ export function MobileLayout({ leftPart, rightPart }: Props) {
   const panelRef = useRef<HTMLElement|null>(null);
   const toggle = () => setIsMessagePanelVisible(visible => !visible);
   useEffect(() => {
-    if (isMessagePanelVisible && window.matchMedia("(max-width:760px)").matches) {
+    if (isMessagePanelVisible && !document.body.classList.contains("map-immersive-active") && window.matchMedia("(max-width:760px)").matches) {
       panelRef.current?.scrollIntoView({block:"start",behavior:"auto"});
     }
   }, [isMessagePanelVisible]);

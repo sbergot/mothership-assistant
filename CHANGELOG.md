@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — Immersive Map Experience
+
+- Edge-to-edge browser fullscreen and an equivalent in-window immersive canvas across Player Maps, Warden Maps and Map Studio. Floating, independently toggled controls and clean view keep the map in focus.
+- Shared map-relative camera, cursor-centered wheel zoom, middle/right/Space-drag panning, fit, keyboard shortcuts, minimap navigation and token quick actions. Camera positions and overlay visibility are remembered locally.
+- Fullscreen chat and in-place dice actions, Warden focus crew and multiplayer pings validated against each recipient’s map visibility before routing.
+- Retained map/editor data, grid alignment, fog/lighting projection, import tools, campaign and journal routes. Added camera and signal unit tests and immersive browser smoke coverage.
+
 ## 0.5.0 — Advanced Journaling
 
 - Added fullscreen workspaces for player maps, Warden maps and Map Studio, retaining map tools and view state with an in-app fallback.
