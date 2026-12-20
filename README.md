@@ -2,6 +2,22 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.3 — Professional Interaction & Workspace
+
+### Quick start
+
+- Open Map Studio and use **Commands** (Ctrl/Cmd+K with the map focused, or anywhere in immersive mode) to search tools and actions. Studio shortcuts: V Select, H Pan, M Measure, B Draw, W Wall, R Room, D Door, T Text, E Erase, P Stamp. Enter completes a wall chain/polygon; Escape cancels the current gesture. F fits the map, G toggles the local grid, U toggles clean view in immersive mode. Tab remains available for keyboard navigation.
+- Select an unlocked object on the active layer. Drag the selection to move; Shift-click adds/removes objects. Drag a gold corner to resize a rectangular or multi-object selection; hold Shift to preserve proportions. Cyan handles move individual vertices on a selected wall, door or polygon (up to 30 points). Arrow keys nudge selected geometry by a grid cell; Shift+arrow nudges by one map-image pixel. Use the contextual bar to rotate, duplicate, delete, inspect or deselect.
+- **Smart guides** align visible active-layer object edges and centers within seven screen pixels while dragging with grid snapping disabled. Enable grid snapping to prioritize the calibrated grid. Guides and local grid display preferences are remembered.
+- In fullscreen, use the dock icon in each floating window title to cycle left edge, right edge, then floating. Windows dock in a vertical stack. Drag a title to undock. Closed windows can be restored using the toolbar's **Restore window** selector, or by toggling their group. Use **Reset layout** if needed.
+- In Grid setup, enter the number of cells between two intersections and choose **Pick two intersections**. Click the first intersection, move the cursor to the second, and check the cyan preview grid. Click to commit. Use Restart points or Cancel to abort; use configurable pixel nudges and Square pixel cells to refine alignment. Hex grids still use manual size and origin settings.
+- This release removes the previous third-party storage hook. The old character/campaign/library/draft storage keys and formats are retained. Before updating, export your backups and use `npm ci` to install the included lockfile. A storage write failure now displays a warning rather than silently pretending to save.
+- Startup no longer loads the inherited third-party analytics script or remote favicon. Multiplayer still requires the configured PeerJS transport.
+
+### Verification
+
+Run `npm test -- --run` and `npm run build`. See QA-v0.5.3.md for the tested scope. The optional production browser smoke requires Python Playwright and installed Chromium (`python -m playwright install chromium`); run `python qa/workspace053-production.py` after building, or set CHROMIUM_PATH to an installed executable.
+
 ## v0.5.2 — Professional Map Workspace & Studio Refinement
 
 ### Immersive windows
@@ -41,7 +57,7 @@ All three map views (Player Maps, Warden Maps and Map Studio) now use the same n
 | Alt-click / Ping button | Send a live visible-position ping |
 | Warden Focus crew | Center eligible connected players at a revealed position |
 | Ctrl/Cmd+Z / Shift+Ctrl/Cmd+Z (Studio) | Undo / redo |
-| Tab (with map focused) | Toggle clean view |
+| U (with map focused) | Toggle clean view |
 | Escape / Exit | Cancel editing or exit immersive mode; native Escape follows browser behavior |
 
 Click the map to focus keyboard navigation. Two-finger pinch on empty canvas is available in Pan/Select mode; use Pan mode to avoid editing. Floating controls toggle the tool palette, map selector, inspector, object list, minimap, chat and dice. Clean view hides panels without changing publication or grid settings. Click the minimap to recenter; selecting a token opens a quick HUD and double-click or Details opens the inspector. Warden-only lock/share actions respect editor layer permissions. Dice uses the existing contextual player dialogs or Warden dice dialog; rolls still appear in the session log.

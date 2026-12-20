@@ -7,7 +7,7 @@ import { Character, Game } from "Rules/types";
 import { createRepository } from "Services/storageServices";
 import { Schema } from "./types";
 import { AppRoute, parseRoute, routePath } from "./routes";
-import useLocalStorage from "Services/useLocalStorageCompat";
+import useLocalStorage from "Services/useLocalStorage";
 
 const useCharacterRepo = createRepository<Character>("characters");
 const useGamesRepo = createRepository<Game>("games");

@@ -1,3 +1,8 @@
+import {mapPoint,editingTarget,toolKeys,resizeSelection,smartMove,type Corner} from "./interactionState";
+import {bounds,moveGroup,transformObjects} from "./studioEditing";
+import {CommandPalette,type Command} from "./CommandPalette";
+import {calibrateGrid} from "./gridState";
+import "./workspace053.css";
 import {selectBox,snapStructure} from "./studioEditing";
 import {tokenPixels,snapTokenPoint} from "./tokenFootprint";
 import {canSignal,type MapSignal,type MapSignalRequest} from "./mapSignals";
@@ -18,6 +23,7 @@ interface Props {
   onSelect(id:string):void;
   studio?:boolean; activeLayer?:LayerKey; drawColor?:string; drawSize?:number; drawText?:string; stamp?:string; selectedElement?:string; selectedElements?:string[]; onBoxSelect?(ids:string[]):void;
   onElementSelect?(id:string,additive?:boolean):void; onElementChange?(element:MapElement):void; onElementErase?(id:string):void;
+  onBatchChange?(elements:MapElement[]):void; onGridSettings?():void; calibrationError?:string; calibrationSpan?:{columns:number;rows:number}; onDuplicate?():void; onDeleteSelection?():void;
   onAssetDrop?(id:string,point:Point):void; onMarkerErase?(id:string):void;
  onPlace?(point:Point):void; onFog?(cells:string[]):void;
   onCalibration?(a:Point,b:Point):void; onFogRegion?(region:FogRegion):void; fogAudience?:string; onLightPlace?(p:Point):void;
@@ -26,13 +32,20 @@ interface Props {
   onResizeMarker?(id:string,w:number,h:number):void;
   canMove?(marker:BoardMarker):boolean; onMove?(id:string,point:Point):void;
 }
-export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMove,onMove,onResizeMarker,studio=false,activeLayer="terrain",drawColor="#9ca8aa",drawSize=5,drawText="",stamp="Crate",selectedElement,selectedElements,onBoxSelect,onElementSelect,onElementChange,onElementErase,onAssetDrop,onMarkerErase,onCalibration,onFogRegion,fogAudience="",onLightPlace,immersive=false,cameraScope=warden?"warden":"player",onToolChange,onInspect,onRoll,onToggleLock,onToggleShare,onUndo,onRedo,signal,onSignal}:Props){
+export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMove,onMove,onResizeMarker,studio=false,activeLayer="terrain",drawColor="#9ca8aa",drawSize=5,drawText="",stamp="Crate",selectedElement,selectedElements,onBoxSelect,onElementSelect,onElementChange,onElementErase,onBatchChange,onGridSettings,calibrationError,calibrationSpan,onDuplicate,onDeleteSelection,onAssetDrop,onMarkerErase,onCalibration,onFogRegion,fogAudience="",onLightPlace,immersive=false,cameraScope=warden?"warden":"player",onToolChange,onInspect,onRoll,onToggleLock,onToggleShare,onUndo,onRedo,signal,onSignal}:Props){
   const viewport=useRef<HTMLDivElement>(null),board=useRef<HTMLDivElement>(null);
   const key=cameraKey(cameraScope,map.id);
   const [size,setSize]=useState({width:640,height:440}),[camera,setCamera]=useState(()=>readCamera(key));
+  const [palette,setPalette]=useState(false),[cursor,setCursor]=useState<Point|null>(null),[batchPreview,setBatchPreview]=useState<MapElement[]>([]),[guides,setGuides]=useState<{x?:number;y?:number}>({});
+  const [smart,setSmart]=useState(()=>{try{return localStorage.getItem("mothership.map.smartGuides")!=="false";}catch{return true;}});
+  const [gridPreview,setGridPreview]=useState(true);
+  const transform=useRef<{pointer:number;corner:Corner;vertex?:number;original:MapElement[];draft:MapElement[]}|null>(null);
+  const batchDrag=useRef<{original:MapElement[];draft:MapElement[];start:Point;pointer:number}|null>(null);
   const tokenResize=useRef<{id:string;pointer:number;x:number;y:number;w:number;h:number}|null>(null);
+  const latestResize=useRef<{id:string;w:number;h:number}|null>(null);
   const [resizePreview,setResizePreview]=useState<{id:string;w:number;h:number}|null>(null);
-  const zoom=camera.zoom,space=useRef(false),[localGrid,setLocalGrid]=useState(true);
+  const zoom=camera.zoom,space=useRef(false),[localGrid,setLocalGrid]=useState(()=>{try{return localStorage.getItem("mothership.map.gridDisplay."+cameraScope)!=="false";}catch{return true;}});
+  useEffect(()=>{try{localStorage.setItem("mothership.map.gridDisplay."+cameraScope,String(localGrid));}catch{}},[localGrid,cameraScope]);
   const [signalMode,setSignalMode]=useState<"ping"|"focus"|null>(null),[pulse,setPulse]=useState<Point|null>(null);
   const [menu,setMenu]=useState<{id:string;x:number;y:number}|null>(null);
   const touches=useRef(new Map<number,Point>()),pinch=useRef<{distance:number;mid:Point}|null>(null);
@@ -52,7 +65,7 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
   useEffect(()=>{setMeasure([]);setPreview(null);setPaint([]);dragging.current=null;setMenu(null);},[map.id]);
   useEffect(()=>{const timer=window.setTimeout(()=>saveCamera(key,camera),120);return()=>window.clearTimeout(timer);},[key,camera]);
   const savedCamera=useRef(camera);savedCamera.current=camera;useEffect(()=>()=>saveCamera(key,savedCamera.current),[key]);
-  useEffect(()=>{setMeasure([]);setPoly([]);setElementPreview(null);elementDrag.current=null;if(!immersive&&["calibrate","fogRect","fogPoly","placeLight"].includes(tool))viewport.current?.scrollIntoView({block:"nearest"});},[tool,map.id,activeLayer]);
+  useEffect(()=>{setMeasure([]);setPoly([]);setElementPreview(null);elementDrag.current=null;cancel();setCursor(null);if(!immersive&&["calibrate","fogRect","fogPoly","placeLight"].includes(tool))viewport.current?.scrollIntoView({block:"nearest"});},[tool,map.id,activeLayer]);
   const rect=cameraRect(camera,size,map,immersive?0:32),{width,height}=rect;
   const latest=useRef({camera,size,map,immersive});latest.current={camera,size,map,immersive};
   function zoomBy(factor:number,client?:Point){
@@ -62,16 +75,21 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
   }
   useEffect(()=>{
    const el=viewport.current;if(!el)return;
-   const wheel=(e:WheelEvent)=>{if(e.ctrlKey||e.metaKey||!e.deltaY)return;e.preventDefault();if(dragging.current||elementDrag.current)return;const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?el.clientHeight:1);zoomBy(Math.exp(-Math.max(-1000,Math.min(1000,dy))*.002),{x:e.clientX,y:e.clientY});};
+   const wheel=(e:WheelEvent)=>{if(e.ctrlKey||e.metaKey||!e.deltaY)return;e.preventDefault();if(dragging.current||elementDrag.current||transform.current||batchDrag.current||tokenResize.current)return;const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?el.clientHeight:1);zoomBy(Math.exp(-Math.max(-1000,Math.min(1000,dy))*.002),{x:e.clientX,y:e.clientY});};
    el.addEventListener("wheel",wheel,{passive:false});return()=>el.removeEventListener("wheel",wheel);
   },[]);
   useEffect(()=>{
-   const allowed=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;return !document.querySelector('[aria-modal="true"]')&&!t?.closest("input,textarea,select,button,[contenteditable=true]")&&(immersive||t===viewport.current||viewport.current?.contains(t));};
-   const down=(e:KeyboardEvent)=>{if(!allowed(e))return;const k=e.key.toLowerCase();if(k===" "){space.current=true;e.preventDefault();return;}if(k==="escape"){const busy=!!(dragging.current||elementDrag.current||poly.length||menu||signalMode);cancel();setMenu(null);setSignalMode(null);if(busy)e.preventDefault();return;}if((e.ctrlKey||e.metaKey)&&k==="z"&&onUndo){e.preventDefault();e.shiftKey?onRedo?.():onUndo();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;
-    if(k==="v"||k==="h"||k==="m"){onToolChange?.(k==="v"?"select":k==="h"?"pan":"measure");e.preventDefault();}
+   const allowed=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;return !document.querySelector('[aria-modal="true"]')&&!editingTarget(t)&&(immersive||t===viewport.current||viewport.current?.contains(t));};
+   const down=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==="k"&&!document.querySelector('[aria-modal="true"]')&&(immersive||viewport.current?.contains(e.target as Node))){e.preventDefault();cancel();setPalette(true);return;}if(!allowed(e))return;if(k===" "){space.current=true;e.preventDefault();return;}if(k==="escape"){const busy=!!(dragging.current||elementDrag.current||transform.current||batchDrag.current||tokenResize.current||poly.length||menu||signalMode);cancel();setMenu(null);setSignalMode(null);if(busy)e.preventDefault();return;}if((e.ctrlKey||e.metaKey)&&k==="z"&&onUndo){e.preventDefault();e.shiftKey?onRedo?.():onUndo();return;}if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(["arrowleft","arrowright","arrowup","arrowdown"].includes(k)&&tool==="select"&&studio&&selection.length&&onBatchChange){
+     if(e.repeat){e.preventDefault();return;}
+     const grid=gridMetrics(map),dx=k==="arrowleft"?-1:k==="arrowright"?1:0,dy=k==="arrowup"?-1:k==="arrowdown"?1:0;
+     const x=e.shiftKey||!map.snap?1/map.width:grid.stepX,y=e.shiftKey||!map.snap?1/map.height:grid.stepY;onBatchChange(moveGroup(selection,dx*x,dy*y));e.preventDefault();
+    }else if(k in toolKeys&&(studio||["v","h","m"].includes(k))){onToolChange?.(toolKeys[k as keyof typeof toolKeys]);e.preventDefault();}
     else if(k==="f"||k==="home"){setCamera(defaultCamera());e.preventDefault();}
     else if(k==="+"||k==="="||k==="-"){zoomBy(k==="-"?1/1.2:1.2);e.preventDefault();}
     else if(k==="g"){setLocalGrid(v=>!v);e.preventDefault();}
+    else if(k==="enter"&&poly.length){if(tool==="wallChain"&&poly.length>=2||tool==="polygon"&&poly.length>=3){onElementChange?.(newElement(tool==="wallChain"?"wall":"polygon",poly,activeLayer,drawColor,drawSize,drawText,stamp));setPoly([]);setElementPreview(null);e.preventDefault();}else if(tool==="fogPoly"&&poly.length>=3){onFogRegion?.({kind:"polygon",points:poly});setPoly([]);e.preventDefault();}}
    };
    const up=(e:KeyboardEvent)=>{if(e.key===" ")space.current=false;};const blur=()=>{space.current=false;cancel();};
    window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("blur",blur);
@@ -82,6 +100,8 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
    setPulse({x:signal.x,y:signal.y});if(signal.focus&&!warden)setCamera(c=>({...c,center:{x:signal.x,y:signal.y}}));
    const timer=setTimeout(()=>setPulse(null),Math.max(1,4000-(Date.now()-signal.receivedAt)));return()=>clearTimeout(timer);
   },[signal?.id,map.id]);
+  const selection=studio&&warden&&editable(map.layers,activeLayer)?map.elements.filter(e=>e.layer===activeLayer&&!e.locked&&!e.hidden&&(selectedElements?selectedElements.includes(e.id):e.id===selectedElement)):[];
+  const visibleSelection=batchPreview.length?batchPreview:selection;
   const selectedMarker=map.layers.tokens.visible?map.markers.find(m=>m.id===selected):undefined;
   const focusToken=(m:BoardMarker)=>setCamera(c=>({...c,center:{x:m.x,y:m.y},zoom:Math.max(c.zoom,1.5)}));
   const isPan=(e:PointerEvent)=>e.button===1||e.button===2||space.current||tool==="pan";
@@ -98,11 +118,12 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
 
   function point(e:PointerEvent):Point {
     const el=board.current!,rect=el.getBoundingClientRect();
-    return {x:Math.max(0,Math.min(1,(e.clientX-rect.left-el.clientLeft)/Math.max(1,el.clientWidth))),y:Math.max(0,Math.min(1,(e.clientY-rect.top-el.clientTop)/Math.max(1,el.clientHeight)))};
+    return mapPoint({x:e.clientX,y:e.clientY},{left:rect.left+el.clientLeft,top:rect.top+el.clientTop,width:el.clientWidth,height:el.clientHeight});
   }
   function inside(e:PointerEvent){const r=board.current!.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;}
   function start(e:PointerEvent<HTMLDivElement>){
     if(touchStart(e))return;
+    if(transform.current||batchDrag.current||tokenResize.current)return;
     if(e.button===0||e.button===1||e.button===2)viewport.current?.focus({preventScroll:true});
     if(isPan(e)){startPan(e);return;}
     if(e.button!==0)return;
@@ -143,7 +164,7 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
     if(!["select","pan"].includes(tool))return;
     if(studio&&activeLayer!=="tokens")return;
     onElementSelect?.("");
-    e.stopPropagation();onSelect(marker.id);
+    e.stopPropagation();viewport.current?.focus({preventScroll:true});onSelect(marker.id);
     if(!canMove?.(marker)||marker.style.locked||!editable(map.layers,"tokens")||e.button!==0)return;
     dragging.current={kind:"marker",id:e.pointerId,start:{x:e.clientX,y:e.clientY},origin:{x:marker.x,y:marker.y},marker:marker.id,cells:new Set(),moved:false};
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -153,10 +174,12 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
     if(!studio||!warden||!["select","erase"].includes(tool)||element.layer!==activeLayer||!editable(map.layers,element.layer))return;
     e.stopPropagation();
     if(tool==="erase"){onElementErase?.(element.id);return;}
-    onSelect("");onElementSelect?.(element.id,e.shiftKey||e.ctrlKey||e.metaKey);if(e.shiftKey||e.ctrlKey||e.metaKey||element.locked)return;
-    const p=point(e);elementDrag.current={id:e.pointerId,start:p,original:element,draft:element,moving:true};e.currentTarget.setPointerCapture(e.pointerId);
+    viewport.current?.focus({preventScroll:true});onSelect("");onElementSelect?.(element.id,e.shiftKey||e.ctrlKey||e.metaKey);if(e.shiftKey||e.ctrlKey||e.metaKey||element.locked)return;
+    const p=point(e);const original=selection.some(v=>v.id===element.id)?selection:element.group?map.elements.filter(v=>v.group===element.group&&v.layer===activeLayer&&!v.locked&&!v.hidden):[element];batchDrag.current={pointer:e.pointerId,start:p,original,draft:original};e.currentTarget.setPointerCapture(e.pointerId);
   }
   function move(e:PointerEvent){
+    if(tool==="calibrate"){if(board.current&&inside(e))setCursor(point(e));else setCursor(null);}
+    const bd=batchDrag.current;if(bd&&bd.pointer===e.pointerId){const p=point(e),a=snapPoint(map,bd.start),b=snapPoint(map,p);const dx=map.snap?b.x-a.x:p.x-bd.start.x,dy=map.snap?b.y-a.y:p.y-bd.start.y;const result=smart&&(!map.snap||map.gridMode==="none")?smartMove(bd.original,map.elements.filter(v=>v.layer===activeLayer),dx,dy,width,height):{elements:moveGroup(bd.original,dx,dy),guides:{}};bd.draft=result.elements;setBatchPreview(result.elements);setGuides(result.guides);return;}
     if(e.pointerType==="touch"&&touches.current.has(e.pointerId)){touches.current.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch.current&&touches.current.size===2){const [a,b]=[...touches.current.values()],distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},old=pinch.current;const el=viewport.current!.getBoundingClientRect();setCamera(c=>{const dims=cameraRect(c,size,map,immersive?0:32),z=zoomAt(c,c.zoom*distance/old.distance,{x:old.mid.x-el.left-el.width/2,y:old.mid.y-el.top-el.height/2},dims);return panCamera(z,mid.x-old.mid.x,mid.y-old.mid.y,cameraRect(z,size,map,immersive?0:32));});pinch.current={distance,mid};return;}}
     const ed=elementDrag.current;
     if(ed&&ed.id===e.pointerId){
@@ -182,38 +205,56 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
   }
   function end(e:PointerEvent){
     touches.current.delete(e.pointerId);if(pinch.current){if(touches.current.size<2)pinch.current=null;return;}
+    const bd=batchDrag.current;if(bd&&bd.pointer===e.pointerId){batchDrag.current=null;setBatchPreview([]);setGuides({});if(JSON.stringify(bd.original)!==JSON.stringify(bd.draft))onBatchChange?.(bd.draft);return;}
     const ed=elementDrag.current;if(ed&&ed.id===e.pointerId){elementDrag.current=null;setElementPreview(null);
       if(ed.moving||ed.draft.points.length>2||Math.hypot(ed.draft.points[0].x-ed.draft.points[1].x,ed.draft.points[0].y-ed.draft.points[1].y)>.001)onElementChange?.(ed.draft);
       return;
     }
     const d=dragging.current;if(!d||d.id!==e.pointerId)return;
     dragging.current=null;
-    if(d.kind==="pan"){setPanning(false);if(e.button===2&&!d.moved&&panToken.current){onSelect(panToken.current);const r=viewport.current!.getBoundingClientRect();setMenu({id:panToken.current,x:Math.max(0,Math.min(r.width-180,e.clientX-r.left)),y:Math.max(0,Math.min(r.height-135,e.clientY-r.top))});}panToken.current="";return;}
+    if(d.kind==="pan"){setPanning(false);if(e.button===2&&!d.moved&&panToken.current){onSelect(panToken.current);const r=viewport.current!.getBoundingClientRect();setMenu({id:panToken.current,x:Math.max(0,Math.min(r.width-180,e.clientX-r.left)),y:Math.max(0,Math.min(r.height-190,e.clientY-r.top))});}panToken.current="";return;}
     if(d.kind==="marker"&&d.moved)onMove?.(d.marker!,snapTokenPoint(map,{x:d.origin.x+(e.clientX-d.start.x)/width,y:d.origin.y+(e.clientY-d.start.y)/height},map.markers.find(m=>m.id===d.marker)!.style));
     if(d.kind==="fog")onFog?.([...d.cells]);
     if(d.kind==="box"){onBoxSelect?.(selectBox(map.elements.filter(v=>v.layer===activeLayer),d.origin,point(e)));setPoly([]);}
     if(d.kind==="fogRect"){onFogRegion?.({kind:"rect",points:[d.origin,point(e)]});setPoly([]);}
     setPreview(null);setPaint([]);
   }
-  function cancel(){tokenResize.current=null;setResizePreview(null);setPanning(false);elementDrag.current=null;setElementPreview(null);dragging.current=null;setPreview(null);setPaint([]);setPoly([]);}
+  function cancel(){latestResize.current=null;transform.current=null;batchDrag.current=null;setBatchPreview([]);setGuides({});tokenResize.current=null;setResizePreview(null);setPanning(false);elementDrag.current=null;setElementPreview(null);dragging.current=null;setPreview(null);setPaint([]);setPoly([]);}
   const revealed=new Set(map.revealed);
   for(const cell of paint)tool==="reveal"?revealed.add(cell):revealed.delete(cell);
   const distance=measure.length===2?(gridDistance(map,measure[0],measure[1])*map.scale).toFixed(1):null;
   const advanced=map.fogState?fogProfile(map,fogAudience):null,g=gridMetrics(map);
+  const calibrationDraft=tool==="calibrate"&&poly.length===1&&cursor&&calibrationSpan?calibrateGrid(poly[0],cursor,calibrationSpan.columns,calibrationSpan.rows):null;
+  const commands:Command[]=[
+    ...Object.entries(toolKeys).filter(([k])=>studio||["v","h","m"].includes(k)).filter(()=>!!onToolChange).map(([k,t])=>({label:t==="select"?"Select":t[0].toUpperCase()+t.slice(1),group:"Tools",hint:k.toUpperCase(),run:()=>onToolChange?.(t)})),
+    ...(warden&&!studio&&onToolChange?[{label:"Add pin",group:"Tools",run:()=>onToolChange("pin")},{label:"Add token",group:"Tools",run:()=>onToolChange("token")},...(map.fog?[{label:"Reveal fog",group:"Tools",run:()=>onToolChange("reveal")},{label:"Conceal fog",group:"Tools",run:()=>onToolChange("hide")}]:[])]:[]),
+    ...(onGridSettings?[{label:"Grid calibration",group:"Tools",run:onGridSettings}]:[]),
+    ...(studio?[{label:"Wall chain",group:"Tools",run:()=>onToolChange?.("wallChain")},{label:"Polygon room",group:"Tools",run:()=>onToolChange?.("polygon")},...([{label:"Corridor",tool:"corridor"},{label:"Paint floor",tool:"paint"},{label:"Add pin",tool:"pin"},{label:"Add token",tool:"token"},{label:"Place light",tool:"light"},{label:"Reveal fog",tool:"reveal"},{label:"Conceal fog",tool:"hide"}] as {label:string;tool:MapTool}[]).map(t=>({label:t.label,group:"Tools",run:()=>onToolChange?.(t.tool)})),{label:"Toggle smart guides",group:"Editing",run:toggleSmart}]:[]),
+    {label:"Fit map",group:"Camera",hint:"F",run:()=>setCamera(defaultCamera())},{label:"Zoom in",group:"Camera",hint:"+",run:()=>zoomBy(1.2)},{label:"Zoom out",group:"Camera",hint:"−",run:()=>zoomBy(1/1.2)},{label:"Toggle grid display",group:"Camera",hint:"G",run:()=>setLocalGrid(v=>!v)},
+    ...(onUndo?[{label:"Undo",group:"Editing",hint:"Ctrl Z",run:onUndo}]:[]),...(onRedo?[{label:"Redo",group:"Editing",run:onRedo}]:[]),
+    ...(onInspect?[{label:"Open inspector",group:"Workspace",run:onInspect}]:[]),...(onRoll?[{label:"Roll dice",group:"Session",run:onRoll}]:[]),
+    ...(selectedMarker?[{label:"Focus selected token",group:"Camera",run:()=>focusToken(selectedMarker)}]:[]),
+    ...(selection.length&&onBatchChange?[{label:"Rotate selection 15°",group:"Editing",run:()=>onBatchChange(transformObjects(selection,1,15,map.width/map.height))}]:[]),
+    ...(selection.length&&onDuplicate?[{label:"Duplicate selection",group:"Editing",run:onDuplicate}]:[])
+  ];
+  function toggleSmart(){setSmart(v=>{try{localStorage.setItem("mothership.map.smartGuides",String(!v));}catch{}return !v;});}
+  const closePalette=()=>{setPalette(false);viewport.current?.focus({preventScroll:true});};
+  const sb=visibleSelection.length?bounds(visibleSelection):null;
   const shapes=poly.map(p=>`${p.x*1000},${p.y*1000}`).join(" ");
   return <div className="map-board-shell">
-    <div className="map-camera"><span>{map.gridMode==="none"?"Gridless":map.calibration?`${(g.stepX*map.width).toFixed(1)} × ${(g.stepY*map.height).toFixed(1)} px · aligned ${map.gridMode}`:`${map.cols} × ${map.rows} ${map.gridMode} grid`}</span><div className="map-camera-controls">{warden&&<><button type="button" title="Warden display only" aria-label="Toggle local lighting preview" aria-pressed={showLighting} onClick={()=>setShowLighting(v=>!v)}>{showLighting?"Lights on":"Lights off"}</button>{map.fog&&<button type="button" title="Warden display only" aria-label="Toggle local fog preview" aria-pressed={showFog} onClick={()=>setShowFog(v=>!v)}>{showFog?"Fog on":"Fog off"}</button>}</>}
+    <div className="map-camera"><span>{map.gridMode==="none"?"Gridless":map.calibration?`${(g.stepX*map.width).toFixed(1)} × ${(g.stepY*map.height).toFixed(1)} px · aligned ${map.gridMode}`:`${map.cols} × ${map.rows} ${map.gridMode} grid`}</span><div className="map-camera-controls"><button type="button" className="map-command-button" title="Search map tools (Ctrl+K)" onClick={()=>{cancel();setPalette(true);}}>Commands <kbd>Ctrl K</kbd></button>{studio&&<button type="button" aria-pressed={smart} title="Snap edges and centers when grid snapping is off" onClick={toggleSmart}>Guides {smart?(map.snap&&map.gridMode!=="none"?"standby":"on"):"off"}</button>}{warden&&<><button type="button" title="Warden display only" aria-label="Toggle local lighting preview" aria-pressed={showLighting} onClick={()=>setShowLighting(v=>!v)}>{showLighting?"Lights on":"Lights off"}</button>{map.fog&&<button type="button" title="Warden display only" aria-label="Toggle local fog preview" aria-pressed={showFog} onClick={()=>setShowFog(v=>!v)}>{showFog?"Fog on":"Fog off"}</button>}</>}
       {onSignal&&<><button type="button" aria-pressed={signalMode==="ping"} onClick={()=>setSignalMode(m=>m==="ping"?null:"ping")}>{signalMode==="ping"?"Click map":"Ping"}</button>{warden&&<button type="button" aria-pressed={signalMode==="focus"} onClick={()=>setSignalMode(m=>m==="focus"?null:"focus")}>{signalMode==="focus"?"Click area":"Focus crew"}</button>}</>}<button type="button" aria-label="Zoom out" disabled={zoom<=.25} onClick={()=>zoomBy(1/1.2)}>−</button><span>{Math.round(zoom*100)}%</span><button type="button" aria-label="Zoom in" disabled={zoom>=8} onClick={()=>zoomBy(1.2)}>+</button><button type="button" onClick={()=>setCamera(defaultCamera())}>Fit</button>
     </div></div>
     {studio&&(tool==="polygon"||tool==="wallChain")&&<div className="map-poly-bar"><span>{poly.length} vertices</span><button type="button" disabled={poly.length<(tool==="wallChain"?2:3)} onClick={()=>{onElementChange?.(newElement(tool==="wallChain"?"wall":"polygon",poly,activeLayer,drawColor,drawSize,drawText,stamp));setPoly([]);setElementPreview(null);}}>{tool==="wallChain"?"Finish wall chain":"Finish polygon"}</button><button type="button" onClick={()=>{setPoly([]);setElementPreview(null);}}>{tool==="wallChain"?"Cancel wall chain":"Cancel polygon"}</button></div>}
-    {tool==="calibrate"&&<div className="map-poly-bar"><span>{poly.length?"Click opposite grid intersection":"Click first grid intersection"}</span><button type="button" onClick={()=>setPoly([])}>Restart points</button></div>}
+    {tool==="calibrate"&&<div className="map-poly-bar"><span>{poly.length?"Click opposite grid intersection":"Click first grid intersection"}</span><button type="button" aria-pressed={gridPreview} onClick={()=>setGridPreview(v=>!v)}>Live grid {gridPreview?"on":"off"}</button><button type="button" onClick={()=>setPoly([])}>Restart points</button><button type="button" onClick={()=>onToolChange?.("select")}>Cancel</button>{calibrationError&&<span role="alert">{calibrationError}</span>}</div>}
     {tool==="fogPoly"&&<div className="map-poly-bar"><span>{poly.length} vertices</span><button disabled={poly.length<3} type="button" onClick={()=>{onFogRegion?.({kind:"polygon",points:poly});setPoly([]);}}>Finish fog polygon</button><button type="button" onClick={()=>setPoly([])}>Cancel polygon</button></div>}
-    <div ref={viewport} onDragOver={e=>{if(studio&&onAssetDrop)e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!board.current||!onAssetDrop)return;const id=e.dataTransfer.getData("application/x-mothership-asset");if(id){const r=board.current.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)onAssetDrop(id,snapPoint(map,{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}));}}} className={`map-viewport tool-${tool}${panning?" is-panning":""}`} aria-label="Interactive map" tabIndex={0} onContextMenu={e=>e.preventDefault()} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={e=>{touches.current.delete(e.pointerId);pinch.current=null;cancel();}}>
+    <div ref={viewport} onDragOver={e=>{if(studio&&onAssetDrop)e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!board.current||!onAssetDrop)return;const id=e.dataTransfer.getData("application/x-mothership-asset");if(id){const r=board.current.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)onAssetDrop(id,snapPoint(map,mapPoint({x:e.clientX,y:e.clientY},r)));}}} className={`map-viewport tool-${tool}${panning?" is-panning":""}`} aria-label="Interactive map" tabIndex={0} onContextMenu={e=>e.preventDefault()} onPointerDown={start} onPointerMove={move} onPointerLeave={()=>setCursor(null)} onPointerUp={end} onLostPointerCapture={()=>{if(dragging.current||elementDrag.current||batchDrag.current||transform.current)cancel();}} onPointerCancel={e=>{touches.current.delete(e.pointerId);pinch.current=null;cancel();}}>
       <div ref={board} className="map-stage" style={rect}>
         {map.layers.background.visible&&map.image&&<img className="map-background" alt="" draggable={false} src={map.image} style={{opacity:map.layers.background.opacity}}/>}
-        <MapGeometry elements={map.elements} layers={map.layers} selected={selectedElement} selectedIds={selectedElements} preview={elementPreview} activeLayer={activeLayer} interactive={studio&&warden&&["select","erase"].includes(tool)} onStart={elementStart}/>
+        <MapGeometry elements={batchPreview.length?map.elements.map(e=>batchPreview.find(v=>v.id===e.id)||e):map.elements} layers={map.layers} selected={selectedElement} selectedIds={selectedElements} preview={elementPreview} activeLayer={activeLayer} interactive={studio&&warden&&["select","erase"].includes(tool)} onStart={elementStart}/>
         {(!warden||showLighting)&&<LightingOverlay map={map} warden={warden}/>}
-        {localGrid&&<GridOverlay map={map}/>}
+        {(localGrid||tool==="calibrate"&&gridPreview)&&<GridOverlay map={calibrationDraft&&gridPreview?{...map,grid:true,gridMode:"square",gridColor:"#63e1d5",gridOpacity:.9,calibration:calibrationDraft}:map}/>}
+        {tool==="calibrate"&&cursor&&<svg className="map-edit-preview" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path d={`M${cursor.x*1000} 0v1000 M0 ${cursor.y*1000}h1000`} stroke="#63e1d5" strokeWidth="1" vectorEffect="non-scaling-stroke" strokeDasharray="5 3"/></svg>}
         {map.fog&&(!warden||showFog&&map.layers.fog.visible)&&advanced&&<svg className={`map-fog-mask ${warden?"is-warden":""}`} viewBox={`0 0 ${FOG_SIZE} ${FOG_SIZE}`} preserveAspectRatio="none" style={{opacity:warden?map.layers.fog.opacity:1}} aria-label="Fog of war"><path d={maskPath(advanced.visible,false)} fill={warden?"#0e1219b8":"#101319"}/><path d={maskPath(advanced.explored,false)} fill={warden?"#0b111c55":"#070b10"}/></svg>}
         {map.fog&&(!warden||showFog&&map.layers.fog.visible)&&!advanced&&<div style={{opacity:warden?map.layers.fog.opacity:1}} className={`map-fog ${warden?"is-warden":""}`}>{allCells(map).filter(cell=>!revealed.has(cell)).map(cell=>{const [x,y]=cell.split(":").map(Number);return <div key={cell} style={{left:`${x/map.cols*100}%`,top:`${y/map.rows*100}%`,width:`${100/map.cols}%`,height:`${100/map.rows}%`}}/>;})}</div>}
         {studio&&warden&&elementPreview&&tool==="select"&&elementDrag.current&&<svg className="map-vector-grid map-edit-preview" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path d={`M${elementPreview.points[0].x*1000} 0v1000 M0 ${elementPreview.points[0].y*1000}h1000`} stroke="#e4c578" strokeWidth="1" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" opacity=".8"/></svg>}{paint.length>0&&<svg className="map-vector-grid map-edit-preview" viewBox="0 0 1000 1000" preserveAspectRatio="none">{paint.map(c=><polygon key={c} points={brushVertices(map,c).map(p=>`${p.x*1000},${p.y*1000}`).join(" ")} fill={tool==="reveal"?"#ffe17b44":"#07101ba0"} stroke="#f4d779" strokeWidth="1"/>)}</svg>}
@@ -221,13 +262,20 @@ export function MapBoard({map,tool,selected,warden,onSelect,onPlace,onFog,canMov
           {marker.style.image?<img src={marker.style.image} alt="" draggable={false}/>:marker.kind==="pin"?"◆":marker.kind==="hostile"?"!":marker.kind==="object"?"□":marker.label.slice(0,2).toUpperCase()||"?"}</span>
           {marker.style.showLabel&&<small style={{top:dims.height+3}}>{marker.label}</small>}
           {marker.style.showHealth&&<i className="map-token-health" style={{width:dims.width,top:-7}}><b style={{width:`${Math.min(100,100*marker.style.health/marker.style.maxHealth)}%`}}/></i>}
-          {marker.style.status&&<em className="map-token-status" title={marker.style.status}>{marker.style.status.slice(0,8)}</em>}</button>{warden&&onResizeMarker&&selected===marker.id&&marker.kind!=="pin"&&!marker.style.locked&&canMove?.(marker)&&tool==="select"&&<button type="button" className="token-resize-handle" aria-label="Resize token footprint" style={{left:`calc(${p.x*100}% + ${dims.width/2}px)`,top:`calc(${p.y*100}% + ${dims.height/2}px)`}} onPointerDown={e=>{e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);tokenResize.current={id:marker.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,w:style.widthCells,h:style.heightCells};}} onPointerMove={e=>{e.stopPropagation();const d=tokenResize.current;if(!d||d.pointer!==e.pointerId)return;const unit=tokenPixels(map,{...style,widthCells:1,heightCells:1},width,height);const quant=(v:number)=>Math.max(.5,Math.min(8,Math.round(v*2)/2));setResizePreview({id:d.id,w:quant(d.w+2*(e.clientX-d.x)/unit.width),h:quant(d.h+2*(e.clientY-d.y)/unit.height)});}} onPointerUp={e=>{e.stopPropagation();const d=tokenResize.current;if(d&&resizePreview)onResizeMarker(d.id,resizePreview.w,resizePreview.h);tokenResize.current=null;setResizePreview(null);}} onPointerCancel={()=>{tokenResize.current=null;setResizePreview(null);}}><span aria-hidden="true" className="float-resize-mark"/></button>}</Fragment>})}
+          {marker.style.status&&<em className="map-token-status" title={marker.style.status}>{marker.style.status.slice(0,8)}</em>}</button>{warden&&onResizeMarker&&selected===marker.id&&marker.kind!=="pin"&&!marker.style.locked&&canMove?.(marker)&&tool==="select"&&<button type="button" className="token-resize-handle" aria-label="Resize token footprint" style={{left:`calc(${p.x*100}% + ${dims.width/2}px)`,top:`calc(${p.y*100}% + ${dims.height/2}px)`}} onPointerDown={e=>{e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);tokenResize.current={id:marker.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,w:style.widthCells,h:style.heightCells};}} onPointerMove={e=>{e.stopPropagation();const d=tokenResize.current;if(!d||d.pointer!==e.pointerId)return;const unit=tokenPixels(map,{...style,widthCells:1,heightCells:1},width,height);const quant=(v:number)=>Math.max(.5,Math.min(8,Math.round(v*2)/2));latestResize.current={id:d.id,w:quant(d.w+2*(e.clientX-d.x)/unit.width),h:quant(d.h+2*(e.clientY-d.y)/unit.height)};setResizePreview(latestResize.current);}} onPointerUp={e=>{e.stopPropagation();const d=tokenResize.current;if(d&&latestResize.current)onResizeMarker(d.id,latestResize.current.w,latestResize.current.h);latestResize.current=null;tokenResize.current=null;setResizePreview(null);}} onPointerCancel={()=>{latestResize.current=null;tokenResize.current=null;setResizePreview(null);}}><span aria-hidden="true" className="float-resize-mark"/></button>}</Fragment>})}
         {(["calibrate","fogRect","fogPoly"].includes(tool)||dragging.current?.kind==="box")&&poly.length>0&&<svg className="map-vector-grid map-edit-preview" viewBox="0 0 1000 1000" preserveAspectRatio="none">{(tool==="fogRect"||dragging.current?.kind==="box")&&poly.length===2?<rect x={1000*Math.min(poly[0].x,poly[1].x)} y={1000*Math.min(poly[0].y,poly[1].y)} width={1000*Math.abs(poly[0].x-poly[1].x)} height={1000*Math.abs(poly[0].y-poly[1].y)} fill="#ffca4b44" stroke="#ffc94b" strokeWidth="2"/>:tool==="fogPoly"?<polygon points={shapes} fill="#ffca4b44" stroke="#ffc94b" strokeWidth="2"/>:null}{poly.map((p,i)=><g key={i}><circle cx={p.x*1000} cy={p.y*1000} r="7" stroke="#fff" strokeWidth="2" fill="#f3b936"/></g>)}</svg>}
+        {tool==="select"&&sb&&onBatchChange&&<div className="map-selection-outline" style={{left:`${sb.left*100}%`,top:`${sb.top*100}%`,width:`${(sb.right-sb.left)*100}%`,height:`${(sb.bottom-sb.top)*100}%`}}>
+          {!(visibleSelection.length===1&&["wall","door","polygon"].includes(visibleSelection[0].kind)&&visibleSelection[0].points.length<=30)&&sb.right-sb.left>.0001&&sb.bottom-sb.top>.0001&&(["nw","ne","sw","se"] as Corner[]).map(c=><button type="button" key={c} className={"map-selection-handle handle-"+c} aria-label={"Resize selection "+c} onPointerDown={e=>{if(e.button!==0||space.current)return;e.stopPropagation();e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);transform.current={pointer:e.pointerId,corner:c,original:selection,draft:selection};}} onPointerMove={e=>{const d=transform.current;if(!d||d.pointer!==e.pointerId)return;e.stopPropagation();d.draft=resizeSelection(d.original,d.corner,snapGrid(map,point(e),true),e.shiftKey);setBatchPreview(d.draft);}} onPointerUp={e=>{e.stopPropagation();const d=transform.current;if(d&&d.pointer===e.pointerId&&JSON.stringify(d.original)!==JSON.stringify(d.draft))onBatchChange(d.draft);transform.current=null;setBatchPreview([]);}} onPointerCancel={cancel}/>)}
+        </div>}
+        {tool==="select"&&onBatchChange&&visibleSelection.length===1&&["wall","door","polygon"].includes(visibleSelection[0].kind)&&visibleSelection[0].points.length<=30&&visibleSelection[0].points.map((p,i)=><button type="button" key={i} className="map-vertex-handle" aria-label={"Move vertex "+(i+1)} style={{left:`${p.x*100}%`,top:`${p.y*100}%`}} onPointerDown={e=>{if(e.button!==0||space.current)return;e.stopPropagation();e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);transform.current={pointer:e.pointerId,corner:"se",vertex:i,original:selection,draft:selection};}} onPointerMove={e=>{const d=transform.current;if(!d||d.pointer!==e.pointerId||d.vertex===undefined)return;e.stopPropagation();const next=snapGrid(map,point(e),true);d.draft=d.original.map(v=>({...v,points:v.points.map((q,j)=>j===d.vertex?next:q)}));setBatchPreview(d.draft);}} onPointerUp={e=>{e.stopPropagation();const d=transform.current;if(d&&JSON.stringify(d.original)!==JSON.stringify(d.draft))onBatchChange(d.draft);transform.current=null;setBatchPreview([]);}} onPointerCancel={cancel}/>)}
+        {(guides.x!==undefined||guides.y!==undefined)&&<svg className="map-smart-guides" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path d={(guides.x===undefined?"":`M${guides.x*1000} 0v1000 `)+(guides.y===undefined?"":`M0 ${guides.y*1000}h1000`)} stroke="#63e1d5" strokeWidth="1.5" strokeDasharray="4 3" vectorEffect="non-scaling-stroke"/></svg>}
         {pulse&&(warden||canSignal(map,{mapId:map.id,...pulse,focus:false}))&&<div className="map-ping" role="status" aria-label="Map ping" style={{left:`${pulse.x*100}%`,top:`${pulse.y*100}%`}}/>}
         {measure.length>0&&<div className="map-measure">{measure.map((p,i)=><i key={i} style={{left:`${p.x*100}%`,top:`${p.y*100}%`}}/>)}{distance&&<b className="map-measure-line" style={{left:`${measure[0].x*100}%`,top:`${measure[0].y*100}%`,width:Math.hypot((measure[1].x-measure[0].x)*width,(measure[1].y-measure[0].y)*height),transform:`rotate(${Math.atan2((measure[1].y-measure[0].y)*height,(measure[1].x-measure[0].x)*width)}rad)`}}/>}{distance&&<span style={{left:`${(measure[0].x+measure[1].x)/2*100}%`,top:`${(measure[0].y+measure[1].y)/2*100}%`}}>{distance} {map.unit}</span>}</div>}
       </div>
       {menu&&selectedMarker&&menu.id===selectedMarker.id&&<div className="map-context-menu" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}><strong>{selectedMarker.label}</strong><button type="button" onClick={()=>{focusToken(selectedMarker);setMenu(null);}}>Focus token</button><button type="button" onClick={()=>{onInspect?.();setMenu(null);}}>Token details</button>{onRoll&&<button type="button" onClick={()=>{onRoll();setMenu(null);}}>Roll dice</button>}<button type="button" onClick={()=>setMenu(null)}>Close</button></div>}
     </div>
+    {palette&&<CommandPalette commands={commands} close={closePalette}/>}
+    {studio&&tool==="select"&&selection.length>0&&<div className="map-selection-actions"><strong>{selection.length} selected</strong><span>{visibleSelection.length===1&&["wall","door","polygon"].includes(visibleSelection[0].kind)?"Drag cyan vertices · Arrow keys nudge":"Drag to move · Shift + resize to constrain"}</span>{onInspect&&<button type="button" onClick={onInspect}>Properties</button>}{onBatchChange&&<button type="button" onClick={()=>onBatchChange(transformObjects(selection,1,15,map.width/map.height))}>Rotate 15°</button>}{onDuplicate&&<button type="button" onClick={onDuplicate}>Duplicate</button>}{onDeleteSelection&&<button type="button" onClick={onDeleteSelection}>Delete</button>}<button type="button" onClick={()=>onElementSelect?.("")}>Deselect</button></div>}
     {immersive&&selectedMarker&&<div className="map-token-hud"><strong>{selectedMarker.label}</strong>{selectedMarker.style.showHealth&&<span>HP {selectedMarker.style.health}/{selectedMarker.style.maxHealth}</span>}{selectedMarker.style.status&&<span>{selectedMarker.style.status}</span>}<button type="button" onClick={()=>focusToken(selectedMarker)}>Focus</button>{onInspect&&<button type="button" onClick={onInspect}>Details</button>}{warden&&onToggleLock&&<button type="button" onClick={()=>onToggleLock(selectedMarker.id)}>{selectedMarker.style.locked?"Unlock":"Lock"}</button>}{warden&&onToggleShare&&<button type="button" onClick={()=>onToggleShare(selectedMarker.id)}>{"shared" in selectedMarker&&selectedMarker.shared?"Hide":"Share"}</button>}{onRoll&&<button type="button" onClick={onRoll}>Roll</button>}</div>}
     {immersive&&<div className="map-minimap"><span>Navigation</span><div className="map-mini-art" style={{aspectRatio:map.width/map.height}} role="button" tabIndex={0} aria-label="Minimap: click or drag to focus" onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setCamera(defaultCamera());}}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);const r=e.currentTarget.getBoundingClientRect();setCamera(c=>({...c,center:{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}));}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=e.currentTarget.getBoundingClientRect();setCamera(c=>({...c,center:{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}));}}>
      {map.layers.background.visible&&map.image&&<img src={map.image} alt="" draggable={false}/>}

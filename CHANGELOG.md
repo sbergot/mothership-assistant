@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3 — Professional Interaction & Workspace
+
+- Replaced external local-storage hook with a first-party typed React hook, preserving legacy JSON keys, handling inaccessible/malformed reads, same-tab/cross-tab sync and visible save-failure warnings.
+- Removed inherited blocking analytics script and remote favicon; use local Argon-based favicon for startup without unrelated external requests.
+- Shared coordinate conversion, map commands (Ctrl/Cmd+K), expanded editor shortcuts, keyboard nudging, safe cancellation, and a dedicated clean-view shortcut (U).
+- Active-layer selection outlines, four-corner rectangular/multi-object resizing, proportional Shift-resize, individual path vertex handles, atomic batch drag, contextual properties/rotate/duplicate/delete controls and screen-space alignment guides. Grid snapping takes precedence; turn it off for geometry-guided dragging.
+- Persistent left/right panel docking with stacked slots, restore closed windows, dark calibration overlays and existing float/resize/minimize behavior.
+- Live cyan two-point calibration preview, crosshair, configurable origin nudging, square pixel-cell shortcut and shared grid configuration in Maps and Studio.
+- Added workspace and storage startup tests; retained existing session privacy and journal behavior without changing save schema or network projection.
+
 ## 0.5.2 — Professional Map Workspace & Studio Refinement
 
 - Dark, movable floating windows with resize, minimize, close, edge/neighbor snapping, front stacking, workspace visibility presets, persistent local rectangles and reset.

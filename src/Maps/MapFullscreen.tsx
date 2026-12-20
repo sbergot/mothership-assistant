@@ -29,8 +29,8 @@ export function useMapFullscreen(scope="map",onRoll?:()=>void){
   const escape=(event:KeyboardEvent)=>{
    if(event.defaultPrevented||document.querySelector('[aria-modal="true"]'))return;
    const target=event.target as HTMLElement|null;if(target?.closest("input,textarea,select,[contenteditable=true]"))return;
-   if(event.key==="Escape"&&fallback){if(clean)setClean(false);else void exit();}
-   if(event.key==="Tab"&&target?.closest(".map-viewport")){event.preventDefault();setClean(v=>!v);}
+   if(event.key==="Escape"&&fallback){queueMicrotask(()=>{if(!event.defaultPrevented){if(clean)setClean(false);else void exit();}});}
+   if(event.key.toLowerCase()==="u"&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&target?.closest(".map-viewport")){event.preventDefault();setClean(v=>!v);}
   };
   window.addEventListener("keydown",escape);
   return()=>{document.body.style.overflow=old;document.body.classList.remove("map-immersive-active");window.removeEventListener("keydown",escape);};
@@ -43,10 +43,10 @@ export function useMapFullscreen(scope="map",onRoll?:()=>void){
   const observer=new ResizeObserver(layout);if(bar)observer.observe(bar);if(library)observer.observe(library);layout();return()=>observer.disconnect();
  },[active,clean,panels.library]);
  const controls=(extra?:ReactNode)=>active?<><div className="immersive-controls" aria-label="Map overlays">
-  <button type="button" aria-label={clean?"Show map interface":"Hide map interface"} aria-pressed={!clean} onClick={()=>setClean(v=>!v)}>{clean?"Show UI":"Clean view"}</button>
+  <button type="button" title="Toggle map interface (U)" aria-label={clean?"Show map interface":"Hide map interface"} aria-pressed={!clean} onClick={()=>setClean(v=>!v)}>{clean?"Show UI":"Clean view"}</button>
   {!clean&&<><button type="button" aria-pressed={panels.library} onClick={()=>panel("library")}>Maps</button><button type="button" aria-pressed={panels.tools} onClick={()=>panel("tools")}>Tools</button><button type="button" aria-pressed={panels.inspector} onClick={()=>panel("inspector")}>Inspector</button><button type="button" aria-pressed={panels.objects} onClick={()=>panel("objects")}>Objects</button><button type="button" aria-pressed={panels.minimap} onClick={()=>panel("minimap")}>Minimap</button>{chat&&<button type="button" aria-pressed={chat.visible} onClick={chat.toggle}>Chat</button>}{onRoll&&<button type="button" onClick={onRoll}>Roll dice</button>}{fallback&&<button type="button" onClick={()=>void native()}>Native fullscreen</button>}{extra}<select aria-label="Workspace layout" value={preset} onChange={e=>applyPreset(e.target.value)}><option value="custom">Workspace</option><option value="exploration">Exploration</option><option value="editing">Editing</option><option value="combat">Combat</option><option value="minimal">Minimal</option></select><button type="button" onClick={()=>{setReset(n=>n+1);setPanels(defaults);setPreset("custom");}}>Reset layout</button></>}
   <button type="button" aria-label="Exit full screen" onClick={()=>void exit()}>Exit</button>
  </div><FloatingWindows root={ref} scope={scope} reset={reset} preset={preset} groups={Object.entries(panels).filter(([,v])=>v).map(([k])=>k).concat(chat?.visible?["chat"]:[]).join(" ")}/></>:null;
- return {ref,active,panels,clean,showInspector:()=>setPanels(p=>({...p,inspector:true})),controls,className:active?" is-map-fullscreen"+(fallback?" map-fullscreen-fallback":"")+(clean?" map-clean-view":"")+Object.entries(panels).map(([k,v])=>v?" map-overlay-"+k:"").join(""):"",
+ return {ref,active,panels,clean,showInspector:()=>{setClean(false);setPanels(p=>({...p,inspector:true}));window.dispatchEvent(new CustomEvent("mothership-map-reopen",{detail:{scope,group:"inspector"}}));},controls,className:active?" is-map-fullscreen"+(fallback?" map-fullscreen-fallback":"")+(clean?" map-clean-view":"")+Object.entries(panels).map(([k,v])=>v?" map-overlay-"+k:"").join(""):"",
  button:<><button ref={button} className="campaign-button campaign-button-normal map-fullscreen-button" type="button" aria-label="Full screen" onClick={()=>void toggle()}>⛶ Full screen</button><button type="button" className="campaign-button campaign-button-normal" onClick={immersive}>Immersive</button></>};
 }

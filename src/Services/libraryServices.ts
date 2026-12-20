@@ -1,4 +1,4 @@
-import useLocalStorage from "Services/useLocalStorageCompat";
+import useLocalStorage from "Services/useLocalStorage";
 import { allContractors } from "Rules/Data/contractors";
 import { allEquipment } from "Rules/Data/equipment";
 import { allWeapons } from "Rules/Data/weapons";

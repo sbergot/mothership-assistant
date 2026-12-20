@@ -36,7 +36,7 @@ export function useAdvancedMap(map:MapRecord|undefined,change:Change,setTool:(to
  };
  const placeLight=(p:Point)=>{const l=newLight(p,lightKind);change(m=>editable(m.layers,"lighting")&&m.lighting.sources.length<80?{...m,lighting:{...m.lighting,sources:[...m.lighting.sources,l]}}:m);setLightId(l.id);setTool("select");};
  return {audience,setAudience,action,setAction,span,setSpan,error,setError,lightKind,setLightKind,lightId,setLightId,fog,calibration,placeLight,
-  board:{fogAudience:audience,onCalibration:calibration,onFogRegion:(r:FogRegion)=>fog(r,action==="reveal"),onLightPlace:placeLight}};
+  board:{calibrationSpan:span,calibrationError:error,fogAudience:audience,onCalibration:calibration,onFogRegion:(r:FogRegion)=>fog(r,action==="reveal"),onLightPlace:placeLight}};
 }
 type Advanced=ReturnType<typeof useAdvancedMap>;
 export function audienceOptions(game:Game,characters:Character[],map:MapRecord){
@@ -56,11 +56,13 @@ export function GridSettings({map,change}:{map:MapRecord;change:Change}){
  </section>;
 }
 export function GridCalibrationControls({map,change,advanced,setTool}:{map:MapRecord;change:Change;advanced:Advanced;setTool:(t:MapTool)=>void}){
+ const [nudge,setNudge]=useState(1);
  const g=gridMetrics(map),update=(patch:Partial<GridCalibration>)=>change(m=>gridResize(m,{calibration:normalizeCalibration({...gridMetrics(m),...patch})}));
  return <section className="advanced-section"><h3>Align to imported map</h3><p className="map-hint">{map.width} × {map.height} px · {map.calibration?"Custom alignment":"Fit to map bounds"}. Zoom in for precise placement.</p>
   <div className="map-number-fields"><NumberField label="Cell width (px)" value={g.stepX*map.width} min={map.width*.005} max={map.width} step={.25} change={v=>update({stepX:v/map.width})}/><NumberField label="Cell height (px)" value={g.stepY*map.height} min={map.height*.005} max={map.height} step={.25} change={v=>update({stepY:v/map.height})}/><NumberField label="Origin X (px)" value={g.offsetX*map.width} min={-map.width} max={map.width} step={.25} change={v=>update({offsetX:v/map.width})}/><NumberField label="Origin Y (px)" value={g.offsetY*map.height} min={-map.height} max={map.height} step={.25} change={v=>update({offsetY:v/map.height})}/></div>
-  <div className="advanced-nudges">{[{label:"←",dx:-1,dy:0},{label:"↑",dx:0,dy:-1},{label:"↓",dx:0,dy:1},{label:"→",dx:1,dy:0}].map(d=><CButton key={d.label} label={`Nudge grid ${d.label} by 1 pixel`} onClick={()=>update({offsetX:g.offsetX+d.dx/map.width,offsetY:g.offsetY+d.dy/map.height})}>{d.label}</CButton>)}<CButton onClick={()=>change(m=>gridResize(m,{calibration:null}))}>Fit to bounds</CButton></div>
-  <h3>Two-point calibration</h3><p className="map-hint">Count the columns and rows between two diagonal printed grid intersections. Enter those counts, then click both intersections on the canvas. Square grids only; hex grids use manual spacing and offset above.</p>
+  <div className="map-number-fields"><NumberField label="Nudge step (px)" value={nudge} min={.25} max={64} step={.25} change={setNudge}/><CButton onClick={()=>{const px=g.stepX*map.width;update({stepY:px/map.height});}}>Square pixel cells</CButton></div>
+  <div className="advanced-nudges">{[{label:"←",dx:-1,dy:0},{label:"↑",dx:0,dy:-1},{label:"↓",dx:0,dy:1},{label:"→",dx:1,dy:0}].map(d=><CButton key={d.label} label={`Nudge grid ${d.label} by chosen step`} onClick={()=>update({offsetX:g.offsetX+d.dx*nudge/map.width,offsetY:g.offsetY+d.dy*nudge/map.height})}>{d.label}</CButton>)}<CButton onClick={()=>change(m=>gridResize(m,{calibration:null}))}>Fit to bounds</CButton></div>
+  <h3>Two-point calibration</h3><p className="map-hint">Count the columns and rows between two diagonal printed grid intersections. Enter those counts, then click both intersections on the canvas. A cyan grid previews alignment before the second click. Square grids only; hex grids use manual spacing and offset above.</p>
   <div className="map-number-fields"><NumberField label="Cells across" value={advanced.span.columns} min={1} max={100} change={columns=>advanced.setSpan(v=>({...v,columns:Math.floor(columns)}))}/><NumberField label="Cells down" value={advanced.span.rows} min={1} max={100} change={rows=>advanced.setSpan(v=>({...v,rows:Math.floor(rows)}))}/></div>
   <CButton variant="primary" onClick={()=>{advanced.setError("");setTool("calibrate");}}>Pick two intersections</CButton>{advanced.error&&<p role="alert" className="map-error">{advanced.error}</p>}
  </section>;
