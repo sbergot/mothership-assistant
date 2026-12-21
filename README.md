@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/badge/license-MIT-292d30)](LICENSE)
 [![Stack](https://img.shields.io/badge/React-TypeScript-292d30)](#development)
 
-[Quick start](#quick-start) · [Features](#features) · [How to play](#how-to-play) · [Community content](#community-content) · [Documentation](#documentation)
+[Quick start](#quick-start) · [Features](#features) · [Screenshots](#screenshots) · [How to play](#how-to-play) · [Community content](#community-content) · [Documentation](#documentation)
 
 An independent, unofficial community project based on the original [Mothership Assistant by Sébastien Bergot](https://github.com/sbergot/mothership-assistant). Not the official Mothership Companion app.
 
@@ -22,11 +22,13 @@ An independent, unofficial community project based on the original [Mothership A
 
 Run a science-fiction horror campaign from one browser-based workspace. Players manage crew, equipment, rolls, maps and personal notes; the Warden manages the campaign, its mysteries, encounters, exploration and handouts. Create and share custom content without writing executable plugins.
 
-![An illustrated overview of the player, Warden and content creator workflows](docs/images/workflows.png)
+<a href="docs/screenshots/05-map-studio.png">
+  <img src="docs/screenshots/05-map-studio.png" alt="Immersive Map Studio with tactical deck layout and editing controls" width="100%">
+</a>
 
-*Workflow overview — documentation illustration, not an application screenshot.*
+*Immersive Map Studio — build and explore tactical environments in a dedicated workspace.*
 
-View the [screenshot gallery and capture instructions](docs/screenshots/README.md).
+[Explore the screenshot gallery](#screenshots) · [Get started](#quick-start)
 
 ## Features
 
@@ -60,6 +62,27 @@ Organize notes in notebooks and nested folders, use rich-text or Markdown, link 
 Browse core, local and installed community content; create custom gear, creatures, NPCs, tables, dice actions, simple deck layouts and adventures. Studio provides type-specific forms, drafts, previews, validation and package review. Community content can be activated per campaign while private definitions remain with the Warden.
 
 [Content Studio guide](docs/guides/content-studio.md) · [Pack format and developer guide](docs/guides/content-packs.md)
+
+## Screenshots
+
+A tour of the application using fictional demonstration data. Select any screenshot to view it at full resolution.
+
+| Home & sessions | Player character sheet |
+| :---: | :---: |
+| [![Home and saved games](docs/screenshots/01-home.png)](docs/screenshots/01-home.png) | [![Player character sheet](docs/screenshots/02-character.png)](docs/screenshots/02-character.png) |
+| Create characters and manage saved games. | Manage stats, skills, equipment and rolls. |
+
+| Warden command center | Campaign journal |
+| :---: | :---: |
+| [![Warden command center](docs/screenshots/03-warden.png)](docs/screenshots/03-warden.png) | [![Warden journal](docs/screenshots/04-journal.png)](docs/screenshots/04-journal.png) |
+| Prepare and manage campaign sessions. | Organize notes, investigations and handouts. |
+
+| Content library | Visual Content Studio |
+| :---: | :---: |
+| [![Content library and entry details](docs/screenshots/06-library.png)](docs/screenshots/06-library.png) | [![Visual Content Studio](docs/screenshots/07-studio.png)](docs/screenshots/07-studio.png) |
+| Browse core and community content. | Create and validate custom content packs. |
+
+[Full screenshot gallery](docs/screenshots/gallery.md) · [Screenshot capture instructions](docs/screenshots/README.md)
 
 ## Quick start
 
