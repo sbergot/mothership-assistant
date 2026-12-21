@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.9 — Multiplayer Reliability & LAN Hosting
+
+- Added optional built-in Node HTTP relay and same-origin long-polling transport for trusted local networks; no external signaling or WebRTC needed in this mode.
+- Added LAN invite address selection and visible transport labels. Existing PeerJS mode continues to work independently.
+- Isolated Warden peer-specific offer/ICE failures, restored recoverable signaling in place, and avoided unnecessary resets on network-online events.
+- Validate reconnecting candidates before replacing an active player; reject malformed character registration and ignore non-admitted channel messages.
+- Protocol v4 host pushes initial public snapshots; changed-field character updates protect independent edits and avoid echoes; legacy request/full-sheet fallback retained.
+- Reduced background-tab false disconnects, guarded private-message duplicate replay, and read the latest browser repository before updates.
+- Added real HTTP relay/adapter concurrency tests, character patch and lifecycle tests, plus a real browser LAN smoke script.
+
 ## 0.5.8 — Compact Workspace & UI Polish
 
 - Unified Warden campaign title, section navigation and connection status in one responsive header; removed the duplicate journal title row.

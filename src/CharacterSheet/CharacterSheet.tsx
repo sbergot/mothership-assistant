@@ -1,3 +1,4 @@
+import {transportLabel} from "Services/sessionTransport";
 import {RouteBoundary} from "UI/RouteBoundary";
 import {lazy,Suspense} from "react";
 import type {MapSignal,MapSignalRequest} from "Maps/mapSignals";
@@ -366,6 +367,7 @@ export function CharacterSheet({
               <span className={`companion-status-dot ${connectionStatus === "connected" ? "is-online" : ""}`} />
               <strong>{statusLabel}</strong>
             </div>
+            <p className="text-sm font-bold">{transportLabel()}</p>
             {sessionCode ? (
               <p role="status">{connectionDetail || "Connecting to Warden…"}</p>
             ) : (

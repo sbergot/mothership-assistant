@@ -46,6 +46,7 @@ export interface RevealedElements {
 
 export type SyncMessage =
   | Message<"UpdateChar", ReadCharacter>
+  | Message<"CharacterPatch", {characterId:string;changes:Partial<ReadCharacter["character"]>;sequence?:number}>
   | Message<"RevealedElementsRequest", {}>
   | Message<"RevealedElementsResponse", RevealedElements>
   | Message<"CampaignJournalRequest", {}>
@@ -113,4 +114,5 @@ export interface RollLog extends Log {
 export interface ConnectionMetadata {
   browserId: string;
   characterId?: string;
+  protocolVersion?: number;
 }

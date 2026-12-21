@@ -2,6 +2,33 @@
 
 A lightweight local-first virtual tabletop and character manager for **Mothership 1E** by Tuesday Knight Games.
 
+## v0.5.9 — Multiplayer Reliability & LAN Hosting
+
+### Recommended for local play (including multiple computers)
+
+Run the following on the Warden's computer:
+
+```sh
+npm ci
+npm run build
+npm run multiplayer
+```
+
+Open `http://localhost:4173` on that computer (same default port as the previous preview, so existing local data is normally retained). Keep the terminal and Warden campaign open. In Warden → Connections, verify **Local / LAN relay** and **Ready to host**. Select the reachable network interface for your invitation or use the printed LAN address. Players on other computers must open the Warden computer's reachable LAN address, not their own localhost, then enter the same code or use the invite URL and select/create their own character. For multiple tabs on the same machine, localhost is fine: use different characters. For a character already registered to another browser, disconnect and release its registration before transferring ownership.
+
+This is a built-in same-origin Node HTTP relay, not PeerJS, STUN, or TURN. No external signaling server or extra npm dependency is required. It supports up to 32 simultaneous transport channels per Warden (tested with 8), and can be used without internet after dependencies are installed and the app is built. No automatic port forwarding. A host running within WSL may need its LAN networking configured or may be easier to run with native Windows Node. Check the host firewall and ensure the clients can reach the printed address; VPN/virtual adapters may list addresses that other clients cannot reach. Do not expose the HTTP relay directly to the public internet; use a trusted LAN/private VPN or a properly configured HTTPS reverse proxy with access controls. The relay is in-memory and state remains on the Warden/player browsers; use campaign exports for backups. The relay administrator can see relayed data; it is not end-to-end encrypted.
+
+### Internet play (existing option)
+
+`npm run dev` and `npm run preview` still use PeerJS (default public signaling or your configured PeerServer/ICE servers). All players must use the same transport/host configuration. External WebRTC may still require TURN on restrictive networks; use the existing .env.example to configure it. Local relay and PeerJS session codes are not interchangeable as endpoints. Use same version for all players.
+
+### Testing and recovery
+
+- Use the Connections page to check connection state and registered characters. Lock after all crew join. Retry from player Online when rejected; do not remove the player unless you intend to revoke their access.
+- If the server stops, restart it, reopen the Warden campaign and allow the clients to retry. An abrupt host exit can leave a relay registration reserved for up to 90 seconds; graceful page close sends a leave request.
+- New protocol v4 supports changed-field character synchronization, host-pushed initial history and personalized published state, while retaining the legacy full-sheet/request path. While connected, Warden-confirmed changes are echoed with a sequence so simultaneous same-field edits reconcile in arrival order; different-field edits no longer require a full-sheet overwrite. Offline reconnect still starts from the player’s saved sheet. Local storage stays origin-specific; export/import when changing port, address, or browser profile.
+- Run `npm run test:multiplayer` for direct relay/adapter integration tests. See QA-v0.5.9.md.
+
 ## v0.5.8 — Compact Workspace & UI Polish
 
 - **Warden:** campaign navigation now lives beside the campaign name and connection indicator. On smaller screens the section buttons wrap below it.

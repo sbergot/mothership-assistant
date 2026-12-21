@@ -22,7 +22,8 @@ import { WardenView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
 import { stamp } from "Services/messageServices";
 import { admissionError, KnownPlayer, normalizeSessionSettings, playerSummary, receiptKey, rememberPlayer, rememberReceipt, SessionSettings } from "Services/sessionState";
-import { CrewConnectionState, hostSessionCode, isStampedMessage, mergeSessionMessages, messageIdentity, playerConnectionKey, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
+import {applyCharacterDelta,applyCharacterDeltaEcho,characterDelta,validSessionCharacter} from "Services/characterSync";
+import { SESSION_PROTOCOL_VERSION, CrewConnectionState, hostSessionCode, isStampedMessage, mergeSessionMessages, messageIdentity, playerConnectionKey, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
 
 interface Props extends ReadWriteGame {
   gameId: string;
@@ -125,7 +126,7 @@ function useDmConnection(
       acknowledge();
       if (origin && !stamped.wardenOnly) {
         const previous = history.current.find(message => messageIdentity(message) === key);
-        if (previous) sendSessionMessage(origin, previous);
+        if (previous && !previous.wardenOnly && previous.authorId === stamped.authorId) sendSessionMessage(origin, previous);
       }
       return;
     }
@@ -170,7 +171,8 @@ function useDmConnection(
     const connection = channels.current.get(match.id);
     if (!connection?.open) return false;
     const next = setter(match.character);
-    if (!sendSessionMessage(connection, { type: "UpdateChar", props: { character: next } })) return false;
+    const update:SyncMessage = (connection.metadata?.protocolVersion??0)>=4 ? {type:"CharacterPatch",props:{characterId,changes:characterDelta(match.character,next)}} : {type:"UpdateChar",props:{character:{...next,personalNotes:""}}};
+    if (!sendSessionMessage(connection, update)) return false;
     setSession(value => rememberPlayer(value, playerSummary(match.id, next, value.players?.find(p => p.id === match.id))));
     mark(match.id, "opened", next);
     return true;
@@ -180,7 +182,8 @@ function useDmConnection(
     const info=records.current.get(id),characterId=info?.character?.id,revision=privateMaps.current;
     if(info?.state!=="opened"||!characterId||!channel.open)return;
     const journals=privateJournal.current;
-    const maps=await projectMaps(revision.maps,undefined,characterId,new Set(projectJournal(journals.campaign,characterId).map(n=>n.id)));
+    let maps:Awaited<ReturnType<typeof projectMaps>>;
+    try{maps=await projectMaps(revision.maps,undefined,characterId,new Set(projectJournal(journals.campaign,characterId).map(n=>n.id)));}catch{maps=[];}
     // A slower redaction must never undo a newer concealment or cross a reconnect.
     if(privateJournal.current!==journals||privateMaps.current!==revision||channels.current.get(id)!==channel||records.current.get(id)?.state!=="opened"||records.current.get(id)?.character?.id!==characterId||!channel.open)return;
     sendSessionMessage(channel,{type:"CampaignMapsResponse",props:{maps}});
@@ -212,39 +215,45 @@ function useDmConnection(
   useEffect(() => {
     const lastSeen = new Map<string, number>();
     const handshakeTimers = new Map<DataConnection, ReturnType<typeof setTimeout>>();
+    const candidates=new Map<string,DataConnection>();
     // Each replacement owns its own handlers; delayed close events cannot remove the new player.
     function attach(channel: DataConnection) {
       const id = playerConnectionKey(channel.metadata, channel.peer);
-      const old = channels.current.get(id);
-      // A refused connection must not become a roster entry or receive history.
-      function refuse(reason: string) {
+      const old=channels.current.get(id);
+      // A second tab cannot evict an admitted player until its own registration is valid.
+      const incumbent=old&&records.current.get(id)?.state==="opened"?old:undefined;
+      const priorCandidate=candidates.get(id);
+      const isCurrent=()=>channels.current.get(id)===channel||candidates.get(id)===channel;
+      const clearHandshake=()=>{clearTimeout(handshakeTimers.get(channel));handshakeTimers.delete(channel);};
+      function close(state:CrewConnectionState){
         clearHandshake();
-        if (isCurrent()) {
-          channels.current.delete(id); lastSeen.delete(id);
-          if (settings.current.players?.some(p => p.id === id)) mark(id, "closed");
-          else { records.current.delete(id); publish(); }
-        }
-        sendSessionMessage(channel, {type: "SessionRejected", props: {reason}});
-        setTimeout(() => channel.close(), 400);
-      }
-      channels.current.set(id, channel);
-      mark(id, "connecting");
-      if (old && old !== channel) {
-        // A second tab takes over this identity instead of starting an endless reconnect duel.
-        sendSessionMessage(old, {type: "SessionRejected", props: {reason: "This character connected from another tab. Close that tab before retrying here."}});
-        setTimeout(() => old.close(), 400);
-      }
-      lastSeen.set(id, Date.now());
-      const isCurrent = () => channels.current.get(id) === channel;
-      const clearHandshake = () => { clearTimeout(handshakeTimers.get(channel)); handshakeTimers.delete(channel); };
-      function close(state: CrewConnectionState) {
-        clearHandshake();
-        if (!isCurrent()) return;
-        channels.current.delete(id);
-        lastSeen.delete(id);
-        mark(id, state);
+        if(candidates.get(id)===channel){candidates.delete(id);}
+        else if(channels.current.get(id)===channel){
+          channels.current.delete(id);lastSeen.delete(id);
+          if(settings.current.players?.some(p=>p.id===id))mark(id,state);
+          else{records.current.delete(id);publish();}
+        }else return;
         channel.close();
       }
+      function refuse(reason:string){
+        clearHandshake();
+        if(candidates.get(id)===channel)candidates.delete(id);
+        else if(channels.current.get(id)===channel){
+          channels.current.delete(id);lastSeen.delete(id);
+          if(settings.current.players?.some(p=>p.id===id))mark(id,"closed");
+          else{records.current.delete(id);publish();}
+        }
+        sendSessionMessage(channel,{type:"SessionRejected",props:{reason}});
+        setTimeout(()=>channel.close(),400);
+      }
+      if(incumbent){
+        candidates.set(id,channel);
+        if(priorCandidate&&priorCandidate!==channel){clearTimeout(handshakeTimers.get(priorCandidate));handshakeTimers.delete(priorCandidate);priorCandidate.close();}
+      }else{
+        channels.current.set(id,channel);mark(id,"connecting");
+        if(old&&old!==channel){clearTimeout(handshakeTimers.get(old));handshakeTimers.delete(old);old.close();}
+      }
+      lastSeen.set(id,Date.now());
       handshakeTimers.set(channel, setTimeout(() => close("error"), 25000));
 
       channel.on("data", (data) => {
@@ -253,7 +262,7 @@ function useDmConnection(
         lastSeen.set(id, Date.now());
         if (message.type === "UpdateChar") {
           const character = message.props?.character;
-          if (!character || typeof character.id !== "string" || typeof character.name !== "string" || !Array.isArray(character.contractors)) return;
+          if (!validSessionCharacter(character)) {refuse("Invalid character data. Update the app or create a valid character.");return;}
           if (channel.metadata?.characterId && channel.metadata.characterId !== character.id) {
             refuse("The supplied character does not match the connection identity."); return;
           }
@@ -261,19 +270,41 @@ function useDmConnection(
           if (duplicateCharacter) { refuse("This character is already connected from another browser. Leave that session before retrying."); return; }
           const denied = admissionError(settings.current, id, character.id);
           if (denied) { refuse(denied); return; }
-          const wasAdmitted=records.current.get(id)?.state==="opened";
+          const wasAdmitted=channels.current.get(id)===channel&&records.current.get(id)?.state==="opened";
           const previous = records.current.get(id)?.character;
           if (previous && previous.id !== character.id && records.current.get(id)?.state === "opened") return;
           clearHandshake();
+          if(candidates.get(id)===channel){
+            const previousChannel=channels.current.get(id);
+            candidates.delete(id);channels.current.set(id,channel);
+            if(previousChannel&&previousChannel!==channel){
+              sendSessionMessage(previousChannel,{type:"SessionRejected",props:{reason:"This character connected from another tab. Close that tab before retrying here."}});
+              setTimeout(()=>previousChannel.close(),400);
+            }
+          }
           setSession(value => rememberPlayer(value, playerSummary(id, character, value.players?.find(p => p.id === id))));
           mark(id, "opened", {...character,personalNotes:""});
-          if(!wasAdmitted){void sendMaps(id,channel);sendJournal(id,channel);}
+          if(!wasAdmitted){
+            // Host initiates the handshake; requests remain supported for older clients.
+            sendSessionMessage(channel,{type:"MessageHistoryResponse",props:{sessionVersion:SESSION_PROTOCOL_VERSION,messages:history.current.filter(item=>!item.wardenOnly)}});
+            sendSessionMessage(channel,{type:"RevealedElementsResponse",props:{revealedElements:revealedRef.current}});
+            sendJournal(id,channel);void sendMaps(id,channel);
+          }
           return;
         }
         // A data channel is not a joined player until a character was received.
-        if (records.current.get(id)?.state !== "opened") return;
-        if (message.type === "MessageHistoryRequest") {
-          sendSessionMessage(channel, { type: "MessageHistoryResponse", props: { sessionVersion: 3, messages: history.current.filter((item) => !item.wardenOnly) } });
+        if (channels.current.get(id)!==channel||records.current.get(id)?.state !== "opened") return;
+        if(message.type==="CharacterPatch"){
+          const current=records.current.get(id)?.character;
+          if(!current||message.props?.characterId!==current.id)return;
+          const next=applyCharacterDelta(current,message.props.changes);
+          setSession(value=>rememberPlayer(value,playerSummary(id,next,value.players?.find(p=>p.id===id))));
+          mark(id,"opened",next);
+          // Echo the accepted fields with the client's sequence. Ordered server
+          // echoes converge even when both sides edit the same field.
+          if(Number.isSafeInteger(message.props.sequence))sendSessionMessage(channel,{type:"CharacterPatch",props:{characterId:current.id,changes:applyCharacterDeltaEcho(current,next,message.props.changes),sequence:message.props.sequence}});
+        } else if (message.type === "MessageHistoryRequest") {
+          sendSessionMessage(channel, { type: "MessageHistoryResponse", props: { sessionVersion: SESSION_PROTOCOL_VERSION, messages: history.current.filter((item) => !item.wardenOnly) } });
         } else if (message.type === "RevealedElementsRequest") {
           sendSessionMessage(channel, { type: "RevealedElementsResponse", props: { revealedElements: revealedRef.current } });
         } else if (message.type === "CampaignJournalRequest") {
@@ -298,8 +329,8 @@ function useDmConnection(
     }
 
     function reset() {
-      const old = [...channels.current.values()];
-      channels.current.clear();
+      const old = [...channels.current.values(),...candidates.values()];
+      channels.current.clear();candidates.clear();
       lastSeen.clear();
       for (const timer of handshakeTimers.values()) clearTimeout(timer);
       handshakeTimers.clear();
@@ -318,7 +349,7 @@ function useDmConnection(
     const heartbeat = setInterval(() => {
       for (const [id, channel] of channels.current) {
         // Only modern clients send heartbeats; older versions still use ICE/close events.
-        if (channel.metadata?.characterId && Date.now() - (lastSeen.get(id) ?? 0) > 65000) {
+        if (channel.metadata?.characterId && Date.now() - (lastSeen.get(id) ?? 0) > 180000) {
           channels.current.delete(id);
           lastSeen.delete(id);
           mark(id, "closed");
@@ -326,13 +357,13 @@ function useDmConnection(
         }
       }
     }, 10000);
-    const onOnline = () => lifecycle.retry();
+    const onOnline = () => {if(!lifecycle.isConnected())lifecycle.retry();};
     window.addEventListener("online", onOnline);
     return () => {
       clearInterval(heartbeat);
       window.removeEventListener("online", onOnline);
-      const old = [...channels.current.values()];
-      channels.current.clear();
+      const old = [...channels.current.values(),...candidates.values()];
+      channels.current.clear();candidates.clear();
       for (const timer of handshakeTimers.values()) clearTimeout(timer);
       handshakeTimers.clear();
       lifecycleRef.current = null;

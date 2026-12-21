@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Block, Button, Title } from "UI/Atoms";
 import { CopyIcon } from "UI/Icons";
-import { SessionStatus } from "Services/sessionTransport";
+import { transportLabel, SessionStatus } from "Services/sessionTransport";
+import {localRelayAddresses,usingLocalRelay} from "Services/relayPeer";
 import type { SessionSettings } from "Services/sessionState";
 import type { ConnectionInfo } from "./DmSession";
 import type { ReadWriteGame } from "./types";
@@ -18,7 +19,11 @@ export function DmConnections({ sessionCode, connections, status, detail, retry,
   const [filter, setFilter] = useState("all");
   const ready = status === "connected";
   const locked = !!game.session?.locked;
+  const localAddresses=localRelayAddresses();
+  const loopback=["localhost","127.0.0.1","[::1]"].includes(window.location.hostname);
+  const [inviteHost,setInviteHost]=useState("");
   const inviteUrl = new URL("/", window.location.origin);
+  if(usingLocalRelay()&&loopback&&inviteHost&&localAddresses.includes(inviteHost))inviteUrl.hostname=inviteHost;
   inviteUrl.searchParams.set("session", sessionCode);
   async function copy(value: string, label: string) {
     try { await navigator.clipboard.writeText(value); setCopyStatus(label + " copied."); }
@@ -37,7 +42,7 @@ export function DmConnections({ sessionCode, connections, status, detail, retry,
           <strong>{ready ? "Ready to host" : status === "connecting" ? "Connecting" : "Connection interrupted"}</strong>
           <span className="ml-auto text-sm font-bold">{locked ? "Locked" : "Open to new players"}</span>
         </div>
-        <p className="my-2 text-sm">{detail || "Starting Warden signaling…"}</p>
+        <p className="text-sm font-bold">{transportLabel()}</p><p className="my-2 text-sm">{detail || "Starting Warden signaling…"}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="min-w-0 text-sm font-bold">Session name<input className="input mt-1" value={game.title} onChange={e => setGame(g => ({...g, title: e.target.value}))} /></label>
           <label className="min-w-0 text-sm font-bold">Session description<textarea className="input mt-1 min-h-[3rem] resize-y" value={game.session?.description ?? ""} placeholder="Campaign, mission or table notes" onChange={e => { const description = e.target.value; setSession(s => ({...s, description})); }} /></label>
@@ -46,7 +51,7 @@ export function DmConnections({ sessionCode, connections, status, detail, retry,
           <div className="min-w-0 flex-1"><strong className="text-sm">Session access</strong><p className="text-sm text-mother-4">{locked ? "Only previously registered, unblocked characters may join." : "Anyone with the code may request to join."}</p></div>
           <Button dark onClick={() => setSession(s => ({...s, locked: !s.locked}))}>{locked ? "Unlock session" : "Lock session"}</Button>
         </div>
-        {!ready && <div className="mt-3"><Button dark onClick={retry}>Retry connection</Button></div>}
+        {(!ready||detail.startsWith("Signaling interrupted")) && <div className="mt-3"><Button dark onClick={retry}>Retry connection</Button></div>}
       </Block>
       <Block variant="light">
         <strong>Invite players</strong>
@@ -55,13 +60,15 @@ export function DmConnections({ sessionCode, connections, status, detail, retry,
           <input id="warden-session-code" readOnly value={sessionCode} className="input min-w-0 flex-1 text-sm font-bold" onFocus={e => e.target.select()} />
           <Button dark onClick={() => copy(sessionCode, "Session code")}><CopyIcon /> Copy code</Button>
         </div>
+        {usingLocalRelay()&&loopback&&<label className="mt-2 block text-sm font-bold">Invite address<select className="input mt-1" value={inviteHost} onChange={e=>setInviteHost(e.target.value)}><option value="">Localhost (same machine only)</option>{localAddresses.map(address=><option key={address} value={address}>{address} (network interface)</option>)}</select></label>}
+        {usingLocalRelay()&&loopback&&!inviteHost&&<p className="connection-notice mt-2">For other devices, select your reachable network interface or open the app using your host computer’s LAN address. Localhost is only for this computer.</p>}
         <label className="mt-2 block text-sm font-bold" htmlFor="warden-invite-link">Invite link</label>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <input id="warden-invite-link" readOnly value={inviteUrl.toString()} className="input min-w-0 flex-1 text-sm" onFocus={e => e.target.select()} />
           <Button dark onClick={() => copy(inviteUrl.toString(), "Invite link")}><CopyIcon /> Copy link</Button>
         </div>
         {copyStatus && <p role="status" className="mt-1 text-sm">{copyStatus}</p>}
-        <p className="mt-2 text-sm text-mother-4">Share the invite with players. Keep the Warden page open; recognized players can reconnect automatically. Update all clients to v0.5.8. Lock the session after the crew joins to protect individual map visibility.</p>
+        <p className="mt-2 text-sm text-mother-4">Share the invite with players. For LAN multiplayer use the host machine’s network address, not localhost. Keep the Warden page open; recognized players can reconnect automatically. Update all clients to v0.5.9. Lock the session after the crew joins to protect individual map visibility.</p>
       </Block>
       <Block variant="light">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

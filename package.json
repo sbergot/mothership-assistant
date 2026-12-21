@@ -1,13 +1,15 @@
 {
   "name": "mothership-assistant",
   "private": true,
-  "version": "0.5.8",
+  "version": "0.5.9",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "multiplayer": "node server/multiplayer.mjs",
+    "test:multiplayer": "node --test qa/relay059.node.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.2",

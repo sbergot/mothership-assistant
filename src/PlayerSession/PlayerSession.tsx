@@ -13,7 +13,8 @@ import { stamp } from "Services/messageServices";
 import { PlayerView } from "Root/routes";
 import { MobileLayout } from "UI/MobileLayout";
 import { outboxKey, readOutbox, saveOutbox } from "Services/sessionState";
-import { isStampedMessage, mergeSessionMessages, messageIdentity, normalizeSessionCode, readBrowserId, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
+import {applyCharacterDelta,characterDelta,validSessionCharacter} from "Services/characterSync";
+import { SESSION_PROTOCOL_VERSION, isStampedMessage, mergeSessionMessages, messageIdentity, normalizeSessionCode, readBrowserId, sendSessionMessage, SessionStatus, startPeerLifecycle } from "Services/sessionTransport";
 
 function usePlayerConnection(sessionCode: string, character: Character, onCharacterUpdate: (character: Character) => void) {
   const [browserId] = useState(readBrowserId);
@@ -33,6 +34,10 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   const lifecycleRef = useRef<ReturnType<typeof startPeerLifecycle> | null>(null);
   const pendingRef = useRef(initialQueue);
   const readyRef = useRef(false);
+  const protocolRef=useRef(0);
+  const syncedCharacter=useRef<Character>(character);
+  const sequenceRef=useRef(0);
+  const pendingPatches=useRef(new Map<number,Partial<Character>>());
   const latestCharacter = useRef(character);
   latestCharacter.current = character;
   const latestCharacterUpdate = useRef(onCharacterUpdate);
@@ -43,7 +48,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
     if (sessionCode) setQueueWarning(saveOutbox(localStorage, queueKey, pendingRef.current) ? "" : "Browser storage is unavailable or full. Pending messages are not safely saved; keep this page open until they are delivered.");
   }
   function acceptMessages(received: StampedMessage[]) {
-    for (const message of received) pendingRef.current.delete(messageIdentity(message));
+    for (const message of received) if(message.authorId===latestCharacter.current.id)pendingRef.current.delete(messageIdentity(message));
     savePending();
     setMessages((current) => mergeSessionMessages(current, received));
   }
@@ -74,16 +79,19 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
     if (!sessionCode) { setConnectionStatus("offline"); return; }
     let lastHeard = Date.now();
     let heartbeatSupported = false;
+    let fallbackTimer:ReturnType<typeof setTimeout>|undefined;
     const lifecycle = startPeerLifecycle(undefined, {
       onStatus(status, detail) { setConnectionStatus(status); setConnectionDetail(detail); },
       onReset() {
         readyRef.current = false;
+        protocolRef.current=0;pendingPatches.current.clear();
         heartbeatSupported = false;
+        clearTimeout(fallbackTimer);
         setMapSignal(null);setMapMoveResult(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
         connRef.current = null;
       },
       onOpen(peer, ready) {
-        const conn = peer.connect(normalizeSessionCode(sessionCode), { reliable: true, metadata: { browserId, characterId: latestCharacter.current.id } });
+        const conn = peer.connect(normalizeSessionCode(sessionCode), { reliable: true, metadata: { browserId, characterId: latestCharacter.current.id,protocolVersion:SESSION_PROTOCOL_VERSION } });
         if (!conn) { lifecycle.lost("Could not open Warden connection."); return; }
         connRef.current = conn;
         const isCurrent = () => connRef.current === conn && !peer.destroyed;
@@ -91,11 +99,16 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
         conn.on("open", () => {
           if (!isCurrent()) return;
           lastHeard = Date.now();
-          send({ type: "UpdateChar", props: { character: {...latestCharacter.current,personalNotes:""} } });
-          send({ type: "MessageHistoryRequest", props: {} });
-          send({ type: "RevealedElementsRequest", props: {} });
-          send({type:"CampaignMapsRequest",props:{}});
-          send({type:"CampaignJournalRequest",props:{}});
+          syncedCharacter.current=latestCharacter.current;
+          if(!send({ type: "UpdateChar", props: { character: {...latestCharacter.current,personalNotes:""} } })){lifecycle.lost("Character registration failed.");return;}
+          // v4 host pushes the initial snapshot immediately. Fallback for v3 peers.
+          fallbackTimer=setTimeout(()=>{
+            if(!isCurrent()||readyRef.current)return;
+            send({type:"MessageHistoryRequest",props:{}});
+            send({type:"RevealedElementsRequest",props:{}});
+            send({type:"CampaignMapsRequest",props:{}});
+            send({type:"CampaignJournalRequest",props:{}});
+          },1500);
         });
         conn.on("data", (data) => {
           if (!isCurrent() || !data || typeof data !== "object") return;
@@ -106,19 +119,32 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
           } else if (message.type === "SessionMessageAck") {
             if (typeof message.props?.messageId === "string" && pendingRef.current.delete(message.props.messageId)) savePending();
           } else if (message.type === "UpdateChar") {
-            if (message.props?.character?.id === latestCharacter.current.id) {
+            if (validSessionCharacter(message.props?.character)&&message.props.character.id === latestCharacter.current.id) {
               const next={...message.props.character,personalNotes:latestCharacter.current.personalNotes};
+              syncedCharacter.current=next;
               latestCharacter.current = next;
               latestCharacterUpdate.current(next);
             }
+          } else if(message.type==="CharacterPatch"){
+            if(message.props?.characterId!==latestCharacter.current.id)return;
+            const unsent=characterDelta(syncedCharacter.current,latestCharacter.current);
+            if(typeof message.props.sequence==="number")pendingPatches.current.delete(message.props.sequence);
+            // Reapply newer optimistic edits until the Warden confirms them.
+            let baseline=applyCharacterDelta(syncedCharacter.current,message.props.changes);
+            for(const patch of pendingPatches.current.values())baseline=applyCharacterDelta(baseline,patch);
+            syncedCharacter.current=baseline;
+            const next={...applyCharacterDelta(baseline,unsent),personalNotes:latestCharacter.current.personalNotes};
+            latestCharacter.current=next;latestCharacterUpdate.current(next);
           } else if (message.type === "MessageHistoryResponse") {
             if (!Array.isArray(message.props?.messages)) return;
-            heartbeatSupported = (message.props.sessionVersion ?? 0) >= 2;
+            protocolRef.current=message.props.sessionVersion??0;
+            heartbeatSupported = protocolRef.current >= 2;
             acceptMessages(message.props.messages.filter(isStampedMessage));
             if (!readyRef.current) {
+              clearTimeout(fallbackTimer);
               readyRef.current = true;
               ready();
-              send({ type: "UpdateChar", props: { character: {...latestCharacter.current,personalNotes:""} } });
+              syncCharacter(latestCharacter.current);
               // Stamp at the point of confirmation so a retry never claims a join before acknowledgment.
               sendSessionMessage(conn, stamp(latestCharacter.current, { type: "SimpleMessage", props: { content: `${latestCharacter.current.name} joined the session` }, transient: true }));
               flushPending();
@@ -147,25 +173,37 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
     lifecycleRef.current = lifecycle;
     const heartbeat = setInterval(() => {
       if (!readyRef.current || !heartbeatSupported) return;
-      if (Date.now() - lastHeard > 35000) lifecycle.lost("Warden stopped responding. Reconnecting…");
+      if (Date.now() - lastHeard > 120000) lifecycle.lost("Warden stopped responding. Reconnecting…");
       else if (!sendSessionMessage(connRef.current, { type: "SessionPing", props: {} })) lifecycle.lost("Warden connection lost. Reconnecting…");
       else if (pendingRef.current.size) flushPending();
     }, 10000);
-    const onOnline = () => { if (!lifecycle.isPaused()) lifecycle.retry(); };
+    const onOnline = () => { if (!lifecycle.isPaused()&&!lifecycle.isConnected()) lifecycle.retry(); };
     window.addEventListener("online", onOnline);
+    const onVisible=()=>{if(document.visibilityState==="visible"&&readyRef.current){lastHeard=Date.now();if(!sendSessionMessage(connRef.current,{type:"SessionPing",props:{}}))lifecycle.lost("Checking connection after tab resumed…");}};
+    document.addEventListener("visibilitychange",onVisible);
     return () => {
-      clearInterval(heartbeat);
+      clearInterval(heartbeat);clearTimeout(fallbackTimer);
+      document.removeEventListener("visibilitychange",onVisible);
       window.removeEventListener("online", onOnline);
-      readyRef.current = false;
+      readyRef.current = false;pendingPatches.current.clear();
       connRef.current = null;
       lifecycleRef.current = null;
       lifecycle.stop();
     };
   }, [sessionCode, browserId]);
 
-  useEffect(() => {
-    if (readyRef.current && !sendSessionMessage(connRef.current, { type: "UpdateChar", props: { character:{...character,personalNotes:""} } })) lifecycleRef.current?.lost("Character sync interrupted. Reconnecting…");
-  }, [character]);
+  function syncCharacter(next:Character){
+    if(!readyRef.current)return;
+    const changes=characterDelta(syncedCharacter.current,next);
+    if(!Object.keys(changes).length)return;
+    const sequence=++sequenceRef.current;
+    const modern=protocolRef.current>=4;
+    if(modern&&pendingPatches.current.size>=256){lifecycleRef.current?.lost("Character confirmations delayed; reconnecting…");return;}
+    const message:SyncMessage=modern?{type:"CharacterPatch",props:{characterId:next.id,changes,sequence}}:{type:"UpdateChar",props:{character:{...next,personalNotes:""}}};
+    if(sendSessionMessage(connRef.current,message)){if(modern)pendingPatches.current.set(sequence,changes);syncedCharacter.current=next;}
+    else lifecycleRef.current?.lost("Character sync interrupted. Reconnecting…");
+  }
+  useEffect(()=>syncCharacter(character),[character]);
 
   function requestMapMove(move:MapMove){if(readyRef.current&&!sendSessionMessage(connRef.current,{type:"CampaignMapMove",props:move}))lifecycleRef.current?.lost("Map connection interrupted. Reconnecting…");}
   function sendMapSignal(request:MapSignalRequest){if(readyRef.current)sendSessionMessage(connRef.current,{type:"CampaignMapPingRequest",props:{...request,focus:false}});}

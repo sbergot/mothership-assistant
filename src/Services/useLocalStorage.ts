@@ -10,15 +10,19 @@ export default function useLocalStorage<T>(key:string,initial:T){
  const fallback=useRef(initial);
  const [value,setValue]=useState<T>(()=>readStored(key,initial));
  const current=useRef(value);
+ const unsaved=useRef(false);
  const set=useCallback((action:T|((previous:T)=>T))=>{
-  const next=typeof action==="function"?(action as (previous:T)=>T)(current.current):action;
+  // Another tab may have committed a repository change before its storage event arrives.
+  let previous=current.current;
+  if(!unsaved.current&&typeof action==="function"){try{const raw=window.localStorage.getItem(key);if(raw!==null)previous=JSON.parse(raw)??previous;}catch{}}
+  const next=typeof action==="function"?(action as (previous:T)=>T)(previous):action;
   if(Object.is(next,current.current))return;
   current.current=next;setValue(next);
-  try{window.localStorage.setItem(key,JSON.stringify(next));}catch(e){window.dispatchEvent(new CustomEvent("mothership-storage-error",{detail:{key}}));}
+  try{window.localStorage.setItem(key,JSON.stringify(next));unsaved.current=false;}catch(e){unsaved.current=true;window.dispatchEvent(new CustomEvent("mothership-storage-error",{detail:{key}}));}
   window.dispatchEvent(new CustomEvent("mothership-storage-change",{detail:{key,value:next}}));
  },[key]);
  useEffect(()=>{
-  const sync=(next:T)=>{current.current=next;setValue(next);};
+  const sync=(next:T)=>{if(unsaved.current)return;current.current=next;setValue(next);};
   const storage=(e:StorageEvent)=>{if(e.key===key||e.key===null)sync(readStored(key,fallback.current));};
   const local=(e:Event)=>{const d=(e as CustomEvent).detail;if(d?.key===key)sync(d.value);};
   window.addEventListener("storage",storage);window.addEventListener("mothership-storage-change",local);
