@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1 — Content Studio & Library Experience
+
+- Rebuilt library browsing into a compact responsive catalog, with source/category filters, sorting, entry details and contextual actions.
+- Rebuilt Studio with multi-draft autosave, grouped entries, type-specific Details/Game mechanics/Advanced panels, automatic IDs, preview, duplication and removal undo.
+- Added structured roll table editing and test rolls, map room preview and editable room controls.
+- Added separate manifest/dependency settings, validation review, content inspection and update change counts.
+- Improved installed pack management, automatic dependency activation with confirmation, dependent deactivation, update copies and full-width home library launcher.
+- Integrated core/local catalog editing into the library and added visual native weapon damage components. Added player catalog source filters and a searchable Warden pack roll panel.
+- Preserved schema 1 format, v0.6.0 registry and multiplayer public-only catalog projection. Added 10 Studio workflow tests.
+
 ## 0.6.0 — Expanded Library & Community Content Ecosystem
 
 - Added compact source/category/search library and visual Content Studio with saved drafts. Preserve core/local catalog editing and backup.

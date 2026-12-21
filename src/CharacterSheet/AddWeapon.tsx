@@ -1,3 +1,4 @@
+import {useCatalogFilters} from "./CatalogFilters";
 import { useState } from "react";
 import { Weapon, WeaponExt } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
@@ -12,9 +13,8 @@ function getDefaultSelection(weapons: WeaponExt[]): Record<string, number> {
 
 export function AddWeapon({ setCharacter, setMode, wallet, strength }: WriteBaseChar & SetMode & { wallet: Wallet; strength?: number }) {
   const { library } = useLibrary();
-  const [query,setQuery]=useState("");
-  const matches=(item:{name:string})=>String(item.name??"").toLowerCase().includes(query.trim().toLowerCase());
   const allWeapons = library.weapons.filter((weapon) => weapon.baseType !== "unarmed" || strength !== undefined);
+  const {matches,controls}=useCatalogFilters(allWeapons);
   const [selected, setSelected] = useState<Record<string, number>>(() => getDefaultSelection(allWeapons));
 
   const columns: Column<WeaponExt>[] = [
@@ -38,10 +38,10 @@ export function AddWeapon({ setCharacter, setMode, wallet, strength }: WriteBase
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <input className="input" aria-label="Search catalog" placeholder="Search catalog…" value={query} onChange={e=>setQuery(e.target.value)}/>
-      {firearms.length > 0 && <Block variant="light"><Title>Firearms</Title><Table columns={columns} rows={firearms.filter(matches)} /></Block>}
-      {industrial.length > 0 && <Block variant="light"><Title>Industrial</Title><Table columns={columns} rows={industrial.filter(matches)} /></Block>}
-      {melee.length > 0 && <Block variant="light"><Title>Melee</Title><Table columns={columns} rows={melee.filter(matches)} /></Block>}
+      {controls}
+      {firearms.some(matches) && <Block variant="light"><Title>Firearms</Title><Table columns={columns} rows={firearms.filter(matches)} /></Block>}
+      {industrial.some(matches) && <Block variant="light"><Title>Industrial</Title><Table columns={columns} rows={industrial.filter(matches)} /></Block>}
+      {melee.some(matches) && <Block variant="light"><Title>Melee</Title><Table columns={columns} rows={melee.filter(matches)} /></Block>}
       <div className="w-full max-w-md"><Block variant="dark">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Selected items: {newWeapons.length}</span><span>Total: {formatCredits(totalCost)}</span><span>Credits: {formatCredits(wallet.credits)}</span></div>
         <div className="mt-3 flex flex-wrap justify-center gap-2">

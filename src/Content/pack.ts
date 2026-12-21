@@ -1,7 +1,7 @@
 import {zipSync,unzipSync,strToU8,strFromU8} from "fflate";
 import type {WeaponExt,Equipment,Armor,DamageType,RollMode,CriticalType} from "Rules/types";
 
-export const PACK_API="0.6.0";
+export const PACK_API="0.6.1";
 export const kinds=["weapon","equipment","armor","npc","creature","table","action","map","adventure"] as const;
 export type Kind=typeof kinds[number];
 export type Entry={id:string;kind:Kind;name:string;description:string;public:boolean;tags:string[];cost:number;damageDice:number;damageType:DamageType;damageMode:RollMode;critical:CriticalType;antiArmor:boolean;range:"adjacent"|"close"|"long"|"extreme";category:"Firearm"|"Industrial"|"Melee";magazine:number;ap:number;combat:number;instinct:number;health:number;wounds:number;options:string[];dice:number;cols:number;rows:number;rooms:{name:string;x:number;y:number;width:number;height:number}[]};
@@ -32,7 +32,7 @@ export function parsePack(value:unknown):Pack{
  const p=object(value);allowed(p,["manifest","entries"]);const m=object(p.manifest);
  allowed(m,["schemaVersion","id","name","version","author","license","description","minAppVersion","dependencies"]);
  if(m.schemaVersion!==1)fail("Unsupported pack schema");
- const manifest:Manifest={schemaVersion:1,id:id(m.id),name:string(m.name,"pack name",120,true),version:ver(m.version),author:string(m.author,"author",120,true),license:string(m.license,"license",200,true),description:string(m.description??"","description"),minAppVersion:ver(m.minAppVersion??PACK_API),dependencies:list(m.dependencies??[],30).map(v=>{const x=object(v);allowed(x,["id","version"]);return {id:id(x.id),version:ver(x.version)};})};
+ const manifest:Manifest={schemaVersion:1,id:id(m.id),name:string(m.name,"pack name",120,true),version:ver(m.version),author:string(m.author,"author",120,true),license:string(m.license,"license",200,true),description:string(m.description??"","description"),minAppVersion:ver(m.minAppVersion??"0.6.0"),dependencies:list(m.dependencies??[],30).map(v=>{const x=object(v);allowed(x,["id","version"]);return {id:id(x.id),version:ver(x.version)};})};
  if(!manifest.id.includes("."))fail("Use a namespaced pack ID (author.pack)");
  if(cmp(manifest.minAppVersion,PACK_API)>0)fail("Pack requires a newer application");
  if(new Set(manifest.dependencies.map(d=>d.id)).size!==manifest.dependencies.length||manifest.dependencies.some(d=>d.id===manifest.id))fail("Invalid dependencies");

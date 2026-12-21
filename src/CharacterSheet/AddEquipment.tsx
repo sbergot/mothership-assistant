@@ -1,3 +1,4 @@
+import {useCatalogFilters} from "./CatalogFilters";
 import { useState } from "react";
 import { Equipment } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
@@ -8,9 +9,8 @@ import { useLibrary } from "Services/libraryServices";
 
 export function AddEquipment({ setCharacter, setMode, wallet }: WriteBaseChar & SetMode & { wallet: Wallet }) {
   const { library } = useLibrary();
-  const [query,setQuery]=useState("");
-  const matches=(item:{name:string})=>String(item.name??"").toLowerCase().includes(query.trim().toLowerCase());
   const allEquipment = library.equipment;
+  const {matches,controls}=useCatalogFilters(allEquipment);
   const [selected, setSelected] = useState<Record<string, number>>(() => Object.fromEntries(allEquipment.map((item) => [item.id, 0])));
   const columns: Column<Equipment>[] = [
     { name: "Equipment", cell({ elt }) { return <div className="py-1"><div className="font-semibold">{elt.name}{elt.contentSource&&<small className="ml-1 text-mother-4">{elt.contentSource.packId}</small>}</div><div className="line-clamp-2 text-[11px] text-mother-4">{elt.description}</div></div>; } },
@@ -21,7 +21,7 @@ export function AddEquipment({ setCharacter, setMode, wallet }: WriteBaseChar & 
   const newItems: Equipment[] = allEquipment.flatMap((item) => Array.from({ length: selected[item.id] ?? 0 }, () => clone(item)));
   return (
     <div className="flex flex-col items-center gap-2">
-      <input className="input" aria-label="Search catalog" placeholder="Search catalog…" value={query} onChange={e=>setQuery(e.target.value)}/>
+      {controls}
       <Block variant="light"><Title>Equipment</Title><Table columns={columns} rows={allEquipment.filter(matches)} /></Block>
       <div className="w-full max-w-md"><Block variant="dark">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Selected: {newItems.length}</span><span>Total: {formatCredits(totalCost)}</span><span>Credits: {formatCredits(wallet.credits)}</span></div>

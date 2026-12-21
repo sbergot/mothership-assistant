@@ -25,6 +25,7 @@ try:
   p.evaluate("(pack)=>localStorage.setItem('mothership-content-registry-v1',JSON.stringify([pack]))",pack)
   p.goto(base+"/warden/"+gid+"/library")
   p.get_by_role("button",name="Installed packs",exact=True).click()
+  p.get_by_role("button",name="Salvage Bay Supply",exact=False).click()
   p.get_by_role("button",name="Activate for campaign",exact=True).click()
   p.get_by_role("button",name="Deactivate",exact=True).wait_for()
   p.goto(base+"/warden/"+gid+"/connections")

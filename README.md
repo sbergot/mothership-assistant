@@ -429,3 +429,7 @@ No data-clearing migration is required. Back up characters and campaigns before 
 ## v0.6.0 community content
 
 See [CONTENT-PACKS.md](CONTENT-PACKS.md) for installing, activating, authoring, sharing, and validating data-only packages. Two original packs are in examples/. Public JSON schemas are in schemas/. For tests, see [QA-v0.6.0.md](QA-v0.6.0.md).
+
+## v0.6.1 Content Studio & Library
+
+See [CONTENT-STUDIO-v0.6.1.md](CONTENT-STUDIO-v0.6.1.md) for updated workflows and [QA-v0.6.1.md](QA-v0.6.1.md) for test results. The schema-1 package documentation remains in CONTENT-PACKS.md.
