@@ -180,6 +180,7 @@ export interface WoundEffect {
 
 export interface WithId {
   id: string;
+  contentSource?: {packId:string;version:string;entryId:string};
 }
 
 export interface WithWound {
@@ -453,6 +454,7 @@ export interface Monster extends Npc, WithHealth {
 }
 
 export interface Game {
+  contentPacks?: string[];
   campaign?: Campaign;
   session?: SessionSettings;
   title: string;

@@ -1,3 +1,5 @@
+import {CatalogContext} from "Content/registry";
+import {parsePublicCatalog,type PublicEntry} from "Content/pack";
 import {uuidv4} from "Services/storageServices";
 import {validSignal,receivedSignal,type MapSignal,type MapSignalRequest} from "Maps/mapSignals";
 import {parsePublicJournal,type PublicJournalEntry} from "Journal/journalState";
@@ -21,6 +23,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   const queueKey = outboxKey(sessionCode, character.id);
   const [initialQueue] = useState(() => sessionCode ? readOutbox(localStorage, queueKey) : new Map<string, StampedMessage>());
   const [messages, setMessages] = useState<StampedMessage[]>(() => [...initialQueue.values()]);
+  const [catalog,setCatalog]=useState<PublicEntry[]>([]);
   const [sharedJournal,setSharedJournal]=useState<PublicJournalEntry[]>([]);
   const [mapSignal,setMapSignal]=useState<MapSignal|null>(null);
   const [mapMoveResult,setMapMoveResult]=useState<{accepted:boolean;id:string}|null>(null);
@@ -75,7 +78,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
   }
 
   useEffect(() => {
-    setMapSignal(null);setMapMoveResult(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
+    setMapSignal(null);setMapMoveResult(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);setCatalog([]);
     if (!sessionCode) { setConnectionStatus("offline"); return; }
     let lastHeard = Date.now();
     let heartbeatSupported = false;
@@ -87,7 +90,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
         protocolRef.current=0;pendingPatches.current.clear();
         heartbeatSupported = false;
         clearTimeout(fallbackTimer);
-        setMapSignal(null);setMapMoveResult(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);
+        setMapSignal(null);setMapMoveResult(null);setSharedMaps([]);setSharedJournal([]);setRevealedElements([]);setCatalog([]);
         connRef.current = null;
       },
       onOpen(peer, ready) {
@@ -149,6 +152,8 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
               sendSessionMessage(conn, stamp(latestCharacter.current, { type: "SimpleMessage", props: { content: `${latestCharacter.current.name} joined the session` }, transient: true }));
               flushPending();
             }
+          } else if(message.type==="ContentCatalogResponse"){
+            setCatalog(parsePublicCatalog(message.props?.entries));
           } else if (message.type === "CampaignJournalResponse") {
             setSharedJournal(parsePublicJournal(message.props?.entries));
           } else if (message.type === "CampaignMapSignal") {
@@ -207,7 +212,7 @@ function usePlayerConnection(sessionCode: string, character: Character, onCharac
 
   function requestMapMove(move:MapMove){if(readyRef.current&&!sendSessionMessage(connRef.current,{type:"CampaignMapMove",props:move}))lifecycleRef.current?.lost("Map connection interrupted. Reconnecting…");}
   function sendMapSignal(request:MapSignalRequest){if(readyRef.current)sendSessionMessage(connRef.current,{type:"CampaignMapPingRequest",props:{...request,focus:false}});}
-  return { mapSignal,sendMapSignal,sharedMaps,sharedJournal,mapMoveResult,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
+  return { catalog,mapSignal,sendMapSignal,sharedMaps,sharedJournal,mapMoveResult,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection: () => lifecycleRef.current?.retry() };
 }
 
 interface Props extends ReadWriteCharacter {
@@ -219,7 +224,7 @@ interface Props extends ReadWriteCharacter {
 }
 
 export function PlayerSession({ character, setCharacter, sessionCode, view, onViewChange, onHome, onSessionChange }: Props) {
-  const { mapSignal,sendMapSignal,sharedMaps,sharedJournal,mapMoveResult,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection } = usePlayerConnection(
+  const { catalog,mapSignal,sendMapSignal,sharedMaps,sharedJournal,mapMoveResult,requestMapMove,log, messages, connectionStatus, connectionDetail, pendingCount, queueWarning, revealedElements, retryConnection } = usePlayerConnection(
     sessionCode,
     character,
     (updatedCharacter) => setCharacter(() => updatedCharacter)
@@ -289,5 +294,5 @@ export function PlayerSession({ character, setCharacter, sessionCode, view, onVi
     />
   );
 
-  return <MobileLayout leftPart={leftPart} rightPart={rightPart} />;
+  return <CatalogContext.Provider value={sessionCode?catalog:null}><MobileLayout leftPart={leftPart} rightPart={rightPart} /></CatalogContext.Provider>;
 }

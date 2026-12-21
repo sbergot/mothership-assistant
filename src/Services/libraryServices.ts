@@ -1,3 +1,6 @@
+import {useCatalog} from "Content/registry";
+import {gear} from "Content/pack";
+import {useMemo} from "react";
 import useLocalStorage from "Services/useLocalStorage";
 import { allContractors } from "Rules/Data/contractors";
 import { allEquipment } from "Rules/Data/equipment";
@@ -80,12 +83,22 @@ export function parseLibraryImport(body: string): LibraryState {
   return normalized;
 }
 
-export function useLibrary() {
+export function useLibrary(includePacks = true) {
   const [storedLibrary, setStoredLibrary] = useLocalStorage<LibraryState>(
     "mothership-library",
     createDefaultLibrary()
   );
-  const library = normalizeLibrary(storedLibrary);
+  const catalog=useCatalog();
+  const library=useMemo(()=>{
+    const base=normalizeLibrary(storedLibrary);
+    if(!includePacks)return base;
+    for(const entry of catalog){const item=gear(entry);if(!item)continue;
+      if(entry.entry.kind==="weapon")base.weapons.push(item as WeaponExt);
+      if(entry.entry.kind==="armor")base.armors.push(item as Armor);
+      if(entry.entry.kind==="equipment")base.equipment.push(item as Equipment);
+    }
+    return base;
+  },[storedLibrary,catalog,includePacks]);
   return { library, setLibrary: setStoredLibrary };
 }
 

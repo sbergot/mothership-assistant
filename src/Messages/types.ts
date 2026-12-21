@@ -1,3 +1,4 @@
+import type {PublicEntry} from "Content/pack";
 import type {MapSignalRequest} from "Maps/mapSignals";
 import type { PublicJournalEntry } from "Journal/journalState";
 import type { PublicMap, MapMove } from "Maps/mapState";
@@ -45,6 +46,7 @@ export interface RevealedElements {
 }
 
 export type SyncMessage =
+  | Message<"ContentCatalogResponse", {entries:PublicEntry[]}>
   | Message<"UpdateChar", ReadCharacter>
   | Message<"CharacterPatch", {characterId:string;changes:Partial<ReadCharacter["character"]>;sequence?:number}>
   | Message<"RevealedElementsRequest", {}>

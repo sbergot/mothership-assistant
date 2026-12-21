@@ -1,3 +1,5 @@
+import {useRegistry} from "Content/registry";
+import {publicCatalog} from "Content/pack";
 import {syncLinkedTokens} from "Maps/tacticalState";
 import {uuidv4} from "Services/storageServices";
 import {canSignal,validSignal,receivedSignal,type MapSignal,type MapSignalRequest} from "Maps/mapSignals";
@@ -7,7 +9,7 @@ import { normalizeCampaign, publicCampaign, replaceRecord, updateCampaign } from
 import { MessagePanel } from "Messages/MessagePanel";
 import { Character, CustomEntry, Game, RevealedElement } from "Rules/types";
 import { DataConnection } from "peerjs";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AnyMessage,
   GameMessage,
@@ -67,6 +69,12 @@ function useDmConnection(
   setGame: ReadWriteGame["setGame"]
 ) {
   const sessionCode = hostSessionCode(gameId);
+  const registry=useRegistry();
+  const activationKey=JSON.stringify(Array.isArray(game.contentPacks)?game.contentPacks:[]);
+  const catalog=useMemo(()=>publicCatalog(registry,JSON.parse(activationKey)),[registry,activationKey]);
+  const catalogKey=useMemo(()=>JSON.stringify(catalog),[catalog]);
+  const catalogRef=useRef(catalog);catalogRef.current=catalog;
+
   const [status, setStatus] = useState<SessionStatus>("connecting");
   const [detail, setDetail] = useState("");
   const settings = useRef<SessionSettings>(normalizeSessionSettings(game.session));
@@ -113,6 +121,7 @@ function useDmConnection(
     }
   }
 
+  useEffect(()=>{broadcast({type:"ContentCatalogResponse",props:{entries:catalogRef.current}});},[catalogKey]);
   function sendAll(stamped: StampedMessage, origin?: DataConnection, playerId?: string) {
     const key = messageIdentity(stamped);
     const receipt = playerId ? receiptKey(playerId, stamped) : undefined;
@@ -289,6 +298,7 @@ function useDmConnection(
             sendSessionMessage(channel,{type:"MessageHistoryResponse",props:{sessionVersion:SESSION_PROTOCOL_VERSION,messages:history.current.filter(item=>!item.wardenOnly)}});
             sendSessionMessage(channel,{type:"RevealedElementsResponse",props:{revealedElements:revealedRef.current}});
             sendJournal(id,channel);void sendMaps(id,channel);
+            sendSessionMessage(channel,{type:"ContentCatalogResponse",props:{entries:catalogRef.current}});
           }
           return;
         }

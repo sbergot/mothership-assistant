@@ -1,3 +1,6 @@
+import {useRegistry} from "Content/registry";
+import {activeEntries,rollEntry,sourceKey} from "Content/pack";
+import type {Log} from "Messages/types";
 import { CustomEntry, Game } from "Rules/types";
 import { ReadWriteGame } from "./types";
 import { Table } from "UI/Organisms/Table";
@@ -17,6 +20,7 @@ import { simpleRoll } from "Services/diceServices";
 import { toDict } from "Services/storageServices";
 
 interface Props extends ReadWriteGame {
+  log?:Log["log"];
 }
 
 type EntryType = "monsters" | "npcs" | "customEntries";
@@ -112,7 +116,11 @@ function getTables(game: Game) {
   return tables;
 }
 
-export function DmTables({ game, setGame }: Props) {
+export function DmTables({ game, setGame, log }: Props) {
+  const registry=useRegistry();
+  const content=activeEntries(registry,Array.isArray(game.contentPacks)?game.contentPacks:[]).filter(x=>["table","action"].includes(x.entry.kind));
+  const [packResult,setPackResult]=useState("");
+
   const [selected, setSelected] = useState<string | null>(null);
   const tables = useMemo(() => getTables(game), [game]);
 
@@ -136,6 +144,8 @@ export function DmTables({ game, setGame }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
+      {content.length>0&&<section className="cp-workspace"><h2>Campaign roll tables & actions</h2><div className="cp-actions">{content.map(x=><Button light key={sourceKey(x)} onClick={()=>{const result=rollEntry(x.entry);setPackResult(x.entry.name+": "+result);log?.({type:"SimpleMessage",props:{content:result},wardenOnly:true});}}>{x.entry.name}</Button>)}</div>{packResult&&<p className="cp-result" role="status">{packResult}</p>}</section>}
+
       {tables.map((t) => (
         <div key={t.title} className="flex flex-col gap-2 items-start">
           <Button
@@ -143,6 +153,7 @@ export function DmTables({ game, setGame }: Props) {
             rounded
             onClick={() => {
               const entries = t.entries.filter((e) => !e.excluded);
+              if(!entries.length)return;
               const roll = simpleRoll(entries.length);
               const result = entries[roll].id;
               setSelected(result);

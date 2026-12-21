@@ -1,3 +1,4 @@
+import {ContentWorkspace} from "Content/ContentWorkspace";
 import { emptyCampaign, normalizeCampaign, parseCampaignBackup } from "Campaign/campaignState";
 import { useMemo, useState } from "react";
 import { Entry } from "BaseTypes";
@@ -52,7 +53,7 @@ export function MainMenu({
   const [selectedGameId, setSelectedGameId] = useState("");
   const [newGameName, setNewGameName] = useState("");
   const [notice, setNotice] = useState("");
-  const { library, setLibrary } = useLibrary();
+  const { library, setLibrary } = useLibrary(false);
   const selectedCharacter = useMemo(
     () => characterEntries.find((entry) => entry.id === selectedCharId),
     [characterEntries, selectedCharId]
@@ -77,7 +78,7 @@ export function MainMenu({
     <div className="main-menu-shell">
       <header className="main-menu-brand">
         <span className="companion-sidebar-mark" aria-hidden="true">M</span>
-        <span><strong>MOTHERSHIP</strong><small>ASSISTANT · v0.5.9</small></span>
+        <span><strong>MOTHERSHIP</strong><small>ASSISTANT · v0.6.0</small></span>
         <nav className="main-menu-links" aria-label="Project links">
           <a href="https://www.tuesdayknightgames.com" target="_blank" rel="noreferrer">Tuesday Knight Games</a>
           <a href="https://github.com/sbergot/mothership-assistant/issues" target="_blank" rel="noreferrer">Report a bug</a>
@@ -131,6 +132,7 @@ export function MainMenu({
         </Block>
         <Block variant="light" small>
           <Title>Library backup</Title>
+          <details className="mb-2"><summary className="cursor-pointer font-semibold">Community content</summary><ContentWorkspace/></details>
           <div className="flex flex-wrap gap-2">
             <Button dark onClick={() => downloadJson("mothership-assistant-library.json", { app: "mothership-assistant", version: 1, library })}>Export library</Button>
             <FileImport light label="Import library" onLoad={(body) => {

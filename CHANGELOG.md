@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — Expanded Library & Community Content Ecosystem
+
+- Added compact source/category/search library and visual Content Studio with saved drafts. Preserve core/local catalog editing and backup.
+- Added data-only .moshpack ZIP format, preview, export, strict validation, version upgrades, exact dependencies and campaign activation.
+- Integrated community weapons, armor and equipment into existing acquisitions and rolls with provenance; copied NPCs, creatures, map layouts and mission briefings into native private campaign records.
+- Added Warden roll tables and bounded declarative dice actions, and a public gear-only multiplayer catalog refreshed on activation and reconnect.
+- Added original example packs, public JSON schemas, CLI, creator documentation and regression/security tests.
+- See QA-v0.6.0.md for verified test results and limitations.
+
 ## 0.5.9 — Multiplayer Reliability & LAN Hosting
 
 - Added optional built-in Node HTTP relay and same-origin long-polling transport for trusted local networks; no external signaling or WebRTC needed in this mode.

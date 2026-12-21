@@ -109,13 +109,13 @@ export function DmSessionRouting({
   } else if (mode.mode === "DmRoll") {
     content = <Roll log={log} setMode={setMode} />;
   } else if (mode.mode === "DmTables") {
-    content = <DmTables game={game} setGame={setGame} />;
+    content = <DmTables game={game} setGame={setGame} log={log} />;
   } else if (mode.mode === "DmTimers") {
     content = <DmTimers game={game} setGame={setGame} />;
   } else if (mode.mode === "DmConnections") {
     content = <DmConnections game={game} setGame={setGame} setSession={setSession} blockPlayer={blockPlayer} releaseRegistration={releaseRegistration} sessionCode={sessionCode} connections={connections} status={connectionStatus} detail={connectionDetail} retry={retryConnection} />;
   } else if (mode.mode === "DmLibrary") {
-    content = <LibraryManager />;
+    content = <LibraryManager game={game} setGame={setGame} log={log} />;
   } else if (mode.mode === "DmShips") {
     content = <ShipManagement game={game} setGame={setGame} />;
   } else if (mode.mode === "DealDamage") {

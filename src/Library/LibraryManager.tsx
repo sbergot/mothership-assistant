@@ -1,3 +1,6 @@
+import {ContentWorkspace} from "Content/ContentWorkspace";
+import type {Game} from "Rules/types";
+import type {Log} from "Messages/types";
 import { useMemo, useState } from "react";
 import { Armor, Contractor, Equipment, WeaponExt } from "Rules/types";
 import { Block, Button, FileImport, SelectField, Title } from "UI/Atoms";
@@ -44,8 +47,12 @@ function getSummary(table: LibraryTable, row: Draft): string {
   return `${row.occupation || "Contractor"} · ${row.salary ?? 0}cr/month · Combat ${row.combat ?? 0} · Instinct ${row.instinct ?? 0}`;
 }
 
-export function LibraryManager() {
-  const { library, setLibrary } = useLibrary();
+export function LibraryManager(props:{game?:Game;setGame?:(f:(g:Game)=>Game)=>void;log?:Log["log"]}={}) {
+  const [legacy,setLegacy]=useState(false);
+  return <div className="flex flex-col gap-3"><ContentWorkspace {...props}/><Button light onClick={()=>setLegacy(v=>!v)}>{legacy?"Hide core & local catalog":"Manage core & local catalog"}</Button>{legacy&&<LegacyLibrary/>}</div>;
+}
+function LegacyLibrary() {
+  const { library, setLibrary } = useLibrary(false);
   const [activeTable, setActiveTable] = useState<LibraryTable>("weapons");
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");

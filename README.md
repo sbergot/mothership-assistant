@@ -425,3 +425,7 @@ Type / or @ at a word boundary in the rich editor to insert blocks or reference 
 Warden publication is explicitly opt-in. The private appendix is never projected, and unpublished reference IDs/labels are removed. A new note's internal folder is private by default; set a separate public folder name if needed. Legacy published folder labels retain their previous behavior. Update all clients together.
 
 No data-clearing migration is required. Back up characters and campaigns before updating. See QA-v0.5.7.md for acceptance checks and current limitations.
+
+## v0.6.0 community content
+
+See [CONTENT-PACKS.md](CONTENT-PACKS.md) for installing, activating, authoring, sharing, and validating data-only packages. Two original packs are in examples/. Public JSON schemas are in schemas/. For tests, see [QA-v0.6.0.md](QA-v0.6.0.md).
