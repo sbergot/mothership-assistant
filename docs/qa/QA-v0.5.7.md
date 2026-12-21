@@ -1,0 +1,25 @@
+# QA report — v0.5.7 Journaling Overhaul & Knowledge Management
+Base: saved v0.5.6 complete source. No package dependency changes, destructive migrations or new backend requirements. Existing journal body remains Markdown; optional trash/public-folder fields are normalized when present. New folder shortcuts and editor preferences are local.
+
+## Automated verification
+- Production TypeScript/Vite build: PASS.
+- Vitest: 152 tests across 21 suites, 10 new journal tests.
+- New tests cover legacy migration, folder hierarchy and rename, stable IDs and backlinks, private titles/IDs/folders/appendix exclusion, selected audiences, legacy campaign payload redaction, trash, public allowlist, escaped rich text, unsupported media and executable URL rejection.
+- Existing tests cover character/campaign persistence, storage startup, rolls, maps, fog, token movement, camera, sessions, layout and journaling.
+- Python smoke syntax: PASS (qa/journal057-production.py). Production preview and Chromium launch attempted. Actual Chromium executable absent; launch failed before interactive assertions. Visual interaction, real WebRTC and browser regression not verified. Older browser scripts are retained as historical artifacts; their old selectors are not updated.
+
+## Manual acceptance
+1. Backup and open an existing campaign and personal journal. Confirm IDs, text, colors, icons, tags, folders, Warden private appendix and publication state persist.
+2. Test reading, edit/done, Markdown source, bold/italic/list/table/checklist, inline references, autosave, reload, focus, small viewport, folder drag-and-drop, bulk move/archive/trash/restore, search and revision recovery.
+3. Rename a note and confirm links/backlinks update. Link existing map, mission and location records. Confirm position/zoom stays saved when switching views.
+4. Publish one note for Alice, another for all crew, and keep a third private. Link the private and Alice-only notes from the public entry, then inspect Alice and Bob's received message payloads and rendered notes. Check revoke/unpublish, trash and new private folders. Warden-only appendix must remain absent. Confirm legacy campaign reference route also strips unauthorized links.
+5. Connect two clients on matching v0.5.7, create personal notes in map overlay, check unread handouts and private copies. In Warden Maps and Studio open Journal, drag each edge, dock/minimize, close/reopen, double-click a linked marker, and navigate to a linked map. Verify camera, fog and tactical controls remain usable.
+6. Import/export backups and test storage exhaustion warnings. Warden import preserves private appendix but imports new entries unpublished; player import retains previous safe behavior.
+7. For local browser verification run npm ci, npm run build, then CHROMIUM_PATH=/path/to/chromium python qa/journal057-production.py (Python Playwright required).
+
+## Deliberate limits / partial scope
+- Native browser contenteditable + restricted Markdown renderer selected over third-party editor to keep dependencies unchanged. Basic WYSIWYG blocks, native undo/redo and source view supported; complex nested markup and paste fidelity are not equivalent to a full ProseMirror editor. Paste is plain text. No arbitrary HTML ingestion. Image import is limited to 135 KB raster files stored inline; IndexedDB large attachments and attachment sharing controls not implemented.
+- Private data is a separate Warden-only appendix displayed as a section, not arbitrary independently audience-scoped inline blocks inside rich text. Public body, tags/title and explicitly chosen public folder are public by design. Legacy already-published folder labels retained; new folders do not automatically become public. Public reference IDs and labels are filtered before sending. Manually typed public prose is the Warden's responsibility.
+- Stable references and backlinks work for journal pages; map and Warden mission/world/session navigation supported. Character/NPC/monster references available privately in Warden journal, but exact entity-card deep linking is incomplete. Shared references do not provide full hover previews. Map links open a map, not an exact arbitrary coordinate. No automatic creation of pins or token-to-character dossier lookup.
+- Empty folders and selection are browser preferences, not synchronized campaign folder records. No drag folder reorder, no arbitrary custom folder icons/colors; note icon/color available. Find within document reports match count; no match-by-match navigation. Revision recovery uses recent session snapshots, not full persistent version history. Ctrl+K/Ctrl+S journal-scoped; browser-reserved Ctrl+N, rich-text dice block and custom template editing/reuse not implemented. Standard formatting keyboard shortcuts rely on the browser. No real-time collaborative editing or knowledge graph.
+- Timeline Warden-only, existing player recap reference remains available. Unread count is local to character/session. Existing player private copies retain data previously received, even after Warden unpublishes, as before. No visual or live multiplayer browser validation claimed.
