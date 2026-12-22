@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.2 — Illustrated Content Packs & Asset Library
+
+- Added schema 2 portable raster artwork slots, compatible with schema 1 and existing saved registry/drafts.
+- Added Artwork editing, previews, thumbnail/gallery browsing, illustrated-only filter, standalone visual assets and package-size review.
+- Added explicit single-entry and batch reuse of portraits, tokens and map backgrounds through existing local libraries.
+- Added illustrations to equipment acquisition and customization; imported NPCs/creatures retain portraits; imported illustrated maps start private with fog enabled.
+- Kept multiplayer projection restricted to explicitly public gear illustrations.
+- Added original Relay 17 illustrated demo, creator guide, schemas, automated tests and browser smoke script.
+- See [QA-v0.6.2](qa/QA-v0.6.2.md) for verified results and limitations.
+
 ## 0.6.1 — Content Studio & Library Experience
 
 - Rebuilt library browsing into a compact responsive catalog, with source/category filters, sorting, entry details and contextual actions.

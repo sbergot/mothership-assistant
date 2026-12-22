@@ -8,6 +8,7 @@ Start with the [main README](../README.md) for features, installation and the fi
 - [Maps, Map Studio and exploration](guides/maps.md)
 - [Campaigns and journals](guides/journals.md)
 - [Content Studio](guides/content-studio.md)
+- [Illustrated content packs](guides/illustrated-content.md)
 - [Community content package format and CLI](guides/content-packs.md)
 
 ## Project reference
@@ -20,4 +21,4 @@ Start with the [main README](../README.md) for features, installation and the fi
 - [Example packs](../examples/)
 - [Automated tests](../qa/)
 
-The folder reorganization is documentation-only; application version remains **0.6.1**.
+Current application version: **0.6.2**.

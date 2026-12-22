@@ -1,4 +1,6 @@
-# Content Studio & Library — v0.6.1
+# Content Studio & Library
+
+For v0.6.2 artwork editing and import, see [Illustrated content](illustrated-content.md).
 
 [Back to documentation](../README.md)
 
@@ -25,4 +27,4 @@ The old app's 1.5 MB archive/expanded package budget and 3 MB registry budget re
 The update applies these general patterns: grouped type-specific forms, editor/preview separation, contextual actions, reusable document libraries and a separate review phase. It does not duplicate another application's proprietary visual design. The existing Companion paper/charcoal/brass palette and Futura typography remain.
 
 ## Remaining scope
-No new executable SDK, marketplace, binary pack assets, weighted tables or full visual map/adventure authoring were added; map content still uses schema-1 rectangle layouts, now with live grid preview and selectable room editing. No automatic version rollback. Native browser visual regression remains outstanding; see [QA-v0.6.1](../qa/QA-v0.6.1.md).
+In v0.6.1 no new executable SDK, marketplace, binary pack assets, weighted tables or full visual map/adventure authoring were added; map content still uses schema-1 rectangle layouts, now with live grid preview and selectable room editing. No automatic version rollback. Native browser visual regression remains outstanding; see [QA-v0.6.1](../qa/QA-v0.6.1.md).

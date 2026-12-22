@@ -1,3 +1,4 @@
+import {inspectImage} from "Content/artwork";
 import { Character, CharacterSkill, Contractor, Equipment, Armor, Weapon, SkillType, CharacterClass, RollMode } from "Rules/types";
 
 type JsonRecord = Record<string, unknown>;
@@ -60,6 +61,7 @@ function normalizeEquipment(value: unknown): Equipment {
   const source = record(value);
   return {
     id: newId(),
+    ...safeArtwork(source.artwork),
     name: text(source, ["name", "title", "itemName"], "Unknown equipment"),
     description: text(source, ["description", "notes"]),
     equipped: bool(source, ["equipped", "isEquipped"], true),
@@ -74,6 +76,7 @@ function normalizeArmor(value: unknown): Armor {
   const name = text(source, ["name", "armorName", "title"], "Custom armor");
   return {
     id: newId(),
+    ...safeArtwork(source.artwork),
     armorType: text(source, ["armorType", "type", "baseType"], name),
     name,
     equipped: bool(source, ["equipped", "isEquipped"], true),
@@ -120,6 +123,7 @@ function normalizeWeapon(value: unknown): Weapon {
   const magazineSizeValue = first(source, ["magazineSize", "clipSize"]);
   return {
     id: newId(),
+    ...safeArtwork(source.artwork),
     name: text(source, ["name", "customName"]),
     equipped: bool(source, ["equipped", "isEquipped"], true),
     cost: number(source, ["cost", "price"], 0),
@@ -297,3 +301,5 @@ export function toCompanionAppExport(character: Character): JsonRecord {
     contractors: character.contractors.map(companionContractorExport),
   };
 }
+
+function safeArtwork(value:unknown):{artwork?:string}{try{return {artwork:inspectImage(value,"artwork").url};}catch{return {};}}

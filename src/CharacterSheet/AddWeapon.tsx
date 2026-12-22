@@ -1,3 +1,4 @@
+import {safeIllustration} from "Content/artwork";
 import {useCatalogFilters} from "./CatalogFilters";
 import { useState } from "react";
 import { Weapon, WeaponExt } from "Rules/types";
@@ -21,7 +22,7 @@ export function AddWeapon({ setCharacter, setMode, wallet, strength }: WriteBase
     {
       name: "Weapon",
       cell({ elt }) {
-        return <div className="py-1"><div className="font-semibold leading-tight">{elt.weaponType}{elt.contentSource&&<small className="ml-1 text-mother-4">{elt.contentSource.packId}</small>}</div><div className="text-[11px] leading-tight text-mother-4">{elt.name ? `${elt.name} · ` : ""}{elt.damageString}</div></div>;
+        return <div className="py-1">{safeIllustration(elt.artwork)&&<img className="cp-gear-thumb" src={elt.artwork} alt="" loading="lazy"/>}<div className="font-semibold leading-tight">{elt.weaponType}{elt.contentSource&&<small className="ml-1 text-mother-4">{elt.contentSource.packId}</small>}</div><div className="text-[11px] leading-tight text-mother-4">{elt.name ? `${elt.name} · ` : ""}{elt.damageString}</div></div>;
       },
     },
     { name: "Credits", className: "w-20", cell({ elt }) { return <div className="text-center">{formatCredits(elt.cost)}</div>; } },

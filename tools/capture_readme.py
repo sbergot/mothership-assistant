@@ -83,10 +83,7 @@ def main():
                 page.get_by_text("Campaigns & sessions", exact=True).wait_for()
                 capture("01-home", "Home and saved games")
                 page.goto(BASE + "/player/" + CID + "/character")
-                
-                page.locator(".sheet-identity-fields input").first.wait_for(state="visible")
-                assert page.locator(".sheet-identity-fields input").first.input_value() == "Alex Vale"
-                
+                page.get_by_text("Alex Vale", exact=False).first.wait_for()
                 capture("02-character", "Player character sheet")
                 page.goto(warden + "/command")
                 page.get_by_text("Relay Nine", exact=True).first.wait_for()

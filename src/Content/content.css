@@ -49,3 +49,18 @@
 .cp-local-editor{padding:12px}.cp-local-editor .cp-inline{margin:0;padding:5px 8px}.cp-native-damage .cp-room-editor{margin:6px 0}.cp-local-editor .input{font-size:15px}.cp-local-editor .text-xs{font-size:13px!important}
 .catalog-filter-toolbar{width:100%;display:flex;align-items:end;gap:8px;flex-wrap:wrap;padding:9px;background:#edeee9;border:1px solid #d2d3cd;border-radius:4px}.catalog-filter-toolbar label{display:flex;flex-direction:column;gap:3px;flex:1;min-width:135px;font-size:13px;font-weight:600}.catalog-filter-toolbar small{font-size:12px;padding:4px}
 .cp-btn{color:var(--cp-ink,#252a2d)}
+
+/* Illustrated library: compact previews, role-based artwork editor. */
+.cp-entry-thumb{width:38px;height:38px;flex:0 0 38px;object-fit:contain;border:1px solid #bcbdb7;border-radius:3px;background:#242a30}
+.cp-entry-art{display:block;max-width:100%;width:100%;max-height:220px;object-fit:contain;background:#242a30;border-radius:3px;margin:8px 0}
+.cp-gear-thumb{width:42px;height:42px;object-fit:contain;background:#242a30;border-radius:3px;float:left;margin:0 8px 4px 0}
+.cp-token-preview{display:flex;align-items:center;gap:8px;color:#555;font-size:.85rem}.cp-token-preview img{width:48px;height:48px;object-fit:contain;background:#363d40;border-radius:3px}
+.cp-artwork-editor{padding:12px;display:grid;gap:12px}.cp-art-slot{display:grid;grid-template-columns: minmax(70px,120px) minmax(0,1fr);gap:12px;align-items:center;border:1px solid #c7c9c2;padding:10px;border-radius:4px}
+.cp-art-slot-preview{aspect-ratio:1;display:grid;place-items:center;background:#242a30;color:#ddd;font-size:.8rem;overflow:hidden}.cp-art-slot-preview img{width:100%;height:100%;object-fit:contain}
+.cp-upload{position:relative;display:inline-flex;align-items:center;margin-right:6px;overflow:hidden;cursor:pointer}.cp-upload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.cp-upload:focus-within{outline:2px solid #b69a57}
+.cp-image-actions{display:flex;flex-direction:column;gap:5px;border-top:1px solid #c7c9c2;padding-top:10px}
+
+.cp-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;align-content:start}
+.cp-gallery .cp-row{flex-direction:column;align-items:stretch;min-width:0;min-height:120px;border:1px solid #c7c9c2;border-radius:3px;padding:6px}
+.cp-gallery .cp-entry-thumb,.cp-gallery .cp-kind-icon{width:100%;height:82px;flex:0 0 82px;display:grid;place-items:center}
+.cp-gallery .cp-row-label{min-height:0}.cp-gallery .cp-row-label strong{overflow-wrap:anywhere}.cp-gallery .cp-pill{align-self:start}

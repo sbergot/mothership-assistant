@@ -1,3 +1,4 @@
+import {safeIllustration} from "Content/artwork";
 import {useCatalogFilters} from "./CatalogFilters";
 import { useState } from "react";
 import { Armor } from "Rules/types";
@@ -13,7 +14,7 @@ export function AddArmor({ character, setCharacter, setMode, wallet }: ReadWrite
   const {matches,controls}=useCatalogFilters(allArmors);
   const [selected, setSelected] = useState<Record<string, number>>(() => Object.fromEntries(allArmors.map((armor) => [armor.id, 0])));
   const columns: Column<Armor>[] = [
-    { name: "Armor", cell({ elt }) { return <div className="py-1"><div className="font-semibold">{elt.name}{elt.contentSource&&<small className="ml-1 text-mother-4">{elt.contentSource.packId}</small>}</div><div className="text-[11px] text-mother-4">AP {elt.armorPoints} · DR {elt.damageReduction} · {elt.armorSpeed}</div></div>; } },
+    { name: "Armor", cell({ elt }) { return <div className="py-1">{safeIllustration(elt.artwork)&&<img className="cp-gear-thumb" src={elt.artwork} alt="" loading="lazy"/>}<div className="font-semibold">{elt.name}{elt.contentSource&&<small className="ml-1 text-mother-4">{elt.contentSource.packId}</small>}</div><div className="text-[11px] text-mother-4">AP {elt.armorPoints} · DR {elt.damageReduction} · {elt.armorSpeed}</div></div>; } },
     { name: "Credits", className: "w-20", cell({ elt }) { return <div className="text-center">{formatCredits(elt.cost)}</div>; } },
     { name: "Add", className: "w-20", cell({ elt }) { return <Counter amount={selected[elt.id] ?? 0} onDeselect={() => setSelected((s) => ({ ...s, [elt.id]: Math.max(0, (s[elt.id] ?? 0) - 1) }))} onSelect={() => setSelected((s) => ({ ...s, [elt.id]: (s[elt.id] ?? 0) + 1 }))} />; } },
   ];

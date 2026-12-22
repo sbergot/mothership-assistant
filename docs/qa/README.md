@@ -1,4 +1,6 @@
 # QA archive
+ 
+- [v0.6.2 — Illustrated content packs](QA-v0.6.2.md)
 
 [Back to documentation](../README.md)
 

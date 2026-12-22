@@ -217,6 +217,7 @@ export interface Wound {
 }
 
 export interface Armor extends WithId {
+  artwork?: string;
   armorType: ArmorType;
   name: string;
   equipped: boolean;
@@ -230,6 +231,7 @@ export interface Armor extends WithId {
 }
 
 export interface Weapon extends WithId {
+  artwork?: string;
   name: string;
   equipped: boolean;
   cost: number;
@@ -252,6 +254,7 @@ export interface WeaponExt extends Weapon {
 }
 
 export interface Equipment extends WithId {
+  artwork?: string;
   name: string;
   description: string;
   equipped: boolean;

@@ -1,3 +1,4 @@
+import {safeIllustration} from "Content/artwork";
 import { Equipment } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
 import { WriteBaseChar, SetMode } from "./types";
@@ -14,6 +15,7 @@ export function ViewEquipment({ setCharacter, setMode, equipment }: Props) {
     <div className="flex flex-col gap-2">
       <Block variant="light">
         <Title>Customize equipment</Title>
+        {safeIllustration(equipment.artwork)&&<img className="cp-entry-art" src={equipment.artwork} alt={equipment.name+" illustration"}/>}
         <div className="flex flex-col gap-2">
           <Field label="Name" value={equipment.name} onChange={(name) => update({ name })} />
           <div className="grid grid-cols-2 gap-2">

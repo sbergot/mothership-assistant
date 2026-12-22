@@ -1,3 +1,4 @@
+import {safeIllustration} from "Content/artwork";
 import { useState } from "react";
 import { Weapon } from "Rules/types";
 import { Block, Button, SelectField, Title } from "UI/Atoms";
@@ -37,6 +38,7 @@ export function ViewWeapon({ setCharacter, setMode, weapon, wallet }: Props) {
     <div className="flex flex-col gap-2">
       <Block variant="light">
         <Title>Customize weapon</Title>
+        {safeIllustration(weapon.artwork)&&<img className="cp-entry-art" src={weapon.artwork} alt={weapon.name+" illustration"}/>}
         <div className="flex flex-col gap-2">
           <Field label="Display name" value={weapon.name} onChange={(name) => update({ name })} />
           <Field label="Weapon type" value={weapon.weaponType} onChange={(weaponType) => update({ weaponType })} />

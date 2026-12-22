@@ -1,3 +1,4 @@
+import {safeIllustration} from "Content/artwork";
 import { Armor } from "Rules/types";
 import { Block, Button, SelectField, Title } from "UI/Atoms";
 import { ReadWriteBaseChar, SetMode } from "./types";
@@ -20,6 +21,7 @@ export function ViewArmor({ character, setCharacter, setMode, armor }: Props) {
     <div className="flex flex-col gap-2">
       <Block variant="light">
         <Title>Customize armor</Title>
+        {safeIllustration(armor.artwork)&&<img className="cp-entry-art" src={armor.artwork} alt={armor.name+" illustration"}/>}
         <div className="flex flex-col gap-2">
           <Field label="Name" value={armor.name} onChange={(name) => update({ name })} />
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

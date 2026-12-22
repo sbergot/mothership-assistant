@@ -18,7 +18,7 @@ A .moshpack is a standard ZIP archive containing exactly two UTF-8 files at the 
 - manifest.json: object; see [manifest schema](../../schemas/manifest.schema.json).
 - content.json: array of data entries; see [content schema](../../schemas/content.schema.json).
 
-Use ordinary ZIP STORE/DEFLATE, no encryption, additional files, comments, data descriptors, ZIP64 or paths. Max 1,500,000 bytes for the archive and total expanded source; canonical parsed JSON is subject to the same limit. The registry has a 3,000,000-byte application limit and is also subject to browser storage quota. Up to 10,000 entries per pack is a structural ceiling, not a promise that 10,000 full records fit those byte limits. Imported text is rendered as text, not executable code. No JavaScript, HTML execution, arbitrary URLs or binary assets are supported in this format version. Unknown fields are rejected. Schemas describe structure; runtime additionally validates byte budgets, duplicates, dependencies, supported app version, room boundaries and archive integrity.
+Use ordinary ZIP STORE/DEFLATE, no encryption, additional files, comments, data descriptors, ZIP64 or paths. Max 1,500,000 bytes for the archive and total expanded source; canonical parsed JSON is subject to the same limit. The registry has a 3,000,000-byte application limit and is also subject to browser storage quota. Up to 10,000 entries per pack is a structural ceiling, not a promise that 10,000 full records fit those byte limits. Imported text is rendered as text, not executable code. No JavaScript, HTML execution, arbitrary URLs or separate binary ZIP members are supported. Schema 2 permits bounded embedded raster artwork (see [illustrated content](illustrated-content.md)). Unknown fields are rejected. Schemas describe structure; runtime additionally validates byte budgets, duplicates, dependencies, supported app version, room boundaries and archive integrity.
 
 Manifest example:
 
@@ -45,8 +45,9 @@ Required entry properties: id, kind, name. Other fields use safe defaults. All i
 | action | dice | Bounded d2–d100 textual result; no stat mutation or arbitrary code |
 | map | cols, rows, rooms | Grid (2–96 cells per axis), private rectangular rooms and annotation labels; room coordinates and dimensions are integer cells |
 | adventure | description | Private editable mission briefing |
+| asset (schema 2) | images | Reusable standalone visual asset |
 
-public: true opts only weapons/equipment/armor into the multiplayer acquisition catalog when the pack is active. It does not publish NPCs, adventure text, rooms, tables, or action descriptions. Only public gear fields and its stable key/version are projected. Client-side catalog is memory-only and cleared on reset/reconnect; player cannot send pack installations to Warden. The existing session is intended for trusted participants, not an authenticated public marketplace. Existing character editing and publication policies remain unchanged.
+public: true opts only weapons/equipment/armor into the multiplayer acquisition catalog when the pack is active. It does not publish NPCs, adventure text, rooms, tables, or action descriptions. Only public gear fields, its optional illustration and its stable key/version are projected. Other artwork roles are never projected by the catalog. Client-side catalog is memory-only and cleared on reset/reconnect; player cannot send pack installations to Warden. The existing session is intended for trusted participants, not an authenticated public marketplace. Existing character editing and publication policies remain unchanged.
 
 ## Creator CLI
 Requires Node and the installed development dependencies. From project root:
@@ -61,4 +62,4 @@ The build command refuses to overwrite an existing output. Validation uses the s
 Original examples in examples/ are CC0-1.0 example content. Keep creator attribution and accurate licensing metadata for your own packs. Do not redistribute proprietary books, artwork, fonts or third-party content without permission. The examples are unofficial and fictional.
 
 ## Roadmap / boundaries
-Hosted community marketplace, remote URL installs, digital signatures, binary image packs, full adventure dependencies (multiple linked scenes/handouts), native pack contractor definitions, advanced automation scripts, weighted tables, token assets and full developer SDK are not part of this data-only first release. Existing standalone map/token importer and full Map Studio remain available.
+Hosted community marketplace, remote URL installs, digital signatures, separate binary asset members, full adventure dependencies (multiple linked scenes/handouts), native pack contractor definitions, advanced automation scripts, weighted tables and a full developer SDK remain outside this release. Existing standalone map/token importer and full Map Studio remain available.

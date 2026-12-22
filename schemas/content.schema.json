@@ -21,7 +21,8 @@
           "table",
           "action",
           "map",
-          "adventure"
+          "adventure",
+          "asset"
         ]
       },
       "name": {
@@ -192,6 +193,32 @@
             "width",
             "height"
           ]
+        }
+      },
+      "images": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "artwork": {
+            "type": "string",
+            "maxLength": 120000,
+            "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+          },
+          "portrait": {
+            "type": "string",
+            "maxLength": 80000,
+            "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 32000,
+            "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+          },
+          "background": {
+            "type": "string",
+            "maxLength": 400000,
+            "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"
+          }
         }
       }
     },
