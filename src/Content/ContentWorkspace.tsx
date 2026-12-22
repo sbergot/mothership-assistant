@@ -33,7 +33,7 @@ export function ContentWorkspace({game,setGame,log,localEditor}:Props){
  const ids=Array.isArray(game?.contentPacks)?game!.contentPacks!:[];
  const packRows=useMemo(()=>activeEntries(registry),[registry]);
  const coreRows=useMemo(()=>{
-  const convert=(k:Kind,r:{id:string;name:string;cost:number},detail:string):PublicEntry=>({packId:r.id.startsWith("base-")?"core":"local",version:"0.6.2",entry:{...newEntry(k),id:r.id,name:r.name||"Unnamed entry",description:detail,cost:r.cost}});
+  const convert=(k:Kind,r:{id:string;name:string;cost:number},detail:string):PublicEntry=>({packId:r.id.startsWith("base-")?"core":"local",version:"0.6.3",entry:{...newEntry(k),id:r.id,name:r.name||"Unnamed entry",description:detail,cost:r.cost}});
   return [...library.weapons.map(r=>convert("weapon",{...r,name:r.name||r.weaponType},r.weaponType+" · "+r.damageString+" · "+r.special)),...library.armors.map(r=>convert("armor",r,"AP "+r.armorPoints+" · DR "+r.damageReduction+" · "+r.notes)),...library.equipment.map(r=>convert("equipment",r,r.description))];
  },[library]);
  const rows=useMemo(()=>[...coreRows,...packRows],[coreRows,packRows]);

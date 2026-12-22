@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.3 — Direct Token Artwork & Map Usability
+
+- Added the same contextual artwork editor to Warden Maps and Map Studio in normal and immersive views.
+- Added prominent inspector and selected-token HUD actions, plus a right-click menu action.
+- Added searchable, paginated local asset, portrait and installed content-pack artwork pickers, explicit linked portrait reuse, direct upload, file drop/paste, staged preview, replace/remove, optional reusable library copy and duplicate detection.
+- Studio select mode can select tokens across layers when auto-layer selection is enabled; drawing and editing safeguards remain.
+- Art changes preserve position, footprint, rotation, health, linked entity and visibility; the Studio records a reversible history transaction.
+- Added shared-player marker art preview without granting players new edit permissions. Validated image and campaign budget limits and public projection.
+- See [Token artwork guide](guides/token-artwork.md) and [QA-v0.6.3](qa/QA-v0.6.3.md).
+
 ## 0.6.2 — Illustrated Content Packs & Asset Library
 
 - Added schema 2 portable raster artwork slots, compatible with schema 1 and existing saved registry/drafts.

@@ -1,5 +1,7 @@
 # Maps, Map Studio and exploration
 
+**New in v0.6.3:** select a marker directly and use Add image / Change image. See [the token artwork guide](token-artwork.md).
+
 [Back to documentation](../README.md)
 
 Use **Warden → Map Studio** to construct maps and **Warden → Maps** during play. Players use **Maps** for authorized, published maps. These instructions consolidate the map features available in v0.6.1.

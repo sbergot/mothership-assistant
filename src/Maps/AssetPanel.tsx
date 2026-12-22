@@ -3,7 +3,7 @@ import {downloadJson} from "Services/libraryServices";
 import {useEffect,useRef,useState} from "react";
 import {CButton,CField,CSelect,Empty} from "Campaign/CampaignUI";
 import {assetCategories,expandFiles,importAsset,inspectPdf,listAssets,removeAsset,saveAsset,readAssetBackup,type Asset,type AssetCategory,type ImportFile} from "./assetStore";
-export type AssetEntity={id:string;name:string;kind:"crew"|"npc"|"hostile";health?:number;maxHealth?:number};
+export type AssetEntity={id:string;name:string;kind:"crew"|"npc"|"hostile";health?:number;maxHealth?:number;portrait?:string};
 export function AssetPanel({assets,setAssets,entities,onBackground,onToken,onReplace,canReplace}:{assets:Asset[];setAssets(a:Asset[]):void;entities:AssetEntity[];onBackground(a:Asset):void;onToken(a:Asset):void;onReplace(a:Asset):void;canReplace:boolean}){
  const [query,setQuery]=useState(""),[category,setCategory]=useState(""),[selected,setSelected]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  const [pdf,setPdf]=useState<{item:ImportFile;total:number;rest:ImportFile[]}|null>(null),[pages,setPages]=useState("1");

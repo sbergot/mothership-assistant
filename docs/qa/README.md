@@ -1,4 +1,6 @@
 # QA archive
+
+- [v0.6.3 — Direct Token Artwork](QA-v0.6.3.md)
  
 - [v0.6.2 — Illustrated content packs](QA-v0.6.2.md)
 

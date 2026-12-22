@@ -6,7 +6,7 @@
 
 **A local-first virtual tabletop, character manager and campaign workspace for Mothership 1E.**
 
-[![Version](https://img.shields.io/badge/version-0.6.2-9c793a)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.3-9c793a)](docs/CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-292d30)](LICENSE)
 [![Stack](https://img.shields.io/badge/React-TypeScript-292d30)](#development)
 
@@ -136,6 +136,8 @@ Open the printed preview URL. To use the built-in multiplayer relay instead, run
 
 ## Community content
 
+**Direct token artwork (v0.6.3):** select a token, pin or object marker in Warden Maps or Map Studio, then choose Add image / Change image from its HUD or inspector (right-click also works). Browse existing map assets or portraits, upload/drop/paste an image, preview and apply without moving the marker. [Token artwork guide](docs/guides/token-artwork.md).
+
 **Illustrated packs (v0.6.2):** embed illustrations, NPC portraits, transparent tokens and map backgrounds in a portable .moshpack. Use the Artwork tab in Content Studio, browse with image thumbnails or gallery view, and save reusable visuals to your local libraries. Import [Relay 17: Field Dossier](examples/demo.illustrated-1.0.0.moshpack) to try the workflow. See the [illustrated content guide](docs/guides/illustrated-content.md).
 
 A `.moshpack` is a validated, data-only archive, not executable code. The built-in visual Studio lets creators build packs without manually editing JSON.
@@ -192,7 +194,7 @@ npm run test:multiplayer
 npm run build
 ```
 
-The app uses React, TypeScript and Vite. Built-in Node relay code is in `server/`; automated tests are in `qa/` and colocated source tests. See [v0.6.2 QA](docs/qa/QA-v0.6.2.md) for verified results and browser-test limitations.
+The app uses React, TypeScript and Vite. Built-in Node relay code is in `server/`; automated tests are in `qa/` and colocated source tests. See [v0.6.3 QA](docs/qa/QA-v0.6.3.md) for verified results and browser-test limitations.
 
 ```text
 src/          Application, UI, rules and multiplayer client

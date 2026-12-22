@@ -6,6 +6,7 @@ Start with the [main README](../README.md) for features, installation and the fi
 
 - [Multiplayer and hosting](guides/multiplayer.md)
 - [Maps, Map Studio and exploration](guides/maps.md)
+- [Direct token artwork](guides/token-artwork.md)
 - [Campaigns and journals](guides/journals.md)
 - [Content Studio](guides/content-studio.md)
 - [Illustrated content packs](guides/illustrated-content.md)
@@ -21,4 +22,4 @@ Start with the [main README](../README.md) for features, installation and the fi
 - [Example packs](../examples/)
 - [Automated tests](../qa/)
 
-Current application version: **0.6.2**.
+Current application version: **0.6.3**.
