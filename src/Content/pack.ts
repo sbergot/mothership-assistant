@@ -2,7 +2,7 @@ import {zipSync,unzipSync,strToU8,strFromU8} from "fflate";
 import type {WeaponExt,Equipment,Armor,DamageType,RollMode,CriticalType} from "Rules/types";
 
 import {parseImages,type Images} from "./artwork";
-export const PACK_API="0.6.3";
+export const PACK_API="0.6.4";
 export const kinds=["weapon","equipment","armor","npc","creature","table","action","map","adventure","asset"] as const;
 export type Kind=typeof kinds[number];
 export type Entry={images?:Images;id:string;kind:Kind;name:string;description:string;public:boolean;tags:string[];cost:number;damageDice:number;damageType:DamageType;damageMode:RollMode;critical:CriticalType;antiArmor:boolean;range:"adjacent"|"close"|"long"|"extreme";category:"Firearm"|"Industrial"|"Melee";magazine:number;ap:number;combat:number;instinct:number;health:number;wounds:number;options:string[];dice:number;cols:number;rows:number;rooms:{name:string;x:number;y:number;width:number;height:number}[]};

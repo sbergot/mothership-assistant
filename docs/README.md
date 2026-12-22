@@ -22,4 +22,4 @@ Start with the [main README](../README.md) for features, installation and the fi
 - [Example packs](../examples/)
 - [Automated tests](../qa/)
 
-Current application version: **0.6.3**.
+Current application version: **0.6.4**.

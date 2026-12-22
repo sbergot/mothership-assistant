@@ -54,7 +54,7 @@ export function dockLayout(layout:WindowLayout,ids:string[],w:number,h:number,to
  for(const side of ["left","right"] as const){
   const list=ids.filter(id=>layout[id]?.dock===side&&!layout[id].closed);
   const expanded=list.filter(id=>!layout[id].collapsed).length,available=Math.max(WINDOW_TITLE_HEIGHT,h-top-8-6*Math.max(0,list.length-1)-WINDOW_TITLE_HEIGHT*(list.length-expanded));
-  let y=top;for(const id of list){const r=layout[id],width=Math.min(r.w,Math.max(100,Math.min(360,w*.38)));
+  let y=top;for(const id of list){const r=layout[id],width=Math.min(r.w,Math.max(100,Math.min(480,w*.42)));
    const height=r.collapsed?WINDOW_TITLE_HEIGHT:Math.max(WINDOW_TITLE_HEIGHT,Math.min(r.h,available/Math.max(1,expanded)));
    result[id]=clampWindow({...r,x:side==="left"?8:w-width-8,y,w:width,h:r.collapsed?r.h:height},w,h,top,{w:100,h:WINDOW_TITLE_HEIGHT});y+=height+6;
   }

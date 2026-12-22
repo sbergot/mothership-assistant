@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.4 — Map Workspace & Artwork Studio
+
+- Compact map selection and creation controls; normal-mode inspector width and visibility preferences across Warden Maps, Player Maps and Map Studio.
+- Four marker property tabs (Identity, Appearance, Status, Notes) with artwork always accessible; journal links moved into Notes. Remove nested inspector scroll limits in normal mode and enlarge newly opened immersive inspectors.
+- Map Studio imports reusable transparent props to the furniture/object layer (independent of character tokens), with drag-and-drop, cell footprints, rotation, repeat placement, replacement, duplication, layer visibility/locking and undo/redo.
+- Selected asset actions appear before the thumbnail grid; import and metadata controls can collapse.
+- Shared non-destructive artwork adjustment dialog for token artwork and map assets: crop, square crop, rotate, flip, maximum output size, brightness, contrast and saturation; originals preserved.
+- Existing map schema stays compatible. Prop images default private, are bounded and only projected where the existing server/host visibility rules permit.
+- See [Map workspace guide](guides/workspace064.md) and [QA report](qa/QA-v0.6.4.md).
+
 ## 0.6.3 — Direct Token Artwork & Map Usability
 
 - Added the same contextual artwork editor to Warden Maps and Map Studio in normal and immersive views.

@@ -1,10 +1,13 @@
+import {ImageEditor} from "./ImageEditor";
 import {uuidv4} from "Services/storageServices";
 import {downloadJson} from "Services/libraryServices";
 import {useEffect,useRef,useState} from "react";
 import {CButton,CField,CSelect,Empty} from "Campaign/CampaignUI";
 import {assetCategories,expandFiles,importAsset,inspectPdf,listAssets,removeAsset,saveAsset,readAssetBackup,type Asset,type AssetCategory,type ImportFile} from "./assetStore";
 export type AssetEntity={id:string;name:string;kind:"crew"|"npc"|"hostile";health?:number;maxHealth?:number;portrait?:string};
-export function AssetPanel({assets,setAssets,entities,onBackground,onToken,onReplace,canReplace}:{assets:Asset[];setAssets(a:Asset[]):void;entities:AssetEntity[];onBackground(a:Asset):void;onToken(a:Asset):void;onReplace(a:Asset):void;canReplace:boolean}){
+export function AssetPanel({assets,setAssets,entities,onBackground,onToken,onProp,onReplace,canReplace}:{assets:Asset[];setAssets(a:Asset[]):void;entities:AssetEntity[];onBackground(a:Asset):void;onToken(a:Asset):void;onProp(a:Asset):void;onReplace(a:Asset):void;canReplace:boolean}){
+ const [adjusting,setAdjusting]=useState(false);
+ const [showImport,setShowImport]=useState(!assets.length);
  const [query,setQuery]=useState(""),[category,setCategory]=useState(""),[selected,setSelected]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  const [pdf,setPdf]=useState<{item:ImportFile;total:number;rest:ImportFile[]}|null>(null),[pages,setPages]=useState("1");
  const folder=useRef<HTMLInputElement>(null),files=useRef<HTMLInputElement>(null),latest=useRef(assets);
@@ -33,7 +36,9 @@ export function AssetPanel({assets,setAssets,entities,onBackground,onToken,onRep
  }
  async function edit(changes:Partial<Asset>){if(!asset)return;const next={...asset,...changes};try{const all=latest.current.map(a=>a.id===next.id?next:a);latest.current=all;setAssets(all);await saveAsset(next);}catch(e){setMessage("Could not save asset changes.");}}
  return <div className="studio-assets">
-  <div className="studio-asset-import" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void start([...e.dataTransfer.files]);}}>
+  {adjusting&&asset&&<ImageEditor source={asset.image} name={asset.name} dark={!!document.querySelector(".is-map-fullscreen")} onClose={()=>setAdjusting(false)} onApply={async file=>{const [a]=await importAsset(file,asset.category+"/"+file.name);if(!a)throw Error("Image could not be prepared.");await store([{...a,category:asset.category,tags:asset.tags}]);setSelected(latest.current.find(x=>x.digest===a.digest)?.id||"");setMessage("Adjusted copy saved. Original preserved.");}}/>}
+  <button type="button" className="campaign-button campaign-button-normal" aria-expanded={showImport} onClick={()=>setShowImport(v=>!v)}>{showImport?"Hide importer":"+ Import assets"}</button>
+  <div hidden={!showImport} className="studio-asset-import" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void start([...e.dataTransfer.files]);}}>
    <label className="studio-import-btn">Import files / ZIP<input ref={files} type="file" multiple accept=".png,.jpg,.jpeg,.webp,.svg,.pdf,.zip,.json" aria-label="Import map and token files" disabled={busy||!!pdf} onChange={e=>void start([...e.target.files||[]])}/></label>
    <label className="studio-import-btn">Import folder<input ref={folder} type="file" multiple aria-label="Import asset folder" disabled={busy||!!pdf} onChange={e=>void start([...e.target.files||[]])}/></label>
   <CButton disabled={busy||!assets.length} onClick={()=>downloadJson("mothership-map-assets.json",{format:"mothership-map-assets",version:1,assets})}>Export asset library</CButton></div>
@@ -41,11 +46,11 @@ export function AssetPanel({assets,setAssets,entities,onBackground,onToken,onRep
   {message&&<p role="status" className="studio-import-status">{message}</p>}
   <input className="input" type="search" aria-label="Search assets" placeholder="Search name or tags" value={query} onChange={e=>setQuery(e.target.value)}/>
   <CSelect label="Asset category" value={category} options={[{value:"",label:"All categories"},...assetCategories.map(c=>({value:c,label:c}))]} onChange={setCategory}/>
-  <div className="studio-asset-grid" aria-label="Asset library">{filtered.map(a=><button type="button" className={a.id===selected?"is-selected":""} key={a.id} draggable onDragStart={e=>{e.dataTransfer.setData("application/x-mothership-asset",a.id);e.dataTransfer.effectAllowed="copy";}} title={`Drag ${a.name} onto map`} onClick={()=>setSelected(a.id)}><img alt="" src={a.thumbnail}/><span>{a.name}</span><small>{a.category}</small></button>)}</div>
-  {!filtered.length&&<Empty>No matching assets. Import images, PDF pages or a folder.</Empty>}
-  {asset&&<div className="studio-asset-detail"><CField label="Asset name" value={asset.name} onChange={name=>void edit({name})}/><CField label="Asset tags" value={asset.tags} onChange={tags=>void edit({tags})} placeholder="deck, cargo, crew"/><CSelect label="Category" value={asset.category} options={assetCategories.map(c=>({value:c,label:c}))} onChange={category=>void edit({category:category as AssetCategory})}/>
+  {asset&&<div className="studio-asset-detail"><div className="prop-image-preview"><img src={asset.thumbnail} alt="Selected asset"/><strong>{asset.name}</strong></div>   <div className="studio-asset-actions"><CButton variant="primary" onClick={()=>onProp(asset)}>Place prop</CButton><CButton onClick={()=>onToken(asset)}>Place token</CButton><CButton onClick={()=>setAdjusting(true)}>Adjust image</CButton><CButton onClick={()=>onBackground(asset)}>Use as background</CButton><CButton disabled={!canReplace} onClick={()=>onReplace(asset)}>Replace selected image</CButton><CButton variant="danger" onClick={async()=>{if(!window.confirm(`Remove ${asset.name} from the asset library? Placed images remain on maps.`))return;try{await removeAsset(asset.id);const all=await listAssets();setAssets(all);setSelected("");}catch{setMessage("Could not delete asset.");}}}>Delete asset</CButton></div><details><summary>Asset metadata &amp; entity link</summary><CField label="Asset name" value={asset.name} onChange={name=>void edit({name})}/><CField label="Asset tags" value={asset.tags} onChange={tags=>void edit({tags})} placeholder="deck, cargo, crew"/><CSelect label="Category" value={asset.category} options={assetCategories.map(c=>({value:c,label:c}))} onChange={category=>void edit({category:category as AssetCategory})}/>
    <CSelect label="Assign asset to entity" value={asset.entityId?`${asset.entityKind}:${asset.entityId}`:""} options={[{value:"",label:"No linked entity"},...entities.map(e=>({value:`${e.kind}:${e.id}`,label:`${e.kind} · ${e.name}` })),...(asset.entityId&&!entities.some(e=>e.id===asset.entityId&&e.kind===asset.entityKind)?[{value:`${asset.entityKind}:${asset.entityId}`,label:"Previously linked entity"}]:[])]} onChange={v=>{const [kind,...id]=v.split(":");void edit({entityKind:kind as Asset["entityKind"],entityId:id.join(":")});}}/>
-   <div className="studio-asset-actions"><CButton variant="primary" onClick={()=>onToken(asset)}>Place token</CButton><CButton onClick={()=>onBackground(asset)}>Use as background</CButton><CButton disabled={!canReplace} onClick={()=>onReplace(asset)}>Replace token image</CButton><CButton variant="danger" onClick={async()=>{if(!window.confirm(`Remove ${asset.name} from the asset library? Placed images remain on maps.`))return;try{await removeAsset(asset.id);const all=await listAssets();setAssets(all);setSelected("");}catch{setMessage("Could not delete asset.");}}}>Delete asset</CButton></div>
-  </div>}
+</details></div>}
+  <div className="studio-asset-grid" aria-label="Asset library">{filtered.map(a=><button type="button" className={a.id===selected?"is-selected":""} key={a.id} draggable onDragStart={e=>{e.dataTransfer.setData("application/x-mothership-asset",a.id);e.dataTransfer.setData("application/x-mothership-asset-mode",["Objects","Environments"].includes(a.category)?"prop":"token");e.dataTransfer.effectAllowed="copy";}} title={`Drag ${a.name} onto map`} onClick={()=>setSelected(a.id)}><img alt="" src={a.thumbnail}/><span>{a.name}</span><small>{a.category}</small></button>)}</div>
+  {!filtered.length&&<Empty>No matching assets. Import images, PDF pages or a folder.</Empty>}
+
  </div>
 }

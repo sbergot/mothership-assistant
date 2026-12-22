@@ -33,12 +33,12 @@ export function FloatingWindows({root,scope,reset,preset,groups}:{root:React.Ref
  },[root]);
  function defaults(id:string):WindowRect{
   const {w,h,top}=size,player=scope.startsWith("player"),studio=scope==="studio",mobile=w<680;
-  const right=Math.min(320,w-16),left=mobile?8:studio?168:146,libraryW=Math.min(w-16,player?270:310),libraryH=player?94:164,publicationH=player?74:studio?112:96;
+  const right=Math.min(studio?440:400,w-16,Math.max(320,w*.42)),left=mobile?8:studio?168:146,libraryW=Math.min(w-16,player?270:310),libraryH=player?94:164,publicationH=player?74:studio?112:96;
   const table:Record<string,WindowRect>={
    library:{x:left,y:top,w:libraryW,h:libraryH},publication:{x:left,y:top+libraryH+8,w:libraryW,h:publicationH},
    tools:{x:8,y:top,w:studio?150:130,h:Math.min(studio?520:242,h-top-75)},
    options:{x:left,y:h-182,w:Math.min(w-16,420),h:108},
-   inspector:{x:w-right-8,y:top,w:right,h:Math.min(570,h-top-84)},
+   inspector:{x:w-right-8,y:top,w:right,h:Math.min(700,h-top-84)},
    objects:{x:left,y:h-274,w:Math.min(w-16,220),h:196},
    doors:{x:left+228,y:h-274,w:190,h:166},
    minimap:{x:w-188,y:h-238,w:180,h:170},

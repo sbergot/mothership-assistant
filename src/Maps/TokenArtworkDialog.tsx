@@ -1,3 +1,4 @@
+import {ImageEditor} from "./ImageEditor";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {assetCategories,importAsset,listAssets,saveAsset,type Asset} from "./assetStore";
 import {useRegistry} from "Content/registry";
@@ -27,6 +28,7 @@ export function TokenArtworkDialog({marker,entities,immersive,onClose,onApply,on
  const [tab,setTab]=useState<"assets"|"portraits"|"packs"|"upload">("assets"),[query,setQuery]=useState(""),[category,setCategory]=useState(""),[page,setPage]=useState(0);
  const [candidate,setCandidate]=useState<Candidate>({art:{image:marker.style.image,assetId:marker.style.assetId},name:marker.style.image?"Current artwork":"Default marker"}),[selected,setSelected]=useState(""),[busy,setBusy]=useState(false),[storeCopy,setStoreCopy]=useState(true),[error,setError]=useState(""),[drag,setDrag]=useState(false);
  const running=useRef(false);
+ const [adjusting,setAdjusting]=useState(false);
  useEffect(()=>{alive.current=true;const el=dialog.current;const focus=document.activeElement as HTMLElement|null;el?.showModal();
   listAssets().then(a=>{if(alive.current)setAssets(a);}).catch(()=>{if(alive.current)setAssetError("Local map asset library unavailable. Upload still works.");});
   listPortraits().then(p=>{if(alive.current)setPortraits(p);}).catch(()=>{if(alive.current)setPortraitError("Local portrait library unavailable.");});
@@ -69,6 +71,7 @@ export function TokenArtworkDialog({marker,entities,immersive,onClose,onApply,on
   finally{running.current=false;if(alive.current)setBusy(false);}
  }
  return <dialog ref={dialog} className={"ta-dialog"+(immersive?" ta-dark":"")} aria-modal="true" aria-labelledby="ta-title" onCancel={e=>{e.preventDefault();if(!busy)onClose();}} onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}} onPaste={e=>{const file=[...e.clipboardData.files].find(f=>f.type.startsWith("image/"));if(file&&!busy){e.preventDefault();const ext=file.type==="image/png"?"png":file.type==="image/jpeg"?"jpg":file.type==="image/webp"?"webp":"";if(ext)inputFile(new File([file],"Clipboard image."+ext,{type:file.type}));else setError("Paste PNG, JPEG or WebP artwork.");}}}>
+  {adjusting&&candidate.art.image&&<ImageEditor source={candidate.asset?.image||assets.find(a=>a.id===candidate.art.assetId)?.image||candidate.art.image} name={candidate.name} token dark={immersive} onClose={()=>setAdjusting(false)} onApply={async file=>{const [a]=await importAsset(file,artworkCategory(marker.kind)+"/"+file.name);if(!a?.token)throw Error("Image could not be prepared.");setCandidate({art:{image:a.token,assetId:""},name:a.name,asset:a});setSelected("");}}/>}
   <div className="ta-shell">
    <header className="ta-head"><div><h2 id="ta-title">Token artwork</h2><span>{marker.label||"Unnamed marker"}</span></div><button type="button" className="ta-btn" disabled={busy} onClick={onClose} aria-label="Close artwork editor">×</button></header>
    <div className="ta-body">
@@ -84,6 +87,7 @@ export function TokenArtworkDialog({marker,entities,immersive,onClose,onApply,on
      </label>
     </div>
     <aside className="ta-preview"><h3>Preview</h3><div className="ta-preview-stage"><div className={"ta-token"+(marker.kind==="pin"||marker.kind==="object"?" square":"")} style={{borderColor:marker.style.border,backgroundColor:marker.style.color,transform:"rotate("+marker.style.rotation+"deg)",aspectRatio:marker.kind==="pin"?1:marker.style.widthCells/marker.style.heightCells}}>{candidate.art.image?<img src={candidate.art.image} alt="Selected token artwork"/>:<span>{marker.kind==="pin"?"◆":marker.kind==="hostile"?"!":marker.kind==="object"?"□":marker.label.slice(0,2).toUpperCase()||"?"}</span>}</div></div><strong>{candidate.art.image?candidate.name:"Default marker"}</strong><small>{marker.style.widthCells} × {marker.style.heightCells} cells · {marker.style.rotation}°</small>
+     <button type="button" className="ta-btn" disabled={busy||!candidate.art.image} onClick={()=>setAdjusting(true)}>Adjust image</button>
      <button type="button" className="ta-btn" disabled={busy||!candidate.art.image} onClick={()=>{setCandidate({art:emptyTokenArtwork,name:"Default marker"});setSelected("");setError("");}}>Remove artwork</button>
      {candidate.asset&&<label className="ta-check"><input type="checkbox" checked={storeCopy} disabled={busy} onChange={e=>setStoreCopy(e.target.checked)}/> Save a reusable copy to map assets</label>}
      <p className="ta-privacy">Only the selected artwork changes. The marker keeps its existing position, visibility and linked entity. {marker.shared?"Players who can see this marker will see the new image.":"This marker is private."}</p>
