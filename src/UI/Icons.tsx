@@ -24,6 +24,7 @@ export function ButtonIcon({
     <button
       type="button"
       aria-label={ariaLabel}
+      title={ariaLabel}
       disabled={disabled}
       onClick={onClick}
       className={`${cursor} ${color} inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors active:scale-95 [&_svg]:h-4 [&_svg]:w-4`}

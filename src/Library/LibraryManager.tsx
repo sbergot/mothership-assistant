@@ -1,5 +1,9 @@
+import {ContentWorkspace} from "Content/ContentWorkspace";
+import {Action,Num,Select} from "Content/ContentFields";
+import type {Game} from "Rules/types";
+import type {Log} from "Messages/types";
 import { useMemo, useState } from "react";
-import { Armor, Contractor, Equipment, WeaponExt } from "Rules/types";
+import { Armor, Contractor, Equipment, WeaponExt, Damage } from "Rules/types";
 import { Block, Button, FileImport, SelectField, Title } from "UI/Atoms";
 import { createDefaultLibrary, downloadJson, LibraryTable, makeUniqueBaseType, useLibrary } from "Services/libraryServices";
 import { uuidv4 } from "Services/storageServices";
@@ -44,8 +48,11 @@ function getSummary(table: LibraryTable, row: Draft): string {
   return `${row.occupation || "Contractor"} · ${row.salary ?? 0}cr/month · Combat ${row.combat ?? 0} · Instinct ${row.instinct ?? 0}`;
 }
 
-export function LibraryManager() {
-  const { library, setLibrary } = useLibrary();
+export function LibraryManager(props:{game?:Game;setGame?:(f:(g:Game)=>Game)=>void;log?:Log["log"]}={}) {
+  return <ContentWorkspace {...props} localEditor={<LegacyLibrary/>}/>;
+}
+function LegacyLibrary() {
+  const { library, setLibrary } = useLibrary(false);
   const [activeTable, setActiveTable] = useState<LibraryTable>("weapons");
   const [selectedId, setSelectedId] = useState("");
   const [search, setSearch] = useState("");
@@ -88,8 +95,8 @@ export function LibraryManager() {
     }
     let next: Draft = { ...draft, name: String(draft.name).trim() };
     if (activeTable === "weapons") {
-      try { next.damage = JSON.parse(damageJson || "[]"); }
-      catch { setError("Weapon damage must be valid JSON (an array of damage components)."); return; }
+      try { next.damage = parseDamageComponents(damageJson || "[]"); }
+      catch { setError("Weapon damage must contain valid damage components and finite numbers."); return; }
       next.cost = Number(next.cost) || 0;
       next.shots = next.shots === "" || next.shots === null ? null : Number(next.shots);
       next.magazineSize = next.magazineSize === "" || next.magazineSize === null ? null : Number(next.magazineSize);
@@ -149,16 +156,16 @@ export function LibraryManager() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="cp-local-editor flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <Title>Warden library</Title>
-          <p className="text-[11px] text-mother-4">Edit the local equipment and contractor catalog. Changes apply to new purchases and hires; existing character inventories are not retroactively changed.</p>
+          <Title>Core & local catalog</Title>
+          <p className="cp-muted">Changes apply to new purchases and hires, not existing possessions.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button light onClick={() => downloadJson(`mothership-${activeTable}.json`, { table: activeTable, entries: rows })}>Export table</Button>
           <FileImport light label="Import table" onLoad={importTable} />
-          <Button light onClick={resetTable}>Reset table</Button>
+          <details className="cp-disclosure cp-inline"><summary>Maintenance</summary><Button light onClick={resetTable}>Reset table</Button></details>
         </div>
       </div>
       <div className="flex flex-wrap gap-1" role="tablist" aria-label="Library tables">
@@ -207,7 +214,7 @@ export function LibraryManager() {
                 <Field label="Critical / wound" value={draft.critical ?? "Gunshot"} onChange={(value) => updateField("critical", value)} />
                 <Field label="Special rules" value={draft.special ?? ""} multiline onChange={(value) => updateField("special", value)} />
                 <Field label="Catalog key (baseType)" value={draft.baseType ?? ""} onChange={(value) => updateField("baseType", value)} />
-                <Field label="Damage components (JSON)" value={damageJson} multiline onChange={setDamageJson} />
+                <DamageComponents value={damageJson} onChange={setDamageJson}/>
               </>}
               {activeTable === "armors" && <>
                 <Field label="Armor key" value={draft.armorType ?? ""} onChange={(value) => updateField("armorType", value)} />
@@ -246,7 +253,8 @@ export function LibraryManager() {
                 <Button dark onClick={saveDraft}>Save entry</Button>
                 <Button light onClick={() => { setDraft(null); setSelectedId(""); setError(""); }}>Cancel</Button>
                 {rows.some((row) => row.id === draft.id) && <Button light onClick={() => {
-                  const copy: Draft = { ...draft, id: uuidv4(), name: `${draft.name} copy` };
+                  const stored=rows.find(row=>row.id===draft.id);if(!stored)return;
+                  const copy: Draft = { ...stored, id: uuidv4(), name: `${stored.name} copy` };
                   if (activeTable === "weapons" || activeTable === "equipment") copy.baseType = makeUniqueBaseType(copy.name);
                   if (activeTable === "armors") copy.armorType = makeUniqueBaseType(copy.name);
                   if (activeTable === "contractors") copy.type = makeUniqueBaseType(copy.name);
@@ -271,9 +279,21 @@ export function LibraryManager() {
 function Field({ label, value, onChange, type = "text", multiline }: { label: string; value: string; onChange(value: string): void; type?: string; multiline?: boolean }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-xs font-semibold normal-case tracking-normal text-mother-4">{label}</span>
+      <span className="font-semibold normal-case tracking-normal text-mother-4">{label}</span>
       {multiline ? <textarea className="input min-h-16 resize-y" value={value} onChange={(event) => onChange(event.target.value)} /> : <input className="input" type={type} value={value} onChange={(event) => onChange(event.target.value)} />}
     </label>
   );
 }
 
+
+const damageTypes=["fixedDamage","fixedWounds","xd5","xd10","xd20","d5MinusOneWounds","d10x10","d100","strengthDiv10"] as const;
+function parseDamageComponents(text:string):Damage[]{
+ const value:unknown=JSON.parse(text);if(!Array.isArray(value)||value.length>100)throw Error("Invalid damage");
+ return value.map(d=>{if(!d||typeof d!=="object"||!damageTypes.includes(d.damageType)||!["normal","advantage","disadvantage"].includes(d.rollMode)||!Number.isSafeInteger(d.amount)||d.amount<0||d.amount>1000||d.modifier!==undefined&&(!Number.isFinite(d.modifier)||Math.abs(d.modifier)>1000)||d.antiArmor!==undefined&&typeof d.antiArmor!=="boolean")throw Error("Invalid damage component");return d as Damage;});
+}
+function DamageComponents({value,onChange}:{value:string;onChange:(v:string)=>void}){
+ let components:Damage[]=[];let valid=true;try{components=parseDamageComponents(value);}catch{valid=false;}
+ const change=(next:Damage[])=>onChange(JSON.stringify(next,null,2));
+ const update=(i:number,patch:Partial<Damage>)=>change(components.map((d,j)=>i===j?{...d,...patch}:d));
+ return <div className="cp-native-damage"><h4 className="cp-form-heading">Damage components</h4>{valid?components.map((d,i)=><div className="cp-fields cp-room-editor" key={i}><Select label="Damage type" value={d.damageType} options={[...damageTypes]} onChange={v=>update(i,{damageType:v as Damage["damageType"]})}/><Num label="Amount" value={d.amount} min={0} max={1000} onChange={amount=>update(i,{amount})}/><Select label="Roll mode" value={d.rollMode} options={["normal","advantage","disadvantage"]} onChange={v=>update(i,{rollMode:v as Damage["rollMode"]})}/><Num label="Modifier" value={d.modifier??0} min={-1000} max={1000} onChange={modifier=>update(i,{modifier})}/><label className="cp-check"><input type="checkbox" checked={d.antiArmor===true} onChange={e=>update(i,{antiArmor:e.target.checked})}/> Anti-armor</label><Action danger onClick={()=>change(components.filter((_,j)=>i!==j))}>Remove</Action></div>):<p className="cp-error">Invalid damage JSON. Correct it in Advanced JSON.</p>}{valid&&<Action disabled={components.length>=100} onClick={()=>change([...components,{damageType:"xd10",amount:1,rollMode:"normal"}])}>+ Add damage component</Action>}<details className="cp-disclosure"><summary>Advanced JSON</summary><Field label="Damage JSON" multiline value={value} onChange={onChange}/></details></div>;
+}

@@ -1,3 +1,6 @@
+import {useRegistry} from "Content/registry";
+import {activeEntries,rollEntry,sourceKey} from "Content/pack";
+import type {Log} from "Messages/types";
 import { CustomEntry, Game } from "Rules/types";
 import { ReadWriteGame } from "./types";
 import { Table } from "UI/Organisms/Table";
@@ -17,6 +20,7 @@ import { simpleRoll } from "Services/diceServices";
 import { toDict } from "Services/storageServices";
 
 interface Props extends ReadWriteGame {
+  log?:Log["log"];
 }
 
 type EntryType = "monsters" | "npcs" | "customEntries";
@@ -112,7 +116,15 @@ function getTables(game: Game) {
   return tables;
 }
 
-export function DmTables({ game, setGame }: Props) {
+export function DmTables({ game, setGame, log }: Props) {
+  const registry=useRegistry();
+  const content=activeEntries(registry,Array.isArray(game.contentPacks)?game.contentPacks:[]).filter(x=>["table","action"].includes(x.entry.kind));
+  const [packResult,setPackResult]=useState("");
+  const [packSearch,setPackSearch]=useState("");
+  const [packSelection,setPackSelection]=useState("");
+  const visibleContent=content.filter(x=>[x.entry.name,x.packId].some(v=>v.toLowerCase().includes(packSearch.toLowerCase())));
+  const chosenContent=visibleContent.find(x=>sourceKey(x)===packSelection);
+
   const [selected, setSelected] = useState<string | null>(null);
   const tables = useMemo(() => getTables(game), [game]);
 
@@ -136,6 +148,8 @@ export function DmTables({ game, setGame }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
+      {content.length>0&&<section className="cp-workspace"><header className="cp-header"><div><h2>Campaign roll tables & actions</h2><small>{content.length} active entries · Warden-only rolls</small></div></header><div className="cp-toolbar"><input className="input cp-search" aria-label="Search campaign tables" placeholder="Search roll tables or actions…" value={packSearch} onChange={e=>{setPackSearch(e.target.value);setPackResult("");}}/></div><div className="cp-pack-layout"><div className="cp-list-panel"><div className="cp-results">{visibleContent.map(x=><button type="button" className={"cp-row "+(sourceKey(x)===packSelection?"active":"")} key={sourceKey(x)} onClick={()=>{setPackSelection(sourceKey(x));setPackResult("");}}><span className="cp-kind-icon" aria-hidden="true">⚄</span><span className="cp-row-label"><strong>{x.entry.name}</strong><small>{x.entry.kind==="table"?"Roll table":"Dice action"} · {x.packId}</small></span></button>)}</div></div><div className="cp-pane">{chosenContent?<><h3>{chosenContent.entry.name}</h3><p className="cp-description">{chosenContent.entry.description}</p><p className="cp-muted">{chosenContent.entry.kind==="table"?chosenContent.entry.options.length+" equally likely results":"Roll d"+chosenContent.entry.dice}</p><button type="button" className="cp-btn primary" onClick={()=>{const result=rollEntry(chosenContent.entry);setPackResult(chosenContent.entry.name+": "+result);log?.({type:"SimpleMessage",props:{content:result},wardenOnly:true});}}>Roll privately</button>{packResult&&<p className="cp-result" role="status">{packResult}</p>}</>:<p className="cp-muted">Select a table or action to roll.</p>}</div></div></section>}
+
       {tables.map((t) => (
         <div key={t.title} className="flex flex-col gap-2 items-start">
           <Button
@@ -143,6 +157,7 @@ export function DmTables({ game, setGame }: Props) {
             rounded
             onClick={() => {
               const entries = t.entries.filter((e) => !e.excluded);
+              if(!entries.length)return;
               const roll = simpleRoll(entries.length);
               const result = entries[roll].id;
               setSelected(result);

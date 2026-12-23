@@ -5,6 +5,15 @@ interface DmSessionMode<T extends string> {
 }
 
 export type Modes =
+  | DmSessionMode<"DmCommand">
+  | DmSessionMode<"DmMissions">
+  | DmSessionMode<"DmWorld">
+  | DmSessionMode<"DmJournal">
+  | DmSessionMode<"DmCampaignSessions">
+  | DmSessionMode<"DmCampaignSettings">
+  | DmSessionMode<"DmEncounters">
+  | DmSessionMode<"DmMaps">
+  | DmSessionMode<"DmMapStudio">
   | DmSessionMode<"DmSheet">
   | DmSessionMode<"DmRoll">
   | DmSessionMode<"DmTables">

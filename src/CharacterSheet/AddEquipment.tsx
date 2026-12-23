@@ -1,3 +1,5 @@
+import {safeIllustration} from "Content/artwork";
+import {useCatalogFilters} from "./CatalogFilters";
 import { useState } from "react";
 import { Equipment } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
@@ -9,9 +11,10 @@ import { useLibrary } from "Services/libraryServices";
 export function AddEquipment({ setCharacter, setMode, wallet }: WriteBaseChar & SetMode & { wallet: Wallet }) {
   const { library } = useLibrary();
   const allEquipment = library.equipment;
+  const {matches,controls}=useCatalogFilters(allEquipment);
   const [selected, setSelected] = useState<Record<string, number>>(() => Object.fromEntries(allEquipment.map((item) => [item.id, 0])));
   const columns: Column<Equipment>[] = [
-    { name: "Equipment", cell({ elt }) { return <div className="py-1"><div className="font-semibold">{elt.name}</div><div className="line-clamp-2 text-[11px] text-mother-4">{elt.description}</div></div>; } },
+    { name: "Equipment", cell({ elt }) { return <div className="py-1">{safeIllustration(elt.artwork)&&<img className="cp-gear-thumb" src={elt.artwork} alt="" loading="lazy"/>}<div className="font-semibold">{elt.name}{elt.contentSource&&<small className="ml-1 text-mother-4">{elt.contentSource.packId}</small>}</div><div className="line-clamp-2 text-[11px] text-mother-4">{elt.description}</div></div>; } },
     { name: "Credits", className: "w-20", cell({ elt }) { return <div className="text-center">{formatCredits(elt.cost)}</div>; } },
     { name: "Add", className: "w-20", cell({ elt }) { return <Counter amount={selected[elt.id] ?? 0} onDeselect={() => setSelected((s) => ({ ...s, [elt.id]: Math.max(0, (s[elt.id] ?? 0) - 1) }))} onSelect={() => setSelected((s) => ({ ...s, [elt.id]: (s[elt.id] ?? 0) + 1 }))} />; } },
   ];
@@ -19,7 +22,8 @@ export function AddEquipment({ setCharacter, setMode, wallet }: WriteBaseChar & 
   const newItems: Equipment[] = allEquipment.flatMap((item) => Array.from({ length: selected[item.id] ?? 0 }, () => clone(item)));
   return (
     <div className="flex flex-col items-center gap-2">
-      <Block variant="light"><Title>Equipment</Title><Table columns={columns} rows={allEquipment} /></Block>
+      {controls}
+      <Block variant="light"><Title>Equipment</Title><Table columns={columns} rows={allEquipment.filter(matches)} /></Block>
       <div className="w-full max-w-md"><Block variant="dark">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Selected: {newItems.length}</span><span>Total: {formatCredits(totalCost)}</span><span>Credits: {formatCredits(wallet.credits)}</span></div>
         <div className="mt-3 flex flex-wrap justify-center gap-2">

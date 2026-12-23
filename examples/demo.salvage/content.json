@@ -1,0 +1,58 @@
+[
+  {
+    "id": "arc-cutter",
+    "kind": "weapon",
+    "name": "Arc Splice Cutter",
+    "description": "An industrial salvage implement with insulated grips.",
+    "public": true,
+    "tags": [
+      "industrial",
+      "salvage"
+    ],
+    "cost": 350,
+    "damageDice": 2,
+    "damageType": "xd5",
+    "range": "adjacent",
+    "category": "Industrial",
+    "magazine": 0,
+    "critical": "Fire/Explosives"
+  },
+  {
+    "id": "strain-patch",
+    "kind": "equipment",
+    "name": "Hull Strain Patch",
+    "description": "Adhesive diagnostic film measuring vibration and pressure changes.",
+    "public": true,
+    "cost": 45,
+    "tags": [
+      "repair"
+    ]
+  },
+  {
+    "id": "vacuum-mesh",
+    "kind": "armor",
+    "name": "Vacuum Mesh Apron",
+    "description": "A woven barrier for short maintenance shifts.",
+    "public": true,
+    "cost": 120,
+    "ap": 2
+  },
+  {
+    "id": "scan",
+    "kind": "action",
+    "name": "Signal analysis",
+    "description": "Roll a d10 to resolve the signal quality.",
+    "dice": 10
+  },
+  {
+    "id": "salvage-results",
+    "kind": "table",
+    "name": "Salvage bay finds",
+    "options": [
+      "A functioning valve assembly",
+      "A recorded distress beacon",
+      "An unmarked transit case",
+      "A dead pressure sensor"
+    ]
+  }
+]

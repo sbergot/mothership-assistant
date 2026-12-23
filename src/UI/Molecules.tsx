@@ -268,16 +268,16 @@ export function EntryHeader({
           onChange={(e) => setTitle(e.target.value)}
         />
       ) : (
-        <div className="min-w-0 flex-1 truncate whitespace-nowrap">{title}</div>
+        <div className="min-w-0 flex-1 truncate whitespace-nowrap" title={title}>{title}</div>
       )}
-      <div className="flex shrink-0 items-center">
-        <ButtonIcon light onClick={() => setNameEditable((e) => !e)}>
+      <div className="entry-card-actions flex shrink-0 items-center gap-1">
+        <ButtonIcon ariaLabel={nameEditable ? "Finish editing name" : "Edit name"} onClick={() => setNameEditable((e) => !e)}>
           {nameEditable ? <CheckIcon /> : <EditIcon />}
         </ButtonIcon>
-        <ButtonIcon light onClick={onToggleVisibility}>
+        <ButtonIcon ariaLabel={visible ? "Hide from players" : "Reveal to players"} onClick={onToggleVisibility}>
           {visible ? <EyeIcon /> : <EyeSlashIcon />}
         </ButtonIcon>
-        <ButtonIcon light onClick={onDelete}>
+        <ButtonIcon ariaLabel="Delete entry" onClick={() => { if (window.confirm(`Delete "${title}"?`)) onDelete(); }}>
           <TrashIcon />
         </ButtonIcon>
       </div>

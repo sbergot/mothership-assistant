@@ -1,3 +1,13 @@
+import {transportLabel} from "Services/sessionTransport";
+import {RouteBoundary} from "UI/RouteBoundary";
+import {lazy,Suspense} from "react";
+import type {MapSignal,MapSignalRequest} from "Maps/mapSignals";
+const PlayerJournal=lazy(()=>import("Journal/JournalWorkspace").then(m=>({default:m.PlayerJournal})));
+import type {PublicJournalEntry} from "Journal/journalState";
+const PlayerMaps=lazy(()=>import("Maps/MapWorkspace").then(m=>({default:m.PlayerMaps})));
+import type { PublicMap, MapMove } from "Maps/mapState";
+const PlayerCampaign=lazy(()=>import("Campaign/PlayerCampaign").then(m=>({default:m.PlayerCampaign})));
+import type { RevealedElement } from "Rules/types";
 import { GameMessage, Log, MessageContext } from "Messages/types";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RollResultPanel } from "Messages/RollResultPanel";
@@ -51,6 +61,13 @@ export function CharacterSheet({
   connectionStatus,
   connectionDetail,
   pendingCount = 0,
+  queueWarning = "",
+  revealedElements = [],
+  sharedMaps=[],
+  mapMoveResult=null,
+  mapSignal,sendMapSignal,
+  sharedJournal=[],
+  requestMapMove=()=>{},
   retryConnection,
   onSessionChange,
   sessionCode,
@@ -59,9 +76,16 @@ export function CharacterSheet({
   onHome,
 }: ReadWriteCharacter & Log & SetMode & {
   mode: Modes;
-  connectionStatus?: "connecting" | "connected" | "error" | "disconnected" | "offline";
+  connectionStatus?: "connecting" | "connected" | "error" | "disconnected" | "offline" | "rejected";
   connectionDetail?: string;
   pendingCount?: number;
+  queueWarning?: string;
+  revealedElements?: RevealedElement[];
+  sharedMaps?:PublicMap[];
+  mapMoveResult?:{accepted:boolean;id:string}|null;
+  mapSignal?:MapSignal|null;sendMapSignal?(request:MapSignalRequest):void;
+  sharedJournal?:PublicJournalEntry[];
+  requestMapMove?(move:MapMove):void;
   retryConnection(): void;
   onSessionChange(code: string): void;
   sessionCode?: string;
@@ -72,14 +96,15 @@ export function CharacterSheet({
   const [joinCode, setJoinCode] = useState(sessionCode ?? "");
   const sheetTab = view === "gear" || view === "crew" ? view : "character";
   const onlinePanelOpen = view === "online";
-  const rollPanelOpen = view === "roll";
-  const statusLabel = connectionStatus === "connected" ? "Connected" : connectionStatus === "connecting" ? "Connecting" : connectionStatus === "error" ? "Connection error" : connectionStatus === "disconnected" ? "Disconnected" : "Offline";
+  const [mapRollOpen,setMapRollOpen]=useState(false);
+  const rollPanelOpen = view === "roll"||view==="maps"&&mapRollOpen;
+  const statusLabel = connectionStatus === "connected" ? "Connected" : connectionStatus === "connecting" ? "Connecting" : connectionStatus === "rejected" ? "Access refused" : connectionStatus === "error" ? "Connection error" : connectionStatus === "disconnected" ? "Disconnected" : "Offline";
 
   function selectSheetTab(tab: PlayerView) {
     back();
     onViewChange(tab);
   }
-  function setRollPanelOpen(open: boolean) { onViewChange(open ? "roll" : "character"); }
+  function setRollPanelOpen(open: boolean) { if(view==="maps")setMapRollOpen(open);else onViewChange(open ? "roll" : "character"); }
   function setOnlinePanelOpen(open: boolean) { onViewChange(open ? "online" : "character"); }
 
   function back() {
@@ -244,6 +269,9 @@ export function CharacterSheet({
           { id: "roll", label: "Roll", icon: "roll", active: rollPanelOpen, onClick: () => setRollPanelOpen(true) },
           { id: "online", label: "Online", icon: "online", badge: connectionStatus === "connected" ? "ON" : connectionStatus === "connecting" ? "…" : "OFF", active: onlinePanelOpen, onClick: () => setOnlinePanelOpen(true) },
           { id: "gear", label: "Gear", icon: "gear", active: sheetTab === "gear", onClick: () => selectSheetTab("gear") },
+          { id: "journal", label: "Journal", icon: "journal", active: view === "journal", onClick: () => selectSheetTab("journal") },
+          { id: "maps", label: "Maps", icon: "map", active: view === "maps", onClick: () => selectSheetTab("maps") },
+          { id: "campaign", label: "Campaign", icon: "campaign", active: view === "campaign", onClick: () => selectSheetTab("campaign") },
           { id: "crew", label: "Crew", icon: "crew", badge: character.contractors.length, active: sheetTab === "crew", onClick: () => selectSheetTab("crew") },
         ]}
         footer={(
@@ -254,8 +282,8 @@ export function CharacterSheet({
         )}
       />
 
-      <main className="companion-app-workspace">
-        <div className="character-sheet-container" data-sheet-tab={sheetTab}>
+      <main className="companion-app-workspace"><RouteBoundary routeKey={view}><Suspense fallback={<p role="status">Loading workspace…</p>}>
+        {view === "journal" ? <PlayerJournal mapReferences={sharedMaps.map(m=>({kind:"map",id:m.id,label:m.name}))} key={character.id} character={character} sessionCode={sessionCode??""} shared={sharedJournal} connected={connectionStatus==="connected"} elements={revealedElements}/> : view === "maps" ? <PlayerMaps moveResult={mapMoveResult} journal={sharedJournal} maps={sharedMaps} connected={connectionStatus==="connected"} characterId={character.id} move={requestMapMove} signal={mapSignal} onSignal={sendMapSignal} onRoll={()=>setMapRollOpen(true)}/> : view === "campaign" ? <PlayerCampaign elements={revealedElements} connected={connectionStatus === "connected"} /> : <div className="character-sheet-container" data-sheet-tab={sheetTab}>
           <div className="character-sheet-grid">
             <section id="character-sheet-character-panel" className="sheet-section sheet-character" aria-label="Character overview">
               <Identity character={character} setCharacter={setCharacter} />
@@ -282,8 +310,8 @@ export function CharacterSheet({
 
             </section>
           </div>
-        </div>
-      </main>
+        </div>}
+      </Suspense></RouteBoundary></main>
 
       {actionContent !== null && mode.mode !== "CharacterSheet" && (
         <div
@@ -339,23 +367,25 @@ export function CharacterSheet({
               <span className={`companion-status-dot ${connectionStatus === "connected" ? "is-online" : ""}`} />
               <strong>{statusLabel}</strong>
             </div>
+            <p className="text-sm font-bold">{transportLabel()}</p>
             {sessionCode ? (
               <p role="status">{connectionDetail || "Connecting to Warden…"}</p>
             ) : (
               <p>Enter the Warden's session code to join with this character.</p>
             )}
             {sessionCode && <div className="companion-session-code"><small>SESSION CODE</small><strong>{sessionCode}</strong></div>}
-            {pendingCount > 0 && <p className="connection-notice">{pendingCount} unsent roll{pendingCount === 1 ? "" : "s or messages"} will sync when connected. Keep this page open until sent.</p>}
+            {pendingCount > 0 && <p className="connection-notice">{pendingCount} unsent roll{pendingCount === 1 ? "" : "s or messages"} will sync when connected, even after refreshing this page.</p>}
+            {queueWarning && <p role="alert" className="connection-notice">{queueWarning}</p>}
             {sessionCode && connectionStatus !== "connected" && <button type="button" className="sheet-dark-button" onClick={retryConnection}>Retry connection</button>}
             <form className="flex flex-col gap-2" onSubmit={(event) => {
               event.preventDefault();
-              if (joinCode.trim() && joinCode.trim() !== sessionCode && (!pendingCount || window.confirm("Changing sessions discards unsent messages. Continue?"))) onSessionChange(joinCode.trim());
+              if (joinCode.trim() && joinCode.trim() !== sessionCode && (!pendingCount || window.confirm("Unsent messages stay saved for this session and will be sent when you rejoin it. Change sessions?"))) onSessionChange(joinCode.trim());
             }}>
               <label className="flex flex-col gap-1"><span>Warden session code</span><input aria-label="Warden session code" className="input" value={joinCode} onChange={(event) => setJoinCode(event.target.value)} placeholder="Paste session code" /></label>
               <button type="submit" className="sheet-dark-button" disabled={!joinCode.trim() || joinCode.trim() === sessionCode}>{sessionCode ? "Join different session" : "Join session"}</button>
             </form>
             {sessionCode && <button type="button" className="sheet-outline-button" onClick={() => {
-              if (!pendingCount || window.confirm("Leaving the session discards unsent messages. Continue?")) onSessionChange("");
+              if (!pendingCount || window.confirm("Unsent messages stay saved for this session and will be sent when you rejoin it. Leave?")) onSessionChange("");
             }}>Leave session</button>}
             <button type="button" className="sheet-outline-button" onClick={() => setOnlinePanelOpen(false)}>Close</button>
           </section>

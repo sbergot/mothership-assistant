@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.salvage",
+  "name": "Salvage Bay Supply",
+  "version": "1.0.0",
+  "author": "Mothership Assistant example authors",
+  "license": "CC0-1.0",
+  "description": "Original fictional industrial gear and procedure examples.",
+  "minAppVersion": "0.6.0",
+  "dependencies": []
+}

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "caretaker",
+    "kind": "npc",
+    "name": "Caretaker Rill",
+    "description": "An exhausted technician guarding the relay's last backup.",
+    "combat": 25,
+    "instinct": 55,
+    "wounds": 2
+  },
+  {
+    "id": "filament",
+    "kind": "creature",
+    "name": "Filament Lurker",
+    "description": "A bundle of cable-like tissue tracking vibration in the service tunnels.",
+    "combat": 45,
+    "instinct": 35,
+    "health": 18,
+    "wounds": 2,
+    "damageDice": 2,
+    "damageType": "xd10",
+    "critical": "Gore"
+  },
+  {
+    "id": "relay-plan",
+    "kind": "map",
+    "name": "Relay Nine \u2014 service deck",
+    "description": "Three empty maintenance spaces. Edit in Map Studio before publication.",
+    "cols": 18,
+    "rows": 12,
+    "rooms": [
+      {
+        "name": "Airlock",
+        "x": 1,
+        "y": 2,
+        "width": 4,
+        "height": 4
+      },
+      {
+        "name": "Relay control",
+        "x": 7,
+        "y": 1,
+        "width": 9,
+        "height": 5
+      },
+      {
+        "name": "Service bay",
+        "x": 5,
+        "y": 7,
+        "width": 11,
+        "height": 4
+      }
+    ]
+  },
+  {
+    "id": "relay-mission",
+    "kind": "adventure",
+    "name": "Echo at Relay Nine",
+    "description": "Recover a communications ledger from an abandoned relay. The signal loops at irregular intervals. The caretaker knows a safe shutdown sequence but will only cooperate if the crew restores backup power."
+  },
+  {
+    "id": "signals",
+    "kind": "table",
+    "name": "Relay interference",
+    "options": [
+      "A short static burst",
+      "A repeated crew call sign",
+      "An impossible timestamp",
+      "The receiver goes silent"
+    ]
+  }
+]

@@ -1,19 +1,23 @@
 {
   "name": "mothership-assistant",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.6.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "multiplayer": "node server/multiplayer.mjs",
+    "test:multiplayer": "node --test qa/relay059.node.mjs",
+    "test:content": "node --test qa/content060.node.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.2",
+    "pdfjs-dist": "^4.10.38",
     "peerjs": "1.5.5",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "use-local-storage": "^2.3.6"
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
     "@types/react": "^18.0.27",

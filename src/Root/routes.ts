@@ -1,7 +1,7 @@
 import type { RootModes } from "./types";
 
-export const playerViews = ["character", "gear", "crew", "roll", "online"] as const;
-export const wardenViews = ["crew", "tables", "roll", "timers", "connections", "library", "ships"] as const;
+export const playerViews = ["character", "gear", "crew", "roll", "online", "campaign", "maps", "journal"] as const;
+export const wardenViews = ["command", "missions", "world", "journal", "sessions", "campaign", "encounters", "crew", "tables", "roll", "timers", "connections", "library", "ships", "maps", "map-studio"] as const;
 export type PlayerView = typeof playerViews[number];
 export type WardenView = typeof wardenViews[number];
 export type AppRoute =
@@ -25,7 +25,7 @@ export function parseRoute(pathname: string, search = ""): AppRoute {
     if (!playerViews.includes(view as PlayerView)) return { mode: "NotFound" };
     return { mode: "PlayerSession", characterId: id, sessionCode: new URLSearchParams(search).get("session") || "", view: view as PlayerView };
   }
-  const view = match[3] || "crew";
+  const view = match[3] || "command";
   if (!wardenViews.includes(view as WardenView)) return { mode: "NotFound" };
   return { mode: "DmSession", gameId: id, view: view as WardenView };
 }
@@ -38,6 +38,6 @@ export function routePath(route: RootModes | Exclude<AppRoute, { mode: "NotFound
       const query = route.sessionCode ? `?${new URLSearchParams({ session: route.sessionCode })}` : "";
       return `/player/${encodeURIComponent(route.characterId)}/${"view" in route ? route.view : "character"}${query}`;
     }
-    case "DmSession": return `/warden/${encodeURIComponent(route.gameId)}/${"view" in route ? route.view : "crew"}`;
+    case "DmSession": return `/warden/${encodeURIComponent(route.gameId)}/${"view" in route ? route.view : "command"}`;
   }
 }

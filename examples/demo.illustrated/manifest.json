@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "id": "demo.illustrated",
+  "name": "Relay 17: Field Dossier",
+  "version": "1.0.0",
+  "author": "Mothership Assistant demo",
+  "license": "CC0-1.0 (original demo assets)",
+  "description": "Original technical illustrations, portable portraits, a transparent token and a 12 \u00d7 8 deck plan.",
+  "minAppVersion": "0.6.2",
+  "dependencies": []
+}

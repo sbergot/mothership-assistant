@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRoute, playerViews, routePath, wardenViews } from "./routes";
 
-describe("v0.2.0 workspace routes", () => {
+describe("workspace routes", () => {
   it("round-trips every player view including session code", () => {
     for (const view of playerViews) {
       const route = { mode: "PlayerSession" as const, characterId: "saved-id", sessionCode: "code+?", view };
@@ -17,7 +17,7 @@ describe("v0.2.0 workspace routes", () => {
   });
   it("supports default views and creation", () => {
     expect(parseRoute("/player/abc")).toEqual({ mode: "PlayerSession", characterId: "abc", sessionCode: "", view: "character" });
-    expect(parseRoute("/warden/abc/")).toEqual({ mode: "DmSession", gameId: "abc", view: "crew" });
+    expect(parseRoute("/warden/abc/")).toEqual({ mode: "DmSession", gameId: "abc", view: "command" });
     expect(parseRoute("/characters/new")).toEqual({ mode: "CreateCharacter" });
     expect(parseRoute("/")).toEqual({ mode: "MainMenu" });
   });

@@ -64,6 +64,45 @@ describe("session transport", () => {
     expect(instances).toHaveLength(2);
     expect(onReset).toHaveBeenCalledTimes(1);
   });
+  it("does not reset all Warden connections for an unrelated WebRTC or offer error",()=>{
+    vi.useFakeTimers();const peer=new FakePeer(),reset=vi.fn(),status=vi.fn();
+    const lifecycle=startPeerLifecycle("ms-test",{onStatus:status,onReset:reset,onOpen:(_,ready)=>ready()},()=>peer as unknown as Peer);
+    vi.advanceTimersByTime(0);peer.emit("open");
+    peer.emit("error",Object.assign(Error("one crew offer failed"),{type:"peer-unavailable"}));
+    peer.emit("error",Object.assign(Error("one ICE failure"),{type:"webrtc"}));
+    expect(reset).not.toHaveBeenCalled();expect(peer.destroyed).toBe(false);expect(lifecycle.isConnected()).toBe(true);lifecycle.stop();
+  });
+  it("restores signaling in place without dropping existing channels",()=>{
+    vi.useFakeTimers();
+    class ReconnectingPeer extends FakePeer {
+      disconnected=false;
+      reconnect=vi.fn(()=>{this.disconnected=false;this.emit("open");});
+    }
+    const peer=new ReconnectingPeer(),reset=vi.fn(),open=vi.fn((_:Peer,ready:()=>void)=>ready());
+    const lifecycle=startPeerLifecycle("ms-test",{onStatus:vi.fn(),onReset:reset,onOpen:open},()=>peer as unknown as Peer);
+    vi.advanceTimersByTime(0);peer.emit("open");peer.disconnected=true;peer.emit("disconnected");vi.advanceTimersByTime(2500);
+    expect(peer.reconnect).toHaveBeenCalledTimes(1);expect(open).toHaveBeenCalledTimes(1);expect(reset).not.toHaveBeenCalled();expect(peer.destroyed).toBe(false);lifecycle.stop();
+  });
+  it("pauses after admission refusal until the player explicitly retries", () => {
+    vi.useFakeTimers();
+    const instances: FakePeer[] = [];
+    const onStatus = vi.fn();
+    const lifecycle = startPeerLifecycle(undefined, {onStatus,onReset:vi.fn(),onOpen:(_,ready)=>ready()}, () => {
+      const instance = new FakePeer(); instances.push(instance); return instance as unknown as Peer;
+    });
+    vi.advanceTimersByTime(0);
+    lifecycle.pause("Session locked");
+    expect(lifecycle.isPaused()).toBe(true);
+    expect(onStatus.mock.calls.at(-1)).toEqual(["rejected","Session locked"]);
+    lifecycle.lost("channel closed");
+    vi.advanceTimersByTime(60000);
+    expect(instances).toHaveLength(1);
+    lifecycle.retry();
+    vi.advanceTimersByTime(0);
+    expect(instances).toHaveLength(2);
+    expect(lifecycle.isPaused()).toBe(false);
+    lifecycle.stop();
+  });
   it("reconnects the same hosting ID and prevents cleanup from scheduling another peer", () => {
     vi.useFakeTimers();
     const ids: (string | undefined)[] = [];

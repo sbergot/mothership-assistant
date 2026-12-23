@@ -1,0 +1,33 @@
+/* Shared map controls: neutral graphite and warm gold, independent of page theme. */
+.map-command-button kbd,.map-command-palette kbd{font:11px system-ui,sans-serif;opacity:.8;border:1px solid #68717b;border-radius:3px;padding:2px 4px;white-space:nowrap}
+.map-command-backdrop{position:fixed;inset:0;display:grid;align-items:start;justify-items:center;padding:clamp(20px,12vh,100px) 12px 12px;background:#0b0e13aa;z-index:12500;color:#f0eee8;box-sizing:border-box}
+.map-command-palette{background:#20252c;border:1px solid #68717b;border-radius:6px;box-shadow:0 12px 48px #000b;width:min(520px,100%);max-height:80vh;display:flex;flex-direction:column;overflow:hidden;font-family:inherit;color-scheme:dark}
+.map-command-palette header,.map-command-palette footer{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;background:#292f37;border-bottom:1px solid #444d56}
+.map-command-palette footer{font-size:12px;color:#bfc7cf;border:0;border-top:1px solid #444d56;justify-content:flex-start}
+.map-command-palette input{margin:12px;padding:12px;background:#141a20;border:1px solid #727d86;color:#fff;font:inherit;min-width:0;outline-color:#e4c578;border-radius:3px}
+.map-command-palette button,.map-selection-actions button{background:#303840;color:#f0eee8;border:1px solid #636e78;font:inherit;padding:5px 9px;border-radius:3px}
+.map-command-results{overflow:auto;min-height:0;padding:0 8px 8px;display:grid;gap:3px}
+.map-command-results button{display:flex;align-items:center;justify-content:space-between;text-align:left;border-color:transparent;background:transparent;padding:8px 10px}
+.map-command-results button span{display:grid;gap:2px}
+.map-command-results small{font-size:11px;color:#b7c1ca}
+.map-command-results .is-current{background:#e4c578;color:#171b20}
+.map-command-results .is-current small{color:#35332b}
+.map-command-results p{padding:12px;color:#bfc7cf}
+.map-selection-outline{position:absolute;border:1px dashed #e4c578;z-index:8;pointer-events:none;box-shadow:0 0 0 1px #101319;min-width:2px;min-height:2px}
+.map-selection-handle{position:absolute;width:13px;height:13px;min-width:0!important;min-height:0!important;padding:0!important;border:2px solid #15191e!important;background:#e4c578!important;border-radius:2px;pointer-events:auto;touch-action:none}
+.handle-nw{left:0;top:0;transform:translate(-50%,-50%);cursor:nwse-resize}.handle-ne{right:0;top:0;transform:translate(50%,-50%);cursor:nesw-resize}.handle-sw{left:0;bottom:0;transform:translate(-50%,50%);cursor:nesw-resize}.handle-se{right:0;bottom:0;transform:translate(50%,50%);cursor:nwse-resize}
+.map-smart-guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+.map-selection-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:#20252c;color:#f0eee8;border:1px solid #68717b;border-radius:4px;padding:7px 10px;font-size:13px}
+.map-selection-actions span{font-size:12px;color:#bac4ce}
+.is-map-fullscreen .map-selection-actions{position:absolute;bottom:65px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);z-index:15;width:max-content}
+.map-clean-view .map-selection-actions{display:none}
+.map-viewport.tool-calibrate{cursor:crosshair}
+.is-map-fullscreen .map-selection-actions{pointer-events:auto!important}
+.is-map-fullscreen .map-poly-bar{background:#20252c;color:#f0eee8;border:1px solid #68717b;border-radius:4px;flex-wrap:wrap}
+.is-map-fullscreen .map-poly-bar button{background:#303840;color:#f0eee8;border:1px solid #68717b;border-radius:3px}
+.is-map-fullscreen .map-poly-bar button[aria-pressed=true]{background:#e4c578;color:#171b20}
+.map-camera button[aria-pressed=true]{border-color:#e4c578;color:#e4c578}
+.map-command-button{display:inline-flex;align-items:center;gap:6px}
+.map-selection-actions button:hover,.map-command-palette header button:hover{border-color:#e4c578;color:#e4c578}
+@media(max-width:700px){.map-command-button kbd{display:none}.is-map-fullscreen .map-selection-actions{bottom:112px;font-size:12px}.map-selection-actions span{display:none}}
+.map-vertex-handle{position:absolute;z-index:9;transform:translate(-50%,-50%);width:12px;height:12px;min-width:0!important;min-height:0!important;padding:0!important;border:2px solid #14202a!important;border-radius:50%;background:#63e1d5!important;cursor:crosshair;touch-action:none}

@@ -1,3 +1,7 @@
+import type {PublicEntry} from "Content/pack";
+import type {MapSignalRequest} from "Maps/mapSignals";
+import type { PublicJournalEntry } from "Journal/journalState";
+import type { PublicMap, MapMove } from "Maps/mapState";
 import {
   ReadCharacter,
   ReadWriteCharacter,
@@ -29,6 +33,7 @@ export interface Message<T extends string, P> {
 export interface SimpleMessage {
   content: string;
   outcome?: "success" | "failure";
+  category?: "chat" | "announcement";
 }
 
 export interface MessageHistory {
@@ -41,13 +46,25 @@ export interface RevealedElements {
 }
 
 export type SyncMessage =
+  | Message<"ContentCatalogResponse", {entries:PublicEntry[]}>
   | Message<"UpdateChar", ReadCharacter>
+  | Message<"CharacterPatch", {characterId:string;changes:Partial<ReadCharacter["character"]>;sequence?:number}>
   | Message<"RevealedElementsRequest", {}>
   | Message<"RevealedElementsResponse", RevealedElements>
+  | Message<"CampaignJournalRequest", {}>
+  | Message<"CampaignJournalResponse", { entries: PublicJournalEntry[] }>
+  | Message<"CampaignMapsRequest", {}>
+  | Message<"CampaignMapsResponse", { maps: PublicMap[] }>
+  | Message<"CampaignMapMove", MapMove>
+  | Message<"CampaignMapMoveResult", {accepted:boolean}>
+  | Message<"CampaignMapPingRequest", MapSignalRequest>
+  | Message<"CampaignMapSignal", MapSignalRequest>
   | Message<"MessageHistoryRequest", {}>
   | Message<"MessageHistoryResponse", MessageHistory>
   | Message<"SessionPing", {}>
-  | Message<"SessionPong", {}>;
+  | Message<"SessionPong", {}>
+  | Message<"SessionRejected", { reason: string }>
+  | Message<"SessionMessageAck", { messageId: string }>;
 
 export type GameMessage =
   | Message<"GenericRollMessage", GenericRollResult>
@@ -99,4 +116,5 @@ export interface RollLog extends Log {
 export interface ConnectionMetadata {
   browserId: string;
   characterId?: string;
+  protocolVersion?: number;
 }

@@ -1,0 +1,112 @@
+/* Scoped immersive palette; the Companion pages outside the map retain their original scheme. */
+body.map-immersive-active{--fw-bg:#20252c;--fw-input:#2c333b;--fw-text:#f0eee8;--fw-border:#515860;--fw-accent:#e4c578}
+body.map-immersive-active [data-floating-id]{position:fixed!important;inset:auto!important;left:var(--fw-x,8px)!important;top:var(--fw-y,64px)!important;bottom:auto!important;right:auto!important;width:var(--fw-w,300px)!important;height:var(--fw-h,220px)!important;max-width:none!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;z-index:var(--fw-z,20)!important;overflow:auto!important;resize:none!important;pointer-events:auto!important;padding:5px!important;border:1px solid var(--fw-border)!important;border-radius:4px!important;box-shadow:0 6px 24px #0008!important;background:var(--fw-bg)!important;color:var(--fw-text)!important;scrollbar-color:#717b85 #20252c;color-scheme:dark}
+body.map-immersive-active [data-float-closed=true]{display:none!important}
+body.map-immersive-active [data-float-collapsed=true]{overflow:hidden!important;height:40px!important}
+body.map-immersive-active [data-float-collapsed=true]>:not(.float-title-mount){display:none!important}
+body.map-immersive-active [data-floating-id]>.float-title-mount{position:sticky;top:-5px;flex-shrink:0;grid-column:1/-1;align-self:stretch;width:100%;margin:0 0 5px!important;display:block!important;z-index:30}
+.float-title{display:flex;align-items:center;gap:3px;min-width:0;background:#30363d;color:#f0eee8;border:1px solid #515860;border-radius:2px;height:28px;padding:2px;box-sizing:border-box;font-size:12px}
+.float-title .float-drag{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:grab;user-select:none;touch-action:none;font-weight:bold}
+.float-title .float-drag:active{cursor:grabbing}
+body.map-immersive-active .float-title button{min-width:21px!important;width:21px!important;height:22px!important;padding:0!important;font-size:13px!important;line-height:1!important;display:grid!important;place-items:center;flex:none;touch-action:none}
+body.map-immersive-active .float-title .float-drag:focus-visible{outline:2px solid var(--fw-accent)}
+body.map-immersive-active [data-floating-id] :is(button,input,select,textarea),body.map-immersive-active .immersive-controls select{background:#2c333b!important;color:#f0eee8!important;border:1px solid #68717b!important;border-radius:3px;color-scheme:dark}
+body.map-immersive-active [data-floating-id] :is(button.is-active,button.is-selected,button[aria-pressed=true],.campaign-button-primary){background:#e4c578!important;color:#171b20!important;border-color:#e4c578!important}
+body.map-immersive-active [data-floating-id] button:disabled{opacity:.5}
+body.map-immersive-active [data-floating-id] :is(.campaign-panel,.campaign-panel-body,.campaign-panel-heading,.campaign-tabs,.studio-tabs,.studio-layer,.studio-fieldset,.studio-asset-card,.map-marker-details,.studio-layer-controls,.map-number-fields),body.map-immersive-active .companion-dialog-backdrop :is(.campaign-panel,.campaign-panel-body){background:#20252c!important;color:#f0eee8!important;border-color:#515860!important}
+body.map-immersive-active [data-floating-id] :is(h1,h2,h3,h4,label,p,small,strong,span,legend){color:inherit}
+body.map-immersive-active [data-floating-id] :is(.map-hint,.campaign-empty,.campaign-count,.studio-active-layer){color:#bfc7ce!important}
+body.map-immersive-active [data-floating-id] :is(.map-visibility,.campaign-button-danger){background:#5b2b30!important;color:#f5d6d3!important;border-color:#b86f69!important}
+body.map-immersive-active [data-floating-id] .map-visibility.is-shared{background:#234f43!important;color:#b9f4d0!important;border-color:#6eae91!important}
+body.map-immersive-active [data-floating-id=library],body.map-immersive-active [data-floating-id=publication],body.map-immersive-active [data-floating-id=options],body.map-immersive-active [data-floating-id=hud]{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px}
+body.map-immersive-active [data-floating-id=library] form{display:flex;flex-wrap:wrap;width:100%;gap:5px}
+body.map-immersive-active [data-floating-id=library] .campaign-field{width:100%;min-width:0}
+body.map-immersive-active [data-floating-id=minimap] .map-mini-art{max-height:calc(var(--fw-h) - 62px);width:100%}
+body.map-immersive-active .is-map-fullscreen .immersive-controls{z-index:11000}
+body.map-immersive-active .companion-dialog-backdrop{z-index:12000!important}
+body.map-immersive-active .map-clean-view [data-floating-id]{display:none!important}
+body.map-immersive-active [data-floating-id] .campaign-panel-header{background:#30363d!important;color:#f0eee8!important;border-color:#515860!important}
+body.map-immersive-active [data-floating-id=chat] {z-index:calc(var(--fw-z,20) + 70)!important}
+body.map-immersive-active .map-token-hud[data-floating-id] {flex-direction:row;flex-wrap:wrap;align-items:center}
+body.map-immersive-active .map-token-hud[data-floating-id] .float-title-mount{flex:0 0 100%}
+body.map-immersive-active [data-floating-id=options]{flex-direction:row;flex-wrap:wrap;align-items:center}
+body.map-immersive-active [data-floating-id=options] .float-title-mount{flex:0 0 100%}
+.is-map-fullscreen:not(.map-overlay-library) [data-floating-id=library],.is-map-fullscreen:not(.map-overlay-library) [data-floating-id=publication],.is-map-fullscreen:not(.map-overlay-tools) [data-floating-id=tools],.is-map-fullscreen:not(.map-overlay-tools) [data-floating-id=options],.is-map-fullscreen:not(.map-overlay-inspector) [data-floating-id=inspector],.is-map-fullscreen:not(.map-overlay-objects) [data-floating-id=objects],.is-map-fullscreen:not(.map-overlay-objects) [data-floating-id=doors],.is-map-fullscreen:not(.map-overlay-minimap) [data-floating-id=minimap]{display:none!important}
+body.map-immersive-active .float-title button{min-height:0!important;font-family:Arial,sans-serif!important}
+body.map-immersive-active [data-floating-id=tools] .float-title{height:28px;flex-wrap:nowrap}
+body.map-immersive-active [data-floating-id=tools] .float-title .float-drag{flex:1}
+body.map-immersive-active [data-floating-id=tools] .float-title button{flex:none}
+body.map-immersive-active [data-floating-id=tools] {align-content:start}
+body.map-immersive-active [data-floating-id=tools] > button{font-size:12px;min-height:35px;white-space:normal;overflow-wrap:anywhere}
+body.map-immersive-active [data-floating-id=minimap]>span{display:none}
+body.map-immersive-active [data-floating-id] .float-title-mount{min-height:28px}
+body.map-immersive-active .companion-dialog{background:#20252c!important;color:#f0eee8!important;border:1px solid #68717b!important;color-scheme:dark}
+body.map-immersive-active .companion-dialog :is(header,.companion-action-modal-content,.companion-dialog-actions){background:#20252c!important;color:#f0eee8!important;border-color:#515860!important}
+body.map-immersive-active .companion-dialog :is(button,input,select,textarea){background:#2c333b!important;color:#f0eee8!important;border-color:#68717b!important}
+body.map-immersive-active .companion-dialog :is(h1,h2,h3,label,p){color:inherit}
+.float-resize-mark{display:inline-block;width:10px;height:10px;background:repeating-linear-gradient(135deg,transparent 0 2px,currentColor 2px 3px,transparent 3px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}
+body.map-immersive-active [data-floating-id=hud]{align-content:flex-start}
+
+/* Compact workspace windows. The base page's horizontal flex-basis values must
+   never become vertical lengths inside an immersive panel. */
+body.map-immersive-active [data-floating-id]{box-sizing:border-box;overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:thin;overscroll-behavior:contain}
+body.map-immersive-active [data-floating-id=library]>form{display:flex;flex:0 0 auto!important;flex-wrap:nowrap!important;align-items:center;min-height:0;gap:5px}
+body.map-immersive-active [data-floating-id=library]>.campaign-field{display:flex;flex:0 0 auto!important;flex-direction:column;gap:3px;min-height:0;width:100%;margin:0!important}
+body.map-immersive-active [data-floating-id=library]>.campaign-field>span{font-size:12px;line-height:1.2}
+body.map-immersive-active [data-floating-id=library] :is(.input,.campaign-button){box-sizing:border-box;height:30px;min-height:0!important;padding:4px 7px!important;font-size:13px!important;line-height:1.15}
+body.map-immersive-active [data-floating-id=library] form>.input{flex:1 1 0!important;min-width:0;width:0!important}
+body.map-immersive-active [data-floating-id=library] select{max-width:100%;width:100%;text-overflow:ellipsis}
+body.map-immersive-active [data-floating-id=library] form>.campaign-button{flex:0 0 auto}
+body.map-immersive-active [data-floating-id=publication]{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:4px 8px;padding:5px!important}
+body.map-immersive-active [data-floating-id=publication]>.float-title-mount{flex:0 0 100%}
+body.map-immersive-active [data-floating-id=publication]>div:not(.float-title-mount){display:flex;gap:7px;min-width:0}
+body.map-immersive-active [data-floating-id=publication] strong{font-size:14px;min-width:0;overflow-wrap:anywhere}
+body.map-immersive-active [data-floating-id=publication] :is(.map-toggle,.map-visibility,.studio-active-layer){font-size:12px;line-height:1.2;margin:0}
+body.map-immersive-active [data-floating-id=publication] .studio-active-layer{flex-basis:100%}
+body.map-immersive-active [data-floating-id=tools]{grid-template-columns:repeat(auto-fit,minmax(52px,1fr));align-content:start;gap:4px}
+body.map-immersive-active [data-floating-id=tools]>.float-title-mount{grid-column:1/-1}
+body.map-immersive-active [data-floating-id=tools]>button{min-height:35px!important;padding:4px!important;line-height:1.15}
+body.map-immersive-active [data-floating-id=inspector]>.campaign-panel{flex:0 0 auto;min-width:0;margin:0 0 6px}
+body.map-immersive-active [data-floating-id=inspector] .campaign-panel-body{display:flex;flex-direction:column;min-width:0;gap:7px;padding:8px}
+body.map-immersive-active [data-floating-id=inspector] .campaign-panel-header{padding:7px 8px}
+body.map-immersive-active [data-floating-id=inspector] .campaign-panel-header h2{font-size:15px;overflow-wrap:anywhere}
+body.map-immersive-active [data-floating-id=inspector] :is(.studio-tabs,.campaign-tabs){position:sticky;top:28px;z-index:2;flex-wrap:wrap;margin:0 0 5px;padding:3px;gap:3px}
+body.map-immersive-active [data-floating-id=inspector] :is(.studio-tabs,.campaign-tabs) button{font-size:12px;min-width:0;padding:6px 3px;white-space:normal;overflow-wrap:anywhere}
+body.map-immersive-active [data-floating-id=inspector] :is(.input,textarea,select){max-width:100%;min-width:0}
+body.map-immersive-active [data-floating-id=inspector] .studio-layers{grid-template-columns:minmax(0,1fr)}
+body.map-immersive-active :is([data-floating-id=objects],[data-floating-id=doors])>div:not(.float-title-mount){display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:5px 0 0}
+body.map-immersive-active :is([data-floating-id=objects],[data-floating-id=doors]) button:not(.float-title button){width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:13px;min-height:29px;padding:5px 7px}
+body.map-immersive-active [data-floating-id=options]{align-content:flex-start;gap:5px 8px}
+body.map-immersive-active [data-floating-id=options] :is(label,span,select,button){font-size:12px;max-width:100%}
+body.map-immersive-active [data-floating-id=options] input[type=number]{max-width:72px}
+body.map-immersive-active [data-floating-id=minimap] .map-mini-art{max-height:calc(var(--fw-h) - 48px);width:min(100%,calc((var(--fw-h) - 48px) * var(--mini-aspect,1)));margin-inline:auto}
+body.map-immersive-active [data-floating-id=hud]{align-content:flex-start}
+body.map-immersive-active [data-floating-id=hud]>button{padding:4px 7px;font-size:12px}
+body.map-immersive-active [data-floating-id=chat]{min-width:0!important}
+body.map-immersive-active [data-float-collapsed=true]{overflow:hidden!important;height:40px!important}
+/* Fixed hit zones follow the panel border, unaffected by scrolling. Only the
+   narrow strips/corners intercept pointer input; the map stays interactive. */
+.float-edge{position:fixed;z-index:32;touch-action:none;pointer-events:auto;background:transparent;outline:none}
+.float-edge:hover,.float-edge:focus-visible,.float-edge:active{background:#e4c57877}
+.float-edge-n,.float-edge-s{left:calc(var(--fw-x) + 10px);width:calc(var(--fw-w) - 20px);height:8px;cursor:ns-resize}
+.float-edge-n{top:calc(var(--fw-y) - 4px)}
+.float-edge-s{top:calc(var(--fw-y) + var(--fw-h) - 4px)}
+.float-edge-w,.float-edge-e{top:calc(var(--fw-y) + 10px);height:calc(var(--fw-h) - 20px);width:8px;cursor:ew-resize}
+.float-edge-w{left:calc(var(--fw-x) - 4px)}
+.float-edge-e{left:calc(var(--fw-x) + var(--fw-w) - 4px)}
+.float-edge-nw,.float-edge-ne,.float-edge-sw,.float-edge-se{width:14px;height:14px}
+.float-edge-nw,.float-edge-ne{top:calc(var(--fw-y) - 4px)}
+.float-edge-sw,.float-edge-se{top:calc(var(--fw-y) + var(--fw-h) - 10px)}
+.float-edge-nw,.float-edge-sw{left:calc(var(--fw-x) - 4px)}
+.float-edge-ne,.float-edge-se{left:calc(var(--fw-x) + var(--fw-w) - 10px)}
+.float-edge-nw,.float-edge-se{cursor:nwse-resize}
+.float-edge-ne,.float-edge-sw{cursor:nesw-resize}
+body.map-immersive-active [data-floating-id=library] form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+body.map-immersive-active [data-floating-id=library] form>.input:not(.map-create-size){grid-column:1;grid-row:1;width:100%!important}
+body.map-immersive-active [data-floating-id=library] form>.map-create-size{grid-column:2;grid-row:1;width:84px!important;min-width:0!important}
+body.map-immersive-active [data-floating-id=library] form>.campaign-button{grid-column:1/-1;min-height:26px!important;height:26px;width:100%}
+body.map-immersive-active [data-floating-id=library]>.float-title-mount{order:0}
+body.map-immersive-active [data-floating-id=library]>.campaign-field{order:1}
+body.map-immersive-active [data-floating-id=library]>form{order:2}
+
+.is-map-fullscreen:not(.map-overlay-journal) [data-floating-id=journal]{display:none!important}

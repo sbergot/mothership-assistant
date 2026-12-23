@@ -1,3 +1,5 @@
+import type { Campaign, CampaignGroup } from "Campaign/types";
+import type { SessionSettings } from "Services/sessionState";
 import { GameMessage, StampedMessage } from "Messages/types";
 
 export type CharacterClass = "marine" | "teamster" | "android" | "scientist";
@@ -178,6 +180,7 @@ export interface WoundEffect {
 
 export interface WithId {
   id: string;
+  contentSource?: {packId:string;version:string;entryId:string};
 }
 
 export interface WithWound {
@@ -214,6 +217,7 @@ export interface Wound {
 }
 
 export interface Armor extends WithId {
+  artwork?: string;
   armorType: ArmorType;
   name: string;
   equipped: boolean;
@@ -227,6 +231,7 @@ export interface Armor extends WithId {
 }
 
 export interface Weapon extends WithId {
+  artwork?: string;
   name: string;
   equipped: boolean;
   cost: number;
@@ -249,6 +254,7 @@ export interface WeaponExt extends Weapon {
 }
 
 export interface Equipment extends WithId {
+  artwork?: string;
   name: string;
   description: string;
   equipped: boolean;
@@ -451,6 +457,9 @@ export interface Monster extends Npc, WithHealth {
 }
 
 export interface Game {
+  contentPacks?: string[];
+  campaign?: Campaign;
+  session?: SessionSettings;
   title: string;
   ships?: Ship[];
   npcs: Npc[];
@@ -461,6 +470,8 @@ export interface Game {
 }
 
 export interface RevealedElement {
+  scope?: "campaign";
+  group?: CampaignGroup;
   name: string;
   description: string;
 }

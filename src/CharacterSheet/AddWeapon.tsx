@@ -1,3 +1,5 @@
+import {safeIllustration} from "Content/artwork";
+import {useCatalogFilters} from "./CatalogFilters";
 import { useState } from "react";
 import { Weapon, WeaponExt } from "Rules/types";
 import { Block, Button, Title } from "UI/Atoms";
@@ -13,13 +15,14 @@ function getDefaultSelection(weapons: WeaponExt[]): Record<string, number> {
 export function AddWeapon({ setCharacter, setMode, wallet, strength }: WriteBaseChar & SetMode & { wallet: Wallet; strength?: number }) {
   const { library } = useLibrary();
   const allWeapons = library.weapons.filter((weapon) => weapon.baseType !== "unarmed" || strength !== undefined);
+  const {matches,controls}=useCatalogFilters(allWeapons);
   const [selected, setSelected] = useState<Record<string, number>>(() => getDefaultSelection(allWeapons));
 
   const columns: Column<WeaponExt>[] = [
     {
       name: "Weapon",
       cell({ elt }) {
-        return <div className="py-1"><div className="font-semibold leading-tight">{elt.weaponType}</div><div className="text-[11px] leading-tight text-mother-4">{elt.name ? `${elt.name} · ` : ""}{elt.damageString}</div></div>;
+        return <div className="py-1">{safeIllustration(elt.artwork)&&<img className="cp-gear-thumb" src={elt.artwork} alt="" loading="lazy"/>}<div className="font-semibold leading-tight">{elt.weaponType}{elt.contentSource&&<small className="ml-1 text-mother-4">{elt.contentSource.packId}</small>}</div><div className="text-[11px] leading-tight text-mother-4">{elt.name ? `${elt.name} · ` : ""}{elt.damageString}</div></div>;
       },
     },
     { name: "Credits", className: "w-20", cell({ elt }) { return <div className="text-center">{formatCredits(elt.cost)}</div>; } },
@@ -36,9 +39,10 @@ export function AddWeapon({ setCharacter, setMode, wallet, strength }: WriteBase
 
   return (
     <div className="flex flex-col items-center gap-2">
-      {firearms.length > 0 && <Block variant="light"><Title>Firearms</Title><Table columns={columns} rows={firearms} /></Block>}
-      {industrial.length > 0 && <Block variant="light"><Title>Industrial</Title><Table columns={columns} rows={industrial} /></Block>}
-      {melee.length > 0 && <Block variant="light"><Title>Melee</Title><Table columns={columns} rows={melee} /></Block>}
+      {controls}
+      {firearms.some(matches) && <Block variant="light"><Title>Firearms</Title><Table columns={columns} rows={firearms.filter(matches)} /></Block>}
+      {industrial.some(matches) && <Block variant="light"><Title>Industrial</Title><Table columns={columns} rows={industrial.filter(matches)} /></Block>}
+      {melee.some(matches) && <Block variant="light"><Title>Melee</Title><Table columns={columns} rows={melee.filter(matches)} /></Block>}
       <div className="w-full max-w-md"><Block variant="dark">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Selected items: {newWeapons.length}</span><span>Total: {formatCredits(totalCost)}</span><span>Credits: {formatCredits(wallet.credits)}</span></div>
         <div className="mt-3 flex flex-wrap justify-center gap-2">

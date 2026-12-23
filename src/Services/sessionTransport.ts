@@ -1,9 +1,12 @@
 import Peer, { DataConnection, PeerJSOption } from "peerjs";
 import { AnyMessage, ConnectionMetadata, StampedMessage } from "Messages/types";
+import { RelayPeer, usingLocalRelay } from "./relayPeer";
 import { uuidv4 } from "./storageServices";
 
-export type SessionStatus = "connecting" | "connected" | "error" | "disconnected" | "offline";
-export type CrewConnectionState = "connecting" | "opened" | "closed" | "error";
+export const SESSION_PROTOCOL_VERSION = 4;
+export const transportLabel = () => usingLocalRelay() ? "Local / LAN relay" : "Internet / WebRTC";
+export type SessionStatus = "connecting" | "connected" | "error" | "disconnected" | "offline" | "rejected";
+export type CrewConnectionState = "connecting" | "opened" | "closed" | "error" | "blocked";
 export const MAX_SESSION_MESSAGES = 500;
 
 /** The repository ID is random and remains stable through reloads and navigation. */
@@ -43,7 +46,9 @@ export function isStampedMessage(data: unknown): data is StampedMessage {
     "GenericRollMessage", "StatRollMessage", "AttackRollMessage", "SaveRollMessage", "RestRollMessage",
     "PanicRollMessage", "DeathCheckMessage", "PanicEffectMessage", "DamageMessage", "WoundEffectMessage", "SimpleMessage"
   ].includes(message.type) && typeof message.author === "string" && typeof message.authorId === "string" &&
-    typeof message.time === "string" && !!message.props && typeof message.props === "object";
+    typeof message.time === "string" && Number.isFinite(Date.parse(message.time)) &&
+    (message.messageId === undefined || (typeof message.messageId === "string" && message.messageId.length <= 256)) && !!message.props && typeof message.props === "object" &&
+    (message.type !== "SimpleMessage" || typeof (message.props as { content?: unknown }).content === "string");
 }
 
 export function sendSessionMessage(connection: DataConnection | null | undefined, message: AnyMessage): boolean {
@@ -90,16 +95,21 @@ type Lifecycle = {
  * Own a single PeerJS instance per attempt. Old asynchronous callbacks are ignored.
  * Both signaling and the player-to-Warden handshake must complete within the timeout.
  */
-export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle, createPeer = (peerId?: string) => peerId ? new Peer(peerId, peerOptions()) : new Peer(peerOptions())) {
+export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle, createPeer = (peerId?: string) => usingLocalRelay() ? new RelayPeer(peerId) as unknown as Peer : peerId ? new Peer(peerId, peerOptions()) : new Peer(peerOptions())) {
   let active = true;
+  let paused = false;
   let peer: Peer | null = null;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
   let generation = 0;
+  let resetting = false;
+  let signalingTimer: ReturnType<typeof setTimeout> | undefined;
+  let confirmed = false;
 
   function disposePeer() {
-    clearTimeout(deadline);
+    clearTimeout(deadline); clearTimeout(signalingTimer);
+    confirmed = false;
     const previous = peer;
     peer = null;
     generation++;
@@ -107,19 +117,22 @@ export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle,
   }
 
   function retry(detail = "Reconnecting to session…", immediate = false, status: SessionStatus = "disconnected") {
-    if (!active) return;
+    if (!active || paused || resetting) return;
+    resetting = true;
     clearTimeout(retryTimer);
     callbacks.onReset();
     disposePeer();
+    resetting = false;
     callbacks.onStatus(status, detail);
     const delay = immediate ? 0 : Math.min(1500 * 2 ** Math.min(failures++, 4), 24000);
     retryTimer = setTimeout(connect, delay);
   }
 
   function connect() {
-    if (!active) return;
+    if (!active || paused) return;
     callbacks.onStatus("connecting", id ? "Opening Warden session…" : "Contacting Warden…");
     const attempt = ++generation;
+    let opened = false;
     try {
       const current = createPeer(id);
       peer = current;
@@ -127,22 +140,44 @@ export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle,
       const ready = () => {
         if (!isCurrent()) return;
         clearTimeout(deadline);
-        failures = 0;
+        failures = 0; confirmed = true;
         callbacks.onStatus("connected", id ? "Session is ready. Players can join." : "Connected to the Warden.");
       };
       deadline = setTimeout(() => {
         if (isCurrent()) retry(id ? "Signaling server timed out; retrying." : "Warden did not respond. Check the code, keep the Warden open, and check the network.", false, "error");
       }, 20000);
-      current.on("open", () => { if (isCurrent()) callbacks.onOpen(current, ready); });
+      current.on("open", () => {
+        if (!isCurrent()) return;
+        clearTimeout(signalingTimer);
+        if (!opened) { opened=true; callbacks.onOpen(current, ready); }
+        else if (confirmed) ready();
+      });
+      // A PeerJS signaling outage does not necessarily break established WebRTC channels.
+      // Re-register the same Peer instead of evicting every joined crew member.
+      function recoverSignaling() {
+        if (!isCurrent()) return;
+        if (!confirmed || current.destroyed || typeof current.reconnect !== "function") { retry("Signaling disconnected; reconnecting…"); return; }
+        clearTimeout(signalingTimer);
+        callbacks.onStatus("connected","Signaling interrupted; existing channels remain active. Restoring new joins…");
+        signalingTimer=setTimeout(()=>{
+          if(!isCurrent())return;
+          if(current.destroyed){retry("Signaling closed; reconnecting…");return;}
+          if(current.disconnected){try{current.reconnect();}catch{}}
+          if(current.disconnected)recoverSignaling();
+        },2500);
+      }
       current.on("connection", (connection) => {
         if (isCurrent() && callbacks.onConnection) callbacks.onConnection(connection);
         else connection.close();
       });
-      current.on("disconnected", () => { if (isCurrent()) retry("Signaling disconnected; reconnecting…"); });
+      current.on("disconnected", () => { if (isCurrent()) recoverSignaling(); });
       current.on("close", () => { if (isCurrent()) retry("Connection closed; reconnecting…"); });
       current.on("error", (error) => {
         if (!isCurrent()) return;
         const type = (error as Error & { type?: string }).type;
+        // Peer-scoped offer/ICE failures must not tear down the Warden's other channels.
+        if (id && confirmed && !current.destroyed && (type==="peer-unavailable"||type==="webrtc")) return;
+        if (confirmed && !current.destroyed && current.disconnected && typeof current.reconnect==="function" && ["network","socket-error","socket-closed","disconnected"].includes(type??"")) { recoverSignaling(); return; }
         const detail = type === "peer-unavailable" ? "Warden not found. Check the current session code and make sure the Warden is hosting."
           : type === "unavailable-id" ? "This game is already hosted in another tab or device. Close the other host to reconnect."
           : `Connection error: ${error.message || type || "Unknown network error"}. Retrying…`;
@@ -156,8 +191,14 @@ export function startPeerLifecycle(id: string | undefined, callbacks: Lifecycle,
   // Defer startup so React's development StrictMode cleanup cannot create a duplicate host.
   retryTimer = setTimeout(connect, 0);
   return {
-    retry: () => { failures = 0; retry("Retrying connection…", true, "connecting"); },
+    retry: () => { paused = false; failures = 0; retry("Retrying connection…", true, "connecting"); },
     lost: (detail: string) => retry(detail),
+    pause: (detail: string) => {
+      if (!active) return;
+      paused = true; clearTimeout(retryTimer); callbacks.onReset(); disposePeer(); callbacks.onStatus("rejected", detail);
+    },
+    isPaused: () => paused,
+    isConnected: () => confirmed,
     stop: () => { active = false; clearTimeout(retryTimer); disposePeer(); },
   };
 }

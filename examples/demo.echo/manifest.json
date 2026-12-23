@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "demo.echo",
+  "name": "Echo at Relay Nine",
+  "version": "1.0.0",
+  "author": "Mothership Assistant example authors",
+  "license": "CC0-1.0",
+  "description": "Original mini-adventure starter; all campaign content begins private.",
+  "minAppVersion": "0.6.0",
+  "dependencies": [
+    {
+      "id": "demo.salvage",
+      "version": "1.0.0"
+    }
+  ]
+}
